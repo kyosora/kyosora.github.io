@@ -124,30 +124,34 @@
       <div class="prose" id="article">
         <p>這個部落格是用一支 <code>deploy-hexo.bat</code> 發佈的：<code>npm run clean</code>、<code>npm run build</code>、<code>npm run deploy</code> 三步。昨天換佈景主題時，我要它在任何一步失敗時停下來，壞掉的產物不要推上 GitHub。</p>
 <p>前後換了三種寫法，前兩種都有洞，兩個洞都是送 Codex 審查時被抓出來的。第一個洞會把負的結束代碼當成成功，第二個洞則是修第一個洞時換來的。</p>
-<h2 id="第一版：if-errorlevel-1">第一版：if errorlevel 1</h2>
-<p>很常見的一種寫法：</p>
+<h2 id="第一版：if-errorlevel-1"><a href="#第一版：if-errorlevel-1" class="headerlink" title="第一版：if errorlevel 1"></a>第一版：if errorlevel 1</h2><p>很常見的一種寫法：</p>
 <figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">call</span> npm run build</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">errorlevel</span> <span class="number">1</span> <span class="keyword">goto</span> :fail</span><br></pre></td></tr></table></figure>
+
 <p><code>if /?</code> 的說明寫得很清楚，<code>ERRORLEVEL number</code> 的意思是「上一個程式的結束代碼大於或等於這個數字」：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">ERRORLEVEL number Specifies a true condition if the last program run</span><br><span class="line">                  returned an exit code equal to or greater than the number</span><br><span class="line">                  specified.</span><br></pre></td></tr></table></figure>
+
 <p>大於或等於 1，負數就不算。負的結束代碼聽起來像邊角情況，寫這篇時我在本機試了一次：讓一個程式用 <code>0xC0000005</code>（存取違規，程式崩潰時常見的代碼）結束。</p>
 <figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line">python -c &quot;import sys; sys.<span class="keyword">exit</span>(<span class="number">0</span>xC0000005)&quot;</span><br><span class="line"><span class="built_in">echo</span> <span class="keyword">errorlevel</span>=<span class="variable">%errorlevel%</span></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">errorlevel</span> <span class="number">1</span> (<span class="built_in">echo</span> <span class="keyword">if</span>-<span class="keyword">errorlevel</span>-<span class="number">1</span>: caught) <span class="keyword">else</span> (<span class="built_in">echo</span> <span class="keyword">if</span>-<span class="keyword">errorlevel</span>-<span class="number">1</span>: MISSED)</span><br></pre></td></tr></table></figure>
+
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">errorlevel=-1073741819</span><br><span class="line">if-errorlevel-1: MISSED</span><br></pre></td></tr></table></figure>
+
 <p>cmd 把結束代碼當成有號整數，<code>0xC0000005</code> 變成 -1073741819。這類 <code>0xC...</code> 開頭的代碼在 cmd 裡都會是負數，<code>if errorlevel 1</code> 全部漏接。這裡是我用 Python 主動回傳存取違規的代碼；只要 <code>call npm run build</code> 最後傳回負數，第一版就會繼續執行 deploy。至於 Node 真的崩潰時，經過 npm 最後會回什麼，我沒有實測。</p>
-<h2 id="第二版：存成-rc，再跟-0-比">第二版：存成 rc，再跟 0 比</h2>
-<p>改成把結束代碼存起來，只要不是 0 就停：</p>
+<h2 id="第二版：存成-rc，再跟-0-比"><a href="#第二版：存成-rc，再跟-0-比" class="headerlink" title="第二版：存成 rc，再跟 0 比"></a>第二版：存成 rc，再跟 0 比</h2><p>改成把結束代碼存起來，只要不是 0 就停：</p>
 <figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">call</span> npm run build</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br></pre></td></tr></table></figure>
+
 <p>正數、負數都擋得住。Codex 審第二版時又指出一個洞：<code>%ERRORLEVEL%</code> 不一定是真的結束代碼。</p>
 <p>同一份 <code>if /?</code> 的說明後面有一段：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">%ERRORLEVEL% will expand into a string representation of</span><br><span class="line">the current value of ERRORLEVEL, provided that there is not already</span><br><span class="line">an environment variable with the name ERRORLEVEL, in which case you</span><br><span class="line">will get its value instead.</span><br></pre></td></tr></table></figure>
+
 <p>只要環境裡有一個叫 <code>ERRORLEVEL</code> 的變數，<code>%errorlevel%</code> 拿到的就是那個變數，不是上一個程式的結束代碼。像是在同一個命令列視窗裡有人下過 <code>set ERRORLEVEL=0</code>，或是某支包裝腳本把它設進環境。</p>
 <p>這個洞是審查時從說明文件推出來的，我平常部署時沒遇過，這台電腦的使用者和系統環境變數裡也沒有 <code>ERRORLEVEL</code>。但只要外層設過 <code>ERRORLEVEL=0</code>，build 失敗後腳本還是會呼叫 deploy，所以我把這個情境也補進測試。</p>
 <p><code>if errorlevel N</code> 那種寫法不受這個影響，它讀的一定是真的結束代碼。我想保留第二版跟 0 比的寫法，剩下要解決的就是同名變數。</p>
-<h2 id="第三版：先清掉同名變數">第三版：先清掉同名變數</h2>
-<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line"><span class="built_in">setlocal</span> EnableExtensions</span><br><span class="line"><span class="comment">rem 清掉同名的環境變數，%errorlevel% 才會回到真正的結束代碼</span></span><br><span class="line"><span class="built_in">set</span> &quot;<span class="keyword">ERRORLEVEL</span>=&quot;</span><br><span class="line"></span><br><span class="line"><span class="keyword">call</span> npm run clean</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br><span class="line"></span><br><span class="line"><span class="keyword">call</span> npm run build</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br><span class="line"></span><br><span class="line"><span class="keyword">call</span> npm run deploy</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br><span class="line"></span><br><span class="line"><span class="built_in">echo</span> 部署完成</span><br><span class="line"><span class="keyword">exit</span> /b <span class="number">0</span></span><br><span class="line"></span><br><span class="line">:fail</span><br><span class="line"><span class="built_in">echo</span> 部署中止：上一步失敗（錯誤碼 <span class="variable">%rc%</span>）</span><br><span class="line"><span class="keyword">exit</span> /b <span class="number">1</span></span><br></pre></td></tr></table></figure>
+<h2 id="第三版：先清掉同名變數"><a href="#第三版：先清掉同名變數" class="headerlink" title="第三版：先清掉同名變數"></a>第三版：先清掉同名變數</h2><figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line"><span class="built_in">setlocal</span> EnableExtensions</span><br><span class="line"><span class="comment">rem 清掉同名的環境變數，%errorlevel% 才會回到真正的結束代碼</span></span><br><span class="line"><span class="built_in">set</span> &quot;<span class="keyword">ERRORLEVEL</span>=&quot;</span><br><span class="line"></span><br><span class="line"><span class="keyword">call</span> npm run clean</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br><span class="line"></span><br><span class="line"><span class="keyword">call</span> npm run build</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br><span class="line"></span><br><span class="line"><span class="keyword">call</span> npm run deploy</span><br><span class="line"><span class="built_in">set</span> &quot;rc=<span class="variable">%errorlevel%</span>&quot;</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> &quot;<span class="variable">%rc%</span>&quot;==&quot;<span class="number">0</span>&quot; <span class="keyword">goto</span> :fail</span><br><span class="line"></span><br><span class="line"><span class="built_in">echo</span> 部署完成</span><br><span class="line"><span class="keyword">exit</span> /b <span class="number">0</span></span><br><span class="line"></span><br><span class="line">:fail</span><br><span class="line"><span class="built_in">echo</span> 部署中止：上一步失敗（錯誤碼 <span class="variable">%rc%</span>）</span><br><span class="line"><span class="keyword">exit</span> /b <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
 <p><code>setlocal</code> 讓清變數、設 <code>rc</code> 都只在這支 bat 裡生效，不會漏回呼叫它的那個視窗。<code>EnableExtensions</code> 是明確打開命令延伸功能：<code>set /?</code> 寫得很清楚，<code>%ERRORLEVEL%</code> 這類動態變數要在延伸功能開啟時才有，而且「使用者自己定義了同名變數，就會蓋過動態的那個」。清掉同名變數後，我在每個 <code>call</code> 的下一行就把 <code>%errorlevel%</code> 存進 <code>rc</code>，記下那一步的結束代碼。存成 <code>rc</code> 再跟 0 比，正數和負數都擋得住。實際的 <code>deploy-hexo.bat</code> 還多了 <code>chcp 65001</code>、幾行提示文字和結尾的 <code>pause</code>，這裡拿掉了。</p>
-<h2 id="用假的-npm-跑完整個矩陣">用假的 npm 跑完整個矩陣</h2>
-<p>這種錯誤處理，只跑一次成功的部署什麼都驗不到。我請 Claude Code 搭了一個測試環境（下面是寫這篇時重跑的結果）：一支假的 <code>npm.cmd</code> 放在 PATH 最前面，依環境變數決定哪一步回什麼代碼，每次被呼叫都記到檔案裡。</p>
+<h2 id="用假的-npm-跑完整個矩陣"><a href="#用假的-npm-跑完整個矩陣" class="headerlink" title="用假的 npm 跑完整個矩陣"></a>用假的 npm 跑完整個矩陣</h2><p>這種錯誤處理，只跑一次成功的部署什麼都驗不到。我請 Claude Code 搭了一個測試環境（下面是寫這篇時重跑的結果）：一支假的 <code>npm.cmd</code> 放在 PATH 最前面，依環境變數決定哪一步回什麼代碼，每次被呼叫都記到檔案裡。</p>
 <figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line"><span class="comment">rem 假的 npm，呼叫範例：npm run build；FAKE_FAIL_STEP 與 FAKE_RC 決定結束代碼</span></span><br><span class="line">&gt;&gt;&quot;<span class="variable">%FAKE_LOG%</span>&quot; <span class="built_in">echo</span> %<span class="number">2</span></span><br><span class="line"><span class="keyword">if</span> /i &quot;<span class="variable">%2&quot;==&quot;%</span>FAKE_FAIL_STEP%&quot; <span class="keyword">exit</span> /b <span class="variable">%FAKE_RC%</span></span><br><span class="line"><span class="keyword">exit</span> /b <span class="number">0</span></span><br></pre></td></tr></table></figure>
+
 <p>三種寫法，各跑「外層環境（沒設、<code>ERRORLEVEL=0</code>、<code>ERRORLEVEL=7</code>）× 結果（全部成功、build 回 2、build 回 −1）」九種組合，看實際呼叫了哪幾步、最後的結束代碼是什麼。27 格裡有 8 格的行為跟預期不符，合併相同結果如下：</p>
 <table>
 <thead>
@@ -159,8 +163,7 @@
 <th>結果</th>
 </tr>
 </thead>
-<tbody>
-<tr>
+<tbody><tr>
 <td><code>if errorlevel 1</code></td>
 <td>三種都一樣</td>
 <td>build 回 −1</td>
@@ -188,11 +191,9 @@
 <td>clean</td>
 <td>clean 成功後讀到 7，提早中止，exit 1</td>
 </tr>
-</tbody>
-</table>
+</tbody></table>
 <p>第三版九格全對：失敗的那幾格都停在 build，沒有跑 deploy，結束代碼是 1；成功的三格都跑完三步，結束代碼是 0。</p>
-<h2 id="這次記住的事">這次記住的事</h2>
-<p>第一版漏負數，我換了寫法，結果換來第二版的洞。這個新洞是 Codex 審第二版時指出的：同名變數會蓋過結束代碼。我把外層的 <code>ERRORLEVEL</code> 也放進測試，才重現兩種相反的結果：設成 0，build 失敗照樣部署；設成 7，連成功的 clean 都過不了。只在乾淨的環境裡把正負結束代碼測一遍，第二版會全部通過。</p>
+<h2 id="這次記住的事"><a href="#這次記住的事" class="headerlink" title="這次記住的事"></a>這次記住的事</h2><p>第一版漏負數，我換了寫法，結果換來第二版的洞。這個新洞是 Codex 審第二版時指出的：同名變數會蓋過結束代碼。我把外層的 <code>ERRORLEVEL</code> 也放進測試，才重現兩種相反的結果：設成 0，build 失敗照樣部署；設成 7，連成功的 clean 都過不了。只在乾淨的環境裡把正負結束代碼測一遍，第二版會全部通過。</p>
 <p>下次再寫有「失敗就停」的 bat，我會先寫那支假的 <code>npm.cmd</code>，再寫 bat 本身。</p>
 
       </div>
@@ -284,6 +285,8 @@
     <h2 id="recent-title">最近寫的</h2>
     <ul>
     
+      <li><a href="/posts/d2da59d7/">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</a><time datetime="2026-12-02T08:05:00.000Z">2026-12-02</time></li>
+    
       <li><a href="/posts/511b7f74/">哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？</a><time datetime="2026-12-02T05:35:00.000Z">2026-12-02</time></li>
     
       <li><a href="/posts/483a3611/">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</a><time datetime="2026-12-01T04:50:00.000Z">2026-12-01</time></li>
@@ -291,8 +294,6 @@
       <li><a href="/posts/7175f458/">Win11 25H2 的 QTTabBar 分頁列救不回來，我改用 HoverPeek 做懸停預覽</a><time datetime="2026-11-26T08:15:00.000Z">2026-11-26</time></li>
     
       <li><a href="/posts/4fb41c1c/">黎曼猜想是什麼？Claude 參與的證明通過 Lean 驗證，數學家還在理解它</a><time datetime="2026-11-25T02:40:00.000Z">2026-11-25</time></li>
-    
-      <li><a href="/posts/7463bf4c/">Windows Server 開 OpenSSH 只用金鑰登入：四台機器，四種卡法</a><time datetime="2026-11-12T03:30:00.000Z">2026-11-12</time></li>
     
     </ul>
   </section>

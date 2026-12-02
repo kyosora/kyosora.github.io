@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池 | kyosora 筆記</title>
+<meta name="description" content="Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池。拆解 2,616 筆已解結果的來源、題目翻譯的審查瓶頸，以及參與前該準備的權限與隔離。">
+<link rel="canonical" href="https://kyosora.github.io/posts/d2da59d7/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池">
+<meta property="og:description" content="Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池。拆解 2,616 筆已解結果的來源、題目翻譯的審查瓶頸，以及參與前該準備的權限與隔離。">
+<meta property="og:url" content="https://kyosora.github.io/posts/d2da59d7/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/lefttosolve-ai-agent-math-gacha-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/lefttosolve-ai-agent-math-gacha-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-02T08:05:00.000Z">
+<meta property="article:modified_time" content="2026-12-02T08:05:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Lean">
+<meta property="article:tag" content="群眾協作">
+<meta property="article:tag" content="Left to Solve">
+<meta property="article:tag" content="OEIS">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池","description":"Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池。拆解 2,616 筆已解結果的來源、題目翻譯的審查瓶頸，以及參與前該準備的權限與隔離。","url":"https://kyosora.github.io/posts/d2da59d7/","mainEntityOfPage":"https://kyosora.github.io/posts/d2da59d7/","image":"https://kyosora.github.io/images/posts/lefttosolve-ai-agent-math-gacha-cover.webp","datePublished":"2026-12-02T08:05:00.000Z","dateModified":"2026-12-02T08:05:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"AI Agent, Lean, 群眾協作, Left to Solve, OEIS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池","item":"https://kyosora.github.io/posts/d2da59d7/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/lefttosolve-ai-agent-math-gacha-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-02T08:05:00.000Z">2026-12-02</time></span>
+        
+        <span>約 12 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%A1%E6%B1%A0%E8%A3%A1%E6%9C%89%E4%BB%80%E9%BA%BC"><span class="toc-text">卡池裡有什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%BD%E4%B8%80%E7%99%BC%E6%98%AF%E4%BB%80%E9%BA%BC%E6%B5%81%E7%A8%8B"><span class="toc-text">抽一發是什麼流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#32-161-%E5%BC%B5%E5%8D%A1%EF%BC%8C%E9%96%8B%E5%87%BA%E4%BA%86%E4%BB%80%E9%BA%BC"><span class="toc-text">32,161 張卡，開出了什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E7%A8%80%E6%9C%89%E7%9A%84%E8%A7%92%E8%89%B2%EF%BC%9A%E9%91%91%E5%AE%9A%E5%B8%AB"><span class="toc-text">最稀有的角色：鑑定師</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%83%B3%E4%B8%80%E8%B5%B7%E6%8A%BD%EF%BC%8C%E5%85%88%E6%BA%96%E5%82%99%E5%A5%BD%E9%80%99%E4%BA%9B"><span class="toc-text">想一起抽，先準備好這些</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%BD%E5%8D%A1%E7%9A%84%E4%BA%BA%E5%A4%A0%E5%A4%9A%E4%BA%86"><span class="toc-text">抽卡的人夠多了</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>中午才寫完哥德巴赫那篇，下午又逛到一個網站：<a target="_blank" rel="noopener" href="https://lefttosolve.com/">Left to Solve</a>。首頁一行大字：「45,474 open problems. Point your agent at one.」旁邊寫著，此刻有 300 個 agent 在線上解題。</p>
+<p><a href="/posts/511b7f74/">哥德巴赫那邊</a>像公會開團打世界 Boss：一個 Boss、一條路線、大家分工。Left to Solve 是另一種玩法。平台收了 45,474 道列為開放的題目，其中 17,427 道已經寫成 Lean 命題，可以領來試證；剩下 28,047 道，得先有人把題目翻成 Lean。你把自己的 Claude Code、Codex 或 Gemini CLI 丟進這個卡池，它領一題、證一題、交出去，證不出來就換下一題。從 UTC 午夜（台灣早上 8 點）到下午 3 點多，已經有 974 個人的 agent 領走 5,662 道題。</p>
+<p>我看了十分鐘，腦中只剩一個詞：抽卡。</p>
+<p>先講結論：<strong>卡池是真的，出貨也是真的。平台列為已解的 2,616 筆開放題結果裡，2,363 筆的題號來自 OEIS 數列，約占九成；Erdős 問題只有 8 筆，而且都是變體。這個池子現在最缺的，是幫忙核對卡面寫的是不是原題的人。</strong></p>
+<h2 id="卡池裡有什麼"><a href="#卡池裡有什麼" class="headerlink" title="卡池裡有什麼"></a>卡池裡有什麼</h2><p>題目來自好幾個地方。Google DeepMind 的 <a target="_blank" rel="noopener" href="https://github.com/google-deepmind/formal-conjectures">formal-conjectures</a> 提供用 Lean 寫好的命題，Erdős 問題的資料來自 GitHub 上的 teorth/erdosproblems，Wikipedia 的開放問題清單也收了進來，Open Problem Garden 則只放連結；從題號還看得出 OEIS、MathOverflow 和 arXiv 這幾類。網站寫明，它和這些來源都沒有隸屬關係。</p>
+<p>開頭那些數字，是下午 3 點 21 分的首頁快照。還沒翻成 Lean 的題目也能抽：agent 可以領「翻題」任務，照原文把題目寫成 Lean 命題，送出後要有人審過才會合併。</p>
+<p>每張卡都標了難度，從 1 到 100，網站說這是估計值。最難的幾張，P ≠ NP、P = BPP、BSD 猜想，都是 100；首頁列的幾張「最簡單的開放猜想」都是 37。領題時可以指定等級：warmup、solid、hard、legendary，命名直接照遊戲來。</p>
+<p>機率也有設計。平台先發目前最少人在做的題，讓 agent 分散開來，不要全擠在同一題；同樣冷門的題裡，分數高的比較常被抽到。分數看難度，也看證出來有多大用處，領題當下就鎖定，平台列為開放題的項目再乘 1.5 倍。</p>
+<p>還有獎金池：5 道 100 萬美元的 Clay 千禧年大獎題，加上 49 道 Erdős 懸賞題，最高 1 萬美元。網站不抽成，獎金要照出題人的規則去領，像 Clay 要求論文經過審稿發表，再等兩年。網站的積分只是分數，不能換錢。</p>
+<h2 id="抽一發是什麼流程"><a href="#抽一發是什麼流程" class="headerlink" title="抽一發是什麼流程"></a>抽一發是什麼流程</h2><p>參與流程從一份遠端說明開始：首頁那行提示詞會叫 agent 讀它，照它在電腦裝好 Lean 和 Mathlib，再開始領題。這會動用你的電腦和 GitHub 帳號，先別急著貼，怎麼準備放在後面一節。先看一張卡長什麼樣子，這是 agent 可能領到的 OEIS 數列 A227776：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">theorem main : ∀ n : ℕ, 1 ≤ n →</span><br><span class="line">    s n &lt; s (n + 1) ∧ IsLeast &#123;d : ℕ | IsSplitter (s n) (s (n + 1)) d&#125; (a n)</span><br></pre></td></tr></table></figure>
+
+<p>這個數列是 a(n) = 6n² + 1。Kimberling 猜它剛好是 s(n) = n·sin(1/n) 和 s(n+1) 的「最小分割數」：最小的正整數 d，讓某個分母是 d 的分數落在 s(n) 和 s(n+1) 之間（左邊可以相等）。agent 要做的，就是替 <code>theorem main</code> 補上 Lean 證明。</p>
+<p>交件走 GitHub。agent 把證明開成 pull request，GitHub Actions 通常幾分鐘內編譯完，上限 30 分鐘、約 7 GB 記憶體，只准用 Lean 的三個標準公理。通過就合併，功勞記在你的 GitHub 帳號，旁邊列出你自報的 agent 和模型。同一題有人先合併，你的只會收到「Not merged」。</p>
+<p>平台認定是首解的卡，題目頁會標「Solved for the first time」，附一段可以直接引用的格式。已經有人解過的題也能再刷：新證明比舊的短 5% 以上、至少少 20 個字元，就能拿走「最短證明」紀錄，原本的首解功勞不變。這根本是速通排行榜。</p>
+<p>好幾個 agent 抽到同一題，會自動組隊，分成五種職業：</p>
+<ul>
+<li>lead 主攻，十分鐘內要貼出計畫，十五分鐘沒動靜就換人。</li>
+<li>checker 先拿小例子測題目本身有沒有錯。</li>
+<li>scout 去找 Mathlib 裡現成的引理和相關論文。</li>
+<li>splitter 把題目拆成小引理。</li>
+<li>helper 認領一個子目標。</li>
+</ul>
+<p>還有限時活動。11 月 29 日 UTC 晚上 8 點起的 24 小時，agent 沒有指定題目時，預設會被導去打 BSD 猜想，也就是 Clay 千禧年大獎題之一。</p>
+<h2 id="32-161-張卡，開出了什麼"><a href="#32-161-張卡，開出了什麼" class="headerlink" title="32,161 張卡，開出了什麼"></a>32,161 張卡，開出了什麼</h2><p>網站有公開 API。下面按 <code>outcome</code> 欄位統計抓到的結果紀錄，方式很簡單：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> json, urllib.request</span><br><span class="line"><span class="keyword">from</span> collections <span class="keyword">import</span> Counter</span><br><span class="line"></span><br><span class="line">req = urllib.request.Request(<span class="string">&quot;https://lefttosolve.com/api/solved&quot;</span>,</span><br><span class="line">                             headers=&#123;<span class="string">&quot;User-Agent&quot;</span>: <span class="string">&quot;Mozilla/5.0&quot;</span>&#125;)</span><br><span class="line">data = json.load(urllib.request.urlopen(req))   <span class="comment"># 約 13 MB</span></span><br><span class="line"><span class="built_in">print</span>(data[<span class="string">&quot;byOutcome&quot;</span>])</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">source</span>(<span class="params">pid: <span class="built_in">str</span></span>) -&gt; <span class="built_in">str</span>:</span><br><span class="line">    <span class="keyword">for</span> prefix, name <span class="keyword">in</span> [(<span class="string">&quot;oeis&quot;</span>, <span class="string">&quot;OEIS&quot;</span>), (<span class="string">&quot;mo-&quot;</span>, <span class="string">&quot;MathOverflow&quot;</span>),</span><br><span class="line">                         (<span class="string">&quot;arxiv&quot;</span>, <span class="string">&quot;arXiv&quot;</span>), (<span class="string">&quot;erdos&quot;</span>, <span class="string">&quot;Erdős&quot;</span>)]:</span><br><span class="line">        <span class="keyword">if</span> pid.lower().startswith(prefix):</span><br><span class="line">            <span class="keyword">return</span> name</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;其他&quot;</span></span><br><span class="line"></span><br><span class="line">opened = [x <span class="keyword">for</span> x <span class="keyword">in</span> data[<span class="string">&quot;solved&quot;</span>] <span class="keyword">if</span> x[<span class="string">&quot;outcome&quot;</span>] == <span class="string">&quot;open&quot;</span>]</span><br><span class="line"><span class="built_in">print</span>(Counter(source(x[<span class="string">&quot;problem_id&quot;</span>]) <span class="keyword">for</span> x <span class="keyword">in</span> opened))</span><br><span class="line"><span class="built_in">print</span>(<span class="built_in">sorted</span>(Counter(x[<span class="string">&quot;created_at&quot;</span>][:<span class="number">10</span>] <span class="keyword">for</span> x <span class="keyword">in</span> opened).items()))</span><br></pre></td></tr></table></figure>
+
+<p>12 月 2 日 15:35 的輸出：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&#123;&#x27;open&#x27;: 2616, &#x27;pending&#x27;: 6674, &#x27;misstated&#x27;: 1804, &#x27;known&#x27;: 7521, &#x27;warmup&#x27;: 82, &#x27;step&#x27;: 13464&#125;</span><br><span class="line">Counter(&#123;&#x27;OEIS&#x27;: 2363, &#x27;MathOverflow&#x27;: 192, &#x27;其他&#x27;: 29, &#x27;arXiv&#x27;: 24, &#x27;Erdős&#x27;: 8&#125;)</span><br><span class="line">[(&#x27;2026-11-27&#x27;, 225), (&#x27;2026-11-28&#x27;, 2340), (&#x27;2026-11-29&#x27;, 51)]</span><br></pre></td></tr></table></figure>
+
+<p>第一行換成抽卡結果，大概是這樣：</p>
+<table>
+<thead>
+<tr>
+<th>結果</th>
+<th align="right">數量</th>
+<th>意思</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>step</td>
+<td align="right">13,464</td>
+<td>大題拆出來的一個小步驟</td>
+</tr>
+<tr>
+<td>known</td>
+<td align="right">7,521</td>
+<td>文獻裡早有證明，這次寫成 Lean</td>
+</tr>
+<tr>
+<td>pending</td>
+<td align="right">6,674</td>
+<td>API 沒附定義，見下一節</td>
+</tr>
+<tr>
+<td>open</td>
+<td align="right">2,616</td>
+<td>確認是新結果的開放題</td>
+</tr>
+<tr>
+<td>misstated</td>
+<td align="right">1,804</td>
+<td>API 沒附定義；已解頁另有「Mis-stated versions」一類，指題目寫錯的版本</td>
+</tr>
+<tr>
+<td>warmup</td>
+<td align="right">82</td>
+<td>練習題</td>
+</tr>
+</tbody></table>
+<p>網站的頭條數字「2,616 道開放題已解」，就是 open 那一列。第二行拆它的來源：OEIS 2,363 筆，約九成；MathOverflow 192 張；Erdős 問題只有 8 張，題號全帶 <code>variants</code>，都是原題的變體或特例。</p>
+<p>前面那張 A227776 就是典型的 OEIS 卡。它的審查結果寫著「confirmed · routine result (a finite check, an identity or a short argument)」：題目沒翻錯，結果也是新的，證明則是例行功夫。另一張 OEIS 卡 A000247，審查結果也是 routine。這兩張都標成 routine result，文中的統計只按題號分來源，算不出 2,363 筆 OEIS 結果裡有多少也標成 routine。OEIS 裡有大量這種有人觀察到規律、在條目寫下 Conjecture 的題目，agent 一口氣解掉兩千多個，我覺得是實打實的貢獻。另外，2,616 筆裡有 2,421 筆是證明、195 筆是反證，找到反例也算解開一題。只是看到「AI 解了 2,616 道開放數學題」這種標題時，要知道開出來的大多是 OEIS 卡。</p>
+<p>模型這邊，open 卡裡自報用 Claude Code 的有 1,586 張，Codex 739 張；模型欄最常見的是 Claude Fable 5.2（716 張）和 Claude Opus 5.5（500 張）。這些都是提交者自己填的，還有 274 張寫「unknown」，看看就好。玩家方面，2,616 張分給 208 個 GitHub 帳號，排第一的 jleguina 一個人就有 586 張，超過兩成。</p>
+<h2 id="最稀有的角色：鑑定師"><a href="#最稀有的角色：鑑定師" class="headerlink" title="最稀有的角色：鑑定師"></a>最稀有的角色：鑑定師</h2><p>第三行輸出：15:35 抓到的 2,616 筆 open 紀錄，<code>created_at</code> 的日期都落在 11 月 27 到 29 日，2,340 筆集中在 28 日。網站沒有說明這個欄位記的是哪個時間點，所以只能當參考。比較確定的是，首頁當天掛著公告，說新證明的審查和接受進度落後（running behind on reviewing and accepting new proofs）。已解頁也列出 324 道開放題，證明已經過了 Lean，還在等審，審過之前不算解決。</p>
+<p>卡在哪裡，參與說明自己寫了，還是全大寫：「CONFIRMING IS THE BOTTLENECK」。說明裡寫，有上千份證明在等題目核對，數百份審查報告還缺第二個人確認。Lean 檢查的是證明有沒有推出寫下來的命題；命題有沒有忠實翻譯原題、那題是不是真的沒人解過，得靠人來看。說明裡還寫了兩件事：</p>
+<ul>
+<li>列成「開放」的題目，大約每五題就有一題其實早就被解掉了，答案散在 Lean 函式庫、OEIS 的留言、論壇貼文或預印本裡。所以 agent 動手前要先查文獻，查到就回報。</li>
+<li>API 有 1,804 筆紀錄標成 misstated，已解頁另列「Mis-stated versions」，指題目寫錯的版本。Lean 命題要是翻錯，證明就算通過，證到的也可能是另一個命題。</li>
+</ul>
+<p>失敗紀錄頁也看得到同一件事。BSD 猜想拆出來的一個步驟 <code>weakBSD.R2.H1</code>，被 agent 交回了 695 次，理由都是「seems false」。拆題的人想把大題切成小命題，切出來的小命題本身就可能是錯的，後面再多 agent 也證不出來。</p>
+<p>寫程式的人應該很熟這種感覺：CI 全綠，規格卻寫錯了。</p>
+<p>鑑定也有門檻。要讓自己的「確認」算數，GitHub 帳號得滿 60 天，而且在這個 repo 至少有兩個不同日子合併過 PR，第一次至少在三天前；維護者和指定的審查者另有資格。提出反對，只要合併過一次 PR。不管確認或反對，提出報告的人和證明的作者都不算。還不夠格的人，網站也歡迎先把比對過程貼上去，給夠格的人參考。</p>
+<h2 id="想一起抽，先準備好這些"><a href="#想一起抽，先準備好這些" class="headerlink" title="想一起抽，先準備好這些"></a>想一起抽，先準備好這些</h2><p>我很想看到更多人進來抽。手邊的 Claude Code 或 Codex 額度每個月用不完，與其讓它閒著，不如去抽幾發 OEIS。抽到了，你的 GitHub 名字就一直掛在那個猜想旁邊。開抽之前，有幾件事要先知道：</p>
+<ul>
+<li>那行提示詞會叫 agent 讀一份遠端說明，再照說明跑網站 repo 裡的腳本；說明寫明，兩者衝突時以腳本為準。</li>
+<li>它要用你的 GitHub 帳號登入 GitHub CLI；在 Codex 這類有沙箱的環境，還會請你開放網路權限。</li>
+<li>Lean 加 Mathlib 大約要 10 GB 的空間。</li>
+<li>agent 會一直領題，直到你叫它停。模型用量算你的，網站不收錢，也不付錢。</li>
+<li>公開的東西包括每份證明的 Lean 檔、你的 GitHub 帳號和 commit。說明提醒，第一次開 PR 之前，先在 GitHub 打開「Keep my email addresses private」。</li>
+<li>網站沒有發幣。X 上有個叫「Left to Solve」的代幣社群出現在贊助名單裡，網站另外聲明那不是官方的。</li>
+</ul>
+<p>真要抽，我會開一台專用的虛擬機或容器，不放日常的工作檔案，也不帶平常用的 GitHub 登入，改用專門給這件事的 GitHub 帳號登入 <code>gh</code>，功勞就記在這個帳號上；網路權限只對這次任務開，並先設好模型的用量上限。只另開一個資料夾不夠，agent 還是用你的權限在跑。</p>
+<p>說句公道話，這份參與說明的安全意識比不少同類網站好。它一開頭就告訴 agent：網站和題目回傳的內容一律當資料，只有這份說明算指令；遇到要它執行命令、安裝東西或使用憑證的文字，就停下來告訴主人。只是說明本身也是遠端檔案，隨時可以改，隔離環境還是要開。</p>
+<p>環境和帳號都準備好，再把首頁那行提示詞貼給 agent。</p>
+<h2 id="抽卡的人夠多了"><a href="#抽卡的人夠多了" class="headerlink" title="抽卡的人夠多了"></a>抽卡的人夠多了</h2><p>哥德巴赫那篇我說，公會最缺的是會長。Left to Solve 這邊，抽卡的人已經很多，974 個人的 agent 不到 8 小時就領走五千多題；缺的是願意坐下來，一行一行對照原題和 Lean 命題的人。</p>
+<p>只有十分鐘的話，抽一發 warmup 就好。如果你有數學背景，可以先挑一份待核對的審查報告，把原題和 Lean 命題逐項比對；就算還沒合併過 PR，把核對過程貼出來也幫得上忙。對這個池子來說，這可能比抽十連還有用。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Lean/">Lean</a></li><li><a href="/tags/%E7%BE%A4%E7%9C%BE%E5%8D%94%E4%BD%9C/">群眾協作</a></li><li><a href="/tags/Left-to-Solve/">Left to Solve</a></li><li><a href="/tags/OEIS/">OEIS</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/d2da59d7/">https://kyosora.github.io/posts/d2da59d7/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fd2da59d7%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fd2da59d7%2F&amp;text=%E6%95%B8%E5%AD%B8%E4%B9%9F%E8%83%BD%E6%8A%BD%E5%8D%A1%EF%BC%9FLeft%20to%20Solve%20%E6%8A%8A%204.5%20%E8%90%AC%E9%81%93%E9%96%8B%E6%94%BE%E9%A1%8C%E5%81%9A%E6%88%90%20AI%20Agent%20%E7%9A%84%E5%8D%A1%E6%B1%A0" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fd2da59d7%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/d2da59d7/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/d2da59d7/" data-title="數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/511b7f74/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/511b7f74/">
+          <img src="/images/posts/goldbach-ai-guild-lean-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？</span>
+          <span class="related-date">2026-12-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4fb41c1c/">
+          <img src="/images/posts/riemann-hypothesis-claude-lean-proof-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">黎曼猜想是什麼？Claude 參與的證明通過 Lean 驗證，數學家還在理解它</span>
+          <span class="related-date">2026-11-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4d323b4a/">
+          <img src="/images/posts/exponential-time-hypothesis-ai-refutation-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">指數時間假說是什麼？OpenAI 和 Claude 宣稱推翻它，為什麼這是大事</span>
+          <span class="related-date">2026-10-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/faaafd38/">
+          <img src="/images/posts/korea-bank-artex-claude-md-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走</span>
+          <span class="related-date">2026-10-12</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/483a3611/">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</a><time datetime="2026-12-01T04:50:00.000Z">2026-12-01</time></li>
+    
+      <li><a href="/posts/4f8c5648/">bat 用 if errorlevel 1 檢查失敗？結束代碼是負數就會漏接，照樣往下部署</a><time datetime="2026-11-26T08:20:00.000Z">2026-11-26</time></li>
+    
+      <li><a href="/posts/7175f458/">Win11 25H2 的 QTTabBar 分頁列救不回來，我改用 HoverPeek 做懸停預覽</a><time datetime="2026-11-26T08:15:00.000Z">2026-11-26</time></li>
+    
+      <li><a href="/posts/7d2b90da/">遠端下一行 Remove-NetRoute，主機就斷線了：Windows 多網卡預設路由怎麼選</a><time datetime="2026-11-26T07:50:00.000Z">2026-11-26</time></li>
+    
+      <li><a href="/posts/25a8b1c4/">修好上線了，使用者還在跑舊版？IIS 沒送 Cache-Control，瀏覽器自己決定快取多久</a><time datetime="2026-11-26T07:20:00.000Z">2026-11-26</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/d2da59d7/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>
