@@ -4,10 +4,11 @@
 
 這個 repo 是 Hexo 的建置輸出，每次部署自動推上來；下面的文章清單也是部署時自動產生。
 
-共 252 篇，新的在前。
+共 253 篇，新的在前。
 
 ## 2026
 
+- 12-03 [SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限](https://kyosora.github.io/posts/bdbbf279/)
 - 12-02 [數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池](https://kyosora.github.io/posts/d2da59d7/)
 - 12-02 [哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？](https://kyosora.github.io/posts/511b7f74/)
 - 12-01 [ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼](https://kyosora.github.io/posts/483a3611/)

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限 | kyosora 筆記</title>
+<meta name="description" content="ssh.exe 報 UNPROTECTED PRIVATE KEY FILE？我追到家目錄上 Codex 沙箱群組 CodexSandboxUsers 的可繼承權限，11 把私鑰受影響，附檢查指令、icacls 修法與 Bitwarden 實測。">
+<link rel="canonical" href="https://kyosora.github.io/posts/bdbbf279/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限">
+<meta property="og:description" content="ssh.exe 報 UNPROTECTED PRIVATE KEY FILE？我追到家目錄上 Codex 沙箱群組 CodexSandboxUsers 的可繼承權限，11 把私鑰受影響，附檢查指令、icacls 修法與 Bitwarden 實測。">
+<meta property="og:url" content="https://kyosora.github.io/posts/bdbbf279/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/codex-windows-sandbox-acl-ssh-private-key-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/codex-windows-sandbox-acl-ssh-private-key-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-03T08:55:00.000Z">
+<meta property="article:modified_time" content="2026-12-03T08:55:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Codex">
+<meta property="article:tag" content="SSH 金鑰">
+<meta property="article:tag" content="Windows ACL">
+<meta property="article:tag" content="icacls">
+<meta property="article:tag" content="Bitwarden">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限","description":"ssh.exe 報 UNPROTECTED PRIVATE KEY FILE？我追到家目錄上 Codex 沙箱群組 CodexSandboxUsers 的可繼承權限，11 把私鑰受影響，附檢查指令、icacls 修法與 Bitwarden 實測。","url":"https://kyosora.github.io/posts/bdbbf279/","mainEntityOfPage":"https://kyosora.github.io/posts/bdbbf279/","image":"https://kyosora.github.io/images/posts/codex-windows-sandbox-acl-ssh-private-key-cover.webp","datePublished":"2026-12-03T08:55:00.000Z","dateModified":"2026-12-03T08:55:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Codex, SSH 金鑰, Windows ACL, icacls, Bitwarden"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限","item":"https://kyosora.github.io/posts/bdbbf279/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/codex-windows-sandbox-acl-ssh-private-key-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-03T08:55:00.000Z">2026-12-03</time></span>
+        
+        <span>約 17 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E6%AA%A2%E6%9F%A5-Windows-%E4%B8%8A%E7%9A%84-SSH-%E7%A7%81%E9%91%B0%E8%AA%B0%E8%AE%80%E5%BE%97%E5%88%B0"><span class="toc-text">怎麼檢查 Windows 上的 SSH 私鑰誰讀得到</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC-Git-Bash-%E9%80%A3%E5%BE%97%E4%B8%8A%EF%BC%8C%E5%85%A7%E5%BB%BA-ssh-exe-%E5%8D%BB%E8%AA%AA-UNPROTECTED-PRIVATE-KEY-FILE"><span class="toc-text">為什麼 Git Bash 連得上，內建 ssh.exe 卻說 UNPROTECTED PRIVATE KEY FILE</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#CodexSandboxUsers-%E6%98%AF%E4%BB%80%E9%BA%BC%EF%BC%9F%E5%AE%B6%E7%9B%AE%E9%8C%84%E4%B8%8A%E7%9A%84%E6%AC%8A%E9%99%90%E5%BE%9E%E5%93%AA%E8%A3%A1%E4%BE%86"><span class="toc-text">CodexSandboxUsers 是什麼？家目錄上的權限從哪裡來</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%82%A3%E5%85%A9%E5%80%8B%E8%A7%A3%E6%9E%90%E4%B8%8D%E5%87%BA%E5%90%8D%E7%A8%B1%E7%9A%84-SID-%E6%98%AF%E4%BB%80%E9%BA%BC"><span class="toc-text">那兩個解析不出名稱的 SID 是什麼</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%B2%99%E7%AE%B1%E8%A3%A1%E7%9A%84%E7%A8%8B%E5%BC%8F%E8%AE%80%E5%BE%97%E5%88%B0%E4%BB%80%E9%BA%BC%E3%80%81%E5%AF%AB%E5%BE%97%E9%80%B2%E4%BB%80%E9%BA%BC"><span class="toc-text">沙箱裡的程式讀得到什麼、寫得進什麼</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Codex-%E4%BF%AE%E4%BA%86%E5%97%8E%EF%BC%9F%E5%8D%87%E7%B4%9A%E5%BE%8C%E9%80%99%E4%BA%9B%E6%AC%8A%E9%99%90%E6%9C%83%E6%B6%88%E5%A4%B1%E5%97%8E"><span class="toc-text">Codex 修了嗎？升級後這些權限會消失嗎</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E4%BF%AE%EF%BC%9A%E5%8F%AA%E6%94%B6%E7%B7%8A%E7%A7%81%E9%91%B0%E6%AA%94%E7%9A%84%E6%AC%8A%E9%99%90"><span class="toc-text">怎麼修：只收緊私鑰檔的權限</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A7%81%E9%91%B0%E8%A9%B2%E4%B8%8D%E8%A9%B2%E9%9B%A2%E9%96%8B%E7%A1%AC%E7%A2%9F%EF%BC%9FBitwarden-SSH-agent-%E5%9C%A8-Windows-%E7%9A%84%E5%AF%A6%E6%B8%AC"><span class="toc-text">私鑰該不該離開硬碟？Bitwarden SSH agent 在 Windows 的實測</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8B%BE%E4%BA%86%E6%B2%92%E5%8F%8D%E6%87%89%EF%BC%8C%E8%A6%81%E5%AE%8C%E5%85%A8%E7%B5%90%E6%9D%9F%E5%86%8D%E9%87%8D%E9%96%8B"><span class="toc-text">勾了沒反應，要完全結束再重開</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#ssh-add-%E8%AA%AA-agent-refused-operation"><span class="toc-text">ssh-add 說 agent refused operation</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%AA%E9%9D%A0-agent-%E7%99%BB%E5%85%A5%E7%9A%84%E6%B8%AC%E8%A9%A6%E6%8C%87%E4%BB%A4"><span class="toc-text">只靠 agent 登入的測試指令</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Git-Bash-%E7%9A%84-ssh-%E6%8E%A5%E4%B8%8D%E5%88%B0-Bitwarden"><span class="toc-text">Git Bash 的 ssh 接不到 Bitwarden</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B8%AC%E5%AE%8C%EF%BC%8C%E6%88%91%E9%82%84%E6%98%AF%E6%8A%8A%E9%87%91%E9%91%B0%E7%95%99%E5%9C%A8%E7%A1%AC%E7%A2%9F%E4%B8%8A"><span class="toc-text">測完，我還是把金鑰留在硬碟上</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%89%88%E6%9C%AC%E4%BE%9D%E6%93%9A"><span class="toc-text">版本依據</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>Johanna Larsson 11 月底寫了一篇〈<a target="_blank" rel="noopener" href="https://jola.dev/posts/you-cant-afford-ssh-keys-disk">You can&#39;t afford to keep your SSH keys on disk</a>〉。她把 SSH 私鑰從硬碟搬進 Bitwarden，改用它內建的 SSH agent，確認能用之後，刪掉硬碟上的檔案。</p>
+<p>我本來只是請 Claude Code 評估這篇值不值得寫中文版，它順手掃了一遍我公司電腦的 <code>~/.ssh</code>。</p>
+<p>13 把私鑰，沒有一把設 passphrase。</p>
+<p>接著拿其中一把測 Windows 內建的 <code>ssh.exe</code>，它直接拒用，報 <code>WARNING: UNPROTECTED PRIVATE KEY FILE!</code>。順著權限往上追，一路追到家目錄：Codex 的沙箱群組 <code>CodexSandboxUsers</code> 在我的家目錄上有可繼承的修改權限，13 把私鑰裡有 11 把繼承到，Claude Code 的登入憑證也是。</p>
+<p>先講結論。1 月的紀錄顯示我曾在家目錄啟動 Codex 的 Windows 沙箱，當時的程式碼會對工作目錄加上這種權限，跟我看到的 ACL 吻合，但我沒找到寫入這三條權限的那一筆紀錄。官方 4 月已經修掉這個行為，可是已經寫進去的權限不會自己消失，<code>codex sandbox uninstall</code> 也明寫會保留。我把 11 把私鑰改成獨立權限，只留自己、SYSTEM、Administrators。Bitwarden 的 SSH agent 在 Windows 上也實測過，最後嫌麻煩，金鑰還是留在本機。</p>
+<h2 id="怎麼檢查-Windows-上的-SSH-私鑰誰讀得到"><a href="#怎麼檢查-Windows-上的-SSH-私鑰誰讀得到" class="headerlink" title="怎麼檢查 Windows 上的 SSH 私鑰誰讀得到"></a>怎麼檢查 Windows 上的 SSH 私鑰誰讀得到</h2><p>看兩個地方：家目錄本身設定的權限，以及每把私鑰有沒有從上層繼承權限。家目錄上的權限會一路繼承到 <code>.ssh</code>，先看它。</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 家目錄本身設定的權限（排除從上層繼承來的）</span></span><br><span class="line">(<span class="built_in">Get-Acl</span> <span class="variable">$HOME</span>).Access | <span class="built_in">Where-Object</span> &#123; <span class="operator">-not</span> <span class="variable">$_</span>.IsInherited &#125; |</span><br><span class="line">  <span class="built_in">Format-Table</span> IdentityReference, AccessControlType, FileSystemRights, InheritanceFlags <span class="literal">-AutoSize</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 每把私鑰：繼承了幾條權限、有沒有名稱含 Codex 的 ACE</span></span><br><span class="line"><span class="built_in">Get-ChildItem</span> <span class="string">&quot;<span class="variable">$HOME</span>\.ssh&quot;</span> <span class="operator">-File</span> | <span class="built_in">Where-Object</span> &#123;</span><br><span class="line">  (<span class="built_in">Get-Content</span> <span class="variable">$_</span>.FullName <span class="literal">-TotalCount</span> <span class="number">1</span> <span class="literal">-ErrorAction</span> SilentlyContinue) <span class="operator">-match</span> <span class="string">&#x27;PRIVATE KEY&#x27;</span></span><br><span class="line">&#125; | <span class="built_in">ForEach-Object</span> &#123;</span><br><span class="line">  <span class="variable">$a</span> = (<span class="built_in">Get-Acl</span> <span class="variable">$_</span>.FullName).Access</span><br><span class="line">  [<span class="type">pscustomobject</span>]<span class="selector-tag">@</span>&#123;</span><br><span class="line">    Key              = <span class="variable">$_</span>.Name</span><br><span class="line">    Inherited        = (<span class="variable">$a</span> | <span class="built_in">Where-Object</span> IsInherited).Count</span><br><span class="line">    HasNamedCodexAce = [<span class="built_in">bool</span>](<span class="variable">$a</span> | <span class="built_in">Where-Object</span> &#123; <span class="variable">$_</span>.IdentityReference <span class="operator">-match</span> <span class="string">&#x27;Codex&#x27;</span> &#125;)</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>第二段只是快篩。它只看 <code>.ssh</code> 直屬、第一行有 <code>PRIVATE KEY</code> 的檔案，只比對名稱，抓不到解析不出名稱的 SID，也不分 Allow 和 Deny。<code>HasNamedCodexAce</code> 是 False 不代表安全，要判斷某一把，還是得看它完整的 DACL：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">(<span class="built_in">Get-Acl</span> <span class="literal">-LiteralPath</span> <span class="string">&quot;<span class="variable">$HOME</span>\.ssh\&lt;私鑰檔名&gt;&quot;</span>).Access |</span><br><span class="line">  <span class="built_in">Format-Table</span> IdentityReference, AccessControlType, FileSystemRights, IsInherited</span><br></pre></td></tr></table></figure>
+
+<p>我的家目錄上，除了 SYSTEM、Administrators 和我自己，還多了三條 Allow，權限都是 <code>DeleteSubdirectoriesAndFiles, Modify, Synchronize</code>，繼承旗標是 <code>ContainerInherit, ObjectInherit</code>，底下沒有另外設權限的資料夾和檔案都會繼承：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&lt;電腦名稱&gt;\CodexSandboxUsers</span><br><span class="line">S-1-5-21-641841824-…（解析不出名稱）</span><br><span class="line">S-1-5-21-1969054416-…（解析不出名稱）</span><br></pre></td></tr></table></figure>
+
+<p>13 把私鑰裡有 11 把繼承了這三條。另外兩把是我以前手動設過權限的，反而乾淨。</p>
+<p>順便確認 passphrase。這行我是在 Git Bash 跑的；Windows PowerShell 5.1 傳空字串給外部程式時可能會把它吃掉，在那裡跑結果不準：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ssh-keygen -y -P <span class="string">&#x27;&#x27;</span> -f ~/.ssh/&lt;私鑰檔名&gt;</span><br></pre></td></tr></table></figure>
+
+<p>指定空 passphrase 還能印出公鑰，這把就是沒設。我 13 把全部印得出來。</p>
+<h2 id="為什麼-Git-Bash-連得上，內建-ssh-exe-卻說-UNPROTECTED-PRIVATE-KEY-FILE"><a href="#為什麼-Git-Bash-連得上，內建-ssh-exe-卻說-UNPROTECTED-PRIVATE-KEY-FILE" class="headerlink" title="為什麼 Git Bash 連得上，內建 ssh.exe 卻說 UNPROTECTED PRIVATE KEY FILE"></a>為什麼 Git Bash 連得上，內建 ssh.exe 卻說 UNPROTECTED PRIVATE KEY FILE</h2><p>Windows 內建的 OpenSSH（<code>C:\Windows\System32\OpenSSH\ssh.exe</code>）會檢查私鑰檔的 ACL，本人、SYSTEM、Administrators 以外的帳號有權限，就拒絕使用。在我這台電腦上，Git for Windows 附的 <code>/usr/bin/ssh</code> 沒有因為這組 ACL 拒用金鑰，照樣連得上。</p>
+<p>我平常都在 Git Bash 裡連主機，所以從 1 月到現在都沒發現。換成內建的 <code>ssh.exe</code> 連同一台，訊息是這樣：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Bad permissions. Try removing permissions for user: UNKNOWN\\UNKNOWN (S-1-5-21-1969054416-...) on file C:/Users/&lt;你&gt;/.ssh/&lt;私鑰&gt;.</span><br><span class="line">@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@</span><br><span class="line">@         WARNING: UNPROTECTED PRIVATE KEY FILE!          @</span><br></pre></td></tr></table></figure>
+
+<p>它點名的是 <code>UNKNOWN\\UNKNOWN</code>，看不出跟 Codex 有關。用 <code>icacls</code> 看更亂，它解析那兩個 SID 時會印出 <code>The trust relationship between this workstation and the primary domain failed.</code>，看起來像網域出了問題。改用 <code>Get-Acl</code> 看原始 SID，才看到 <code>CodexSandboxUsers</code> 跟那兩個 SID 掛在家目錄同一層。</p>
+<h2 id="CodexSandboxUsers-是什麼？家目錄上的權限從哪裡來"><a href="#CodexSandboxUsers-是什麼？家目錄上的權限從哪裡來" class="headerlink" title="CodexSandboxUsers 是什麼？家目錄上的權限從哪裡來"></a>CodexSandboxUsers 是什麼？家目錄上的權限從哪裡來</h2><p><code>CodexSandboxUsers</code> 是 Codex CLI 在 Windows 上使用 elevated 沙箱時建立的本機群組，描述寫著 <code>Codex sandbox internal group (managed)</code>，成員是 <code>CodexSandboxOffline</code> 和 <code>CodexSandboxOnline</code> 兩個本機帳號。Codex 開沙箱跑指令時，就是用這兩個帳號的身分執行。</p>
+<p>群組是 Codex 建的，這點沒什麼疑問。我想知道的是：它怎麼拿到家目錄的權限？</p>
+<p>我讓 Codex 去翻它自己的原始碼（<a target="_blank" rel="noopener" href="https://github.com/openai/codex">openai/codex</a>），Claude Code 再逐條對回 GitHub。1 月中的版本（commit <code>1668ca7</code>）是這樣做的：</p>
+<ol>
+<li><code>setup_orchestrator.rs</code> 的 <code>gather_write_roots</code>：沙箱模式是 <code>WorkspaceWrite</code> 時，把當下的工作目錄加進可寫入清單，就是一行 <code>roots.push(command_cwd.to_path_buf())</code>。</li>
+<li><code>setup_main_win.rs</code> 對清單裡的每個目錄，授權給 <code>CodexSandboxUsers</code> 和一個 capability SID。</li>
+<li><code>acl.rs</code> 的 <code>ensure_allow_write_aces</code> 寫入的權限包含 <code>FILE_DELETE_CHILD</code>，旗標是 <code>CONTAINER_INHERIT_ACE | OBJECT_INHERIT_ACE</code>。</li>
+</ol>
+<p>再對照 <code>~/.codex/sandbox.log</code> 最早的紀錄：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[2026-01-16 10:39:38.719 codex.exe] AUDIT: world-writable scan FAILED; cwd=&quot;C:\\Users\\&lt;你&gt;&quot;; checked=1154; ...</span><br></pre></td></tr></table></figure>
+
+<p>那陣子我常直接在家目錄開 Codex，紀錄裡的 <code>cwd</code> 一整排都是家目錄。照 1 月的程式碼，工作目錄是家目錄，家目錄就會被當成可寫入的目錄授權。</p>
+<p>不過這行是沙箱的稽核掃描紀錄，只能證明當時的工作目錄是家目錄。寫入權限的是另一段程式，我沒找到它的紀錄。程式碼的行為跟現場的 ACL 吻合，我能說到這裡。</p>
+<h3 id="那兩個解析不出名稱的-SID-是什麼"><a href="#那兩個解析不出名稱的-SID-是什麼" class="headerlink" title="那兩個解析不出名稱的 SID 是什麼"></a>那兩個解析不出名稱的 SID 是什麼</h3><p>Codex 的 capability SID 是亂數產生的，<code>cap.rs</code> 裡的 <code>make_random_cap_sid_string</code> 長這樣：</p>
+<figure class="highlight rust"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">let</span> <span class="keyword">mut </span><span class="variable">rng</span> = SmallRng::<span class="title function_ invoke__">from_entropy</span>();</span><br><span class="line"><span class="keyword">let</span> <span class="variable">a</span> = rng.<span class="title function_ invoke__">next_u32</span>();</span><br><span class="line"><span class="keyword">let</span> <span class="variable">b</span> = rng.<span class="title function_ invoke__">next_u32</span>();</span><br><span class="line"><span class="keyword">let</span> <span class="variable">c</span> = rng.<span class="title function_ invoke__">next_u32</span>();</span><br><span class="line"><span class="keyword">let</span> <span class="variable">d</span> = rng.<span class="title function_ invoke__">next_u32</span>();</span><br><span class="line"><span class="built_in">format!</span>(<span class="string">&quot;S-1-5-21-&#123;&#125;-&#123;&#125;-&#123;&#125;-&#123;&#125;&quot;</span>, a, b, c, d)</span><br></pre></td></tr></table></figure>
+
+<p>格式跟一般網域帳號一樣是 <code>S-1-5-21-…</code>，但不對應任何帳號，Windows 當然查不到名稱。</p>
+<p>我只能說到「吻合」為止。本機的 <code>~/.codex/cap_sid</code> 存了 225 個這種 SID，偏偏找不到家目錄上那兩個，沒辦法逐條證明來源。（家目錄上還有一條 <code>S-1-15-3-…</code> 開頭的 AppContainer SID，只有執行權限、不往下繼承，跟這件事無關，我也沒查出是誰加的。）</p>
+<h3 id="沙箱裡的程式讀得到什麼、寫得進什麼"><a href="#沙箱裡的程式讀得到什麼、寫得進什麼" class="headerlink" title="沙箱裡的程式讀得到什麼、寫得進什麼"></a>沙箱裡的程式讀得到什麼、寫得進什麼</h3><p>讀和寫要分開看。</p>
+<p>Codex 在沙箱裡跑指令前，會再把 token 收窄一次。1 月版 elevated 模式的 runner 用 <code>token.rs</code> 建 token，旗標是 <code>DISABLE_MAX_PRIVILEGE | LUA_TOKEN | WRITE_RESTRICTED</code>，額外加上的限制 SID 有三個：capability SID、登入工作階段的 logon SID、Everyone。依微軟文件，<code>WRITE_RESTRICTED</code> 的限制 SID 只在<strong>寫入</strong>時檢查。</p>
+<p>所以純讀取時，Windows 看的是程序 token 的有效身分和檔案的 DACL。沙箱帳號屬於 <code>CodexSandboxUsers</code>，依我看到的群組授權，1 月版的沙箱程式應該讀得到那 11 把私鑰。我抽查了幾個放憑證的檔案，沙箱群組一樣都有權限：</p>
+<ul>
+<li><code>~/.codex/auth.json</code>：Codex 自己的登入憑證</li>
+<li><code>~/.claude/.credentials.json</code>：Claude Code 的登入憑證</li>
+<li><code>~/.docker/config.json</code>、<code>~/.npmrc</code></li>
+</ul>
+<p>寫入要多過一關：Windows 會拿這組限制 SID 再做一次存取檢查，兩次都通過才寫得進去。這三個 SID 不必各自都有一條允許寫入的權限，整組能從 ACL 拿到寫入權就算過。家目錄上那兩個 SID 不在現在的 <code>cap_sid</code> 清單裡，但這組還有 logon SID 和 Everyone，單憑這點判斷不了。現在的沙箱程序能不能寫進家目錄，我沒有測。</p>
+<p>讀得到私鑰已經夠糟了。<code>firewall.rs</code> 的對外封鎖規則只綁 <code>CodexSandboxOffline</code>（規則名稱 <code>codex_sandbox_offline_block_outbound</code>），<code>CodexSandboxOnline</code> 不在範圍內。沙箱用的是 Online 帳號、公司網路又放行的話，讀到的東西就送得出去。外傳我沒測過，但 Larsson 原文擔心的「惡意程式掃硬碟偷私鑰」，在我這台電腦上，讀取權限是備好了的。</p>
+<h2 id="Codex-修了嗎？升級後這些權限會消失嗎"><a href="#Codex-修了嗎？升級後這些權限會消失嗎" class="headerlink" title="Codex 修了嗎？升級後這些權限會消失嗎"></a>Codex 修了嗎？升級後這些權限會消失嗎</h2><p>修了，但權限不會自己消失。</p>
+<p>2026-04-19 的 commit〈Do not grant Windows sandbox ACLs on USERPROFILE (#18443)〉之後，Codex 不再把家目錄本身當成可寫入目錄，<code>.ssh</code> 也在排除清單裡。我現在用的是 codex-cli 0.172.0，家目錄上那三條還在。</p>
+<p>2026-10-02 加入的 <code>codex sandbox uninstall</code> 也幫不上忙，<code>uninstall_windows.rs</code> 的註解寫得很直接：</p>
+<figure class="highlight rust"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// No home or desktop callback: retain all user files, including sandbox caches and ACLs.</span></span><br></pre></td></tr></table></figure>
+
+<p>如果你在 4 月修正之前，用過 Codex 的 Windows elevated 沙箱，而且曾在家目錄啟動，值得跑一次上面的檢查。我只查了 elevated 模式，其他模式的行為沒有看。</p>
+<h2 id="怎麼修：只收緊私鑰檔的權限"><a href="#怎麼修：只收緊私鑰檔的權限" class="headerlink" title="怎麼修：只收緊私鑰檔的權限"></a>怎麼修：只收緊私鑰檔的權限</h2><p>我只改那 11 把私鑰：取消繼承，只留自己、SYSTEM、Administrators。</p>
+<p>動手前，我先確認過它們多出來的權限全部是繼承來的，沒有另外手動加的。這點要先看：<code>/inheritance:r</code> 只拿掉繼承的權限，<code>/grant:r</code> 只取代你列出來的那幾個 SID。私鑰上如果原本就有別人的明示權限，這條指令不會動它，改完一定要逐檔核對。</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1. 備份 .ssh 底下所有檔案目前的權限（備份檔放在 .ssh 外面）</span></span><br><span class="line">icacls <span class="string">&quot;<span class="variable">$HOME</span>\.ssh\*&quot;</span> /save <span class="string">&quot;<span class="variable">$HOME</span>\ssh-acl-backup.icacls&quot;</span> /c</span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 取消繼承、只授權三個 SID；用 SID 就不用管系統是中文還是英文</span></span><br><span class="line"><span class="comment">#    S-1-5-18 = SYSTEM，S-1-5-32-544 = Administrators</span></span><br><span class="line"><span class="variable">$me</span> = ([<span class="type">System.Security.Principal.WindowsIdentity</span>]::GetCurrent()).User.Value</span><br><span class="line">icacls <span class="string">&quot;<span class="variable">$HOME</span>\.ssh\&lt;私鑰檔名&gt;&quot;</span> /inheritance:<span class="built_in">r</span> /grant:<span class="built_in">r</span> <span class="string">&quot;*<span class="variable">$</span>&#123;me&#125;:F&quot;</span> <span class="string">&quot;*S-1-5-18:F&quot;</span> <span class="string">&quot;*S-1-5-32-544:F&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 3. 核對：應該只剩三條，而且 IsInherited 全是 False</span></span><br><span class="line">(<span class="built_in">Get-Acl</span> <span class="literal">-LiteralPath</span> <span class="string">&quot;<span class="variable">$HOME</span>\.ssh\&lt;私鑰檔名&gt;&quot;</span>).Access |</span><br><span class="line">  <span class="built_in">Format-Table</span> IdentityReference, AccessControlType, FileSystemRights, IsInherited</span><br></pre></td></tr></table></figure>
+
+<p>改壞了要復原，才另外跑這行。別跟上面那段一起貼，不然剛收好的權限會被改回去：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">icacls <span class="string">&quot;<span class="variable">$HOME</span>\.ssh&quot;</span> /restore <span class="string">&quot;<span class="variable">$HOME</span>\ssh-acl-backup.icacls&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>我實際跑的版本是一個迴圈把 11 個檔名帶進去，這裡拆成單一檔案方便看。改完逐檔核對，11 把都只剩三條、沒有繼承。</p>
+<p>再用內建 <code>ssh.exe</code> 停用 agent、開 <code>-v</code> 連測試機，確認用的是剛改好的那一把：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">&amp; <span class="string">&quot;<span class="variable">$env:WINDIR</span>\System32\OpenSSH\ssh.exe&quot;</span> <span class="literal">-o</span> IdentityAgent=none <span class="literal">-v</span> &lt;主機別名&gt; hostname</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">debug1: Offering public key: C:\\Users\\&lt;你&gt;/.ssh/&lt;私鑰&gt; ED25519 SHA256:… explicit</span><br><span class="line">debug1: Server accepts key: C:\\Users\\&lt;你&gt;/.ssh/&lt;私鑰&gt; ED25519 SHA256:… explicit</span><br><span class="line">Authenticated to &lt;主機&gt; using &quot;publickey&quot;.</span><br></pre></td></tr></table></figure>
+
+<p>設定檔裡這台指定了 <code>IdentitiesOnly yes</code>，只會拿這一把去試，伺服器接受後以 <code>publickey</code> 登入。<code>UNPROTECTED PRIVATE KEY FILE</code> 也沒有再出現。</p>
+<p>這樣只收緊了既有的 11 個檔案。<code>.ssh</code> 資料夾本身還繼承著家目錄那三條權限，所以之後在 <code>.ssh</code> 裡新建的私鑰，會再繼承到它們，建完要再收一次。資料夾這層的權限也含 <code>DeleteSubdirectoriesAndFiles</code>，沙箱能不能刪掉裡面的檔案，我沒測。</p>
+<p>更徹底的做法，是拿掉家目錄上那三條權限。我這次沒動，選了影響範圍最小的改法。照原始碼，新版 Codex 開沙箱時會替需要的目錄重新授權，拿掉應該不影響，但我沒有實測。</p>
+<p>改權限會不會害 agent 不能用 SSH？我一開始也擔心這個，因為我需要 Claude Code 和 Codex 能直接連主機做事。查下來不受影響：Claude Code 用我本人的身分跑；Codex 我設的是 <code>sandbox_mode = &quot;danger-full-access&quot;</code>，平常也用我本人的身分跑。只有開沙箱時才換成 <code>CodexSandboxOffline/Online</code>，而 <code>~/.codex/.sandbox/</code> 半年的紀錄裡，沒有任何一行 <code>ssh</code> 或 <code>scp</code>。</p>
+<h2 id="私鑰該不該離開硬碟？Bitwarden-SSH-agent-在-Windows-的實測"><a href="#私鑰該不該離開硬碟？Bitwarden-SSH-agent-在-Windows-的實測" class="headerlink" title="私鑰該不該離開硬碟？Bitwarden SSH agent 在 Windows 的實測"></a>私鑰該不該離開硬碟？Bitwarden SSH agent 在 Windows 的實測</h2><p>Larsson 的原文只寫了 macOS。我拿公司一台測試機的金鑰，在 Windows 上照著做一次，私鑰檔本身不動。</p>
+<p>設定只有三步：</p>
+<ol>
+<li>Bitwarden 桌面版（我用 2026.10.4）設定頁，勾選「啟用 SSH agent」。</li>
+<li>新增項目，類型選 SSH 金鑰，從剪貼簿匯入私鑰。官方說明支援 OpenSSH 和 PKCS#8 格式。</li>
+<li>Windows 內建的 <code>ssh-agent</code> 服務要停用，它會跟 Bitwarden 搶同一個 named pipe：<code>\\.\pipe\openssh-ssh-agent</code>。我的本來就是停用的。</li>
+</ol>
+<p>步驟很短，坑在後面。</p>
+<h3 id="勾了沒反應，要完全結束再重開"><a href="#勾了沒反應，要完全結束再重開" class="headerlink" title="勾了沒反應，要完全結束再重開"></a>勾了沒反應，要完全結束再重開</h3><p>勾選之後，<code>\\.\pipe\openssh-ssh-agent</code> 沒有出現。我的 Bitwarden 已經開了快兩週沒關，從系統匣完全結束、重新開啟之後，<code>%APPDATA%\Bitwarden\app.log</code> 才出現：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ssh_agent::server::listener::windows: Named pipe listener ready pipe_name=&quot;\\\\.\\pipe\\openssh-ssh-agent&quot;</span><br><span class="line">SSH agent started</span><br></pre></td></tr></table></figure>
+
+<p>（中間還繞了一段：Claude Code 說它已經把私鑰放進剪貼簿，其實那一步沒執行，我按了兩次匯入，日誌記下兩行 <code>SSH key import failed: Parsing</code>。看到這個錯誤，先檢查剪貼簿裡是不是真的私鑰。）</p>
+<h3 id="ssh-add-說-agent-refused-operation"><a href="#ssh-add-說-agent-refused-operation" class="headerlink" title="ssh-add 說 agent refused operation"></a>ssh-add 說 agent refused operation</h3><p>重開之後還沒解鎖，<code>ssh-add -l</code> 回的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">error fetching identities: agent refused operation</span><br></pre></td></tr></table></figure>
+
+<p>訊息完全沒提到 Bitwarden。日誌才講清楚：<code>Keystore not yet initialized on list request, requesting list approval</code>，Bitwarden 跳了授權視窗，60 秒沒人按就是 <code>Approval request timed out</code>。解鎖金庫、按允許，就正常了。</p>
+<p>這時還有一個誤導。我的 <code>IdentityFile</code> 指向 <code>.pub</code>，agent 拒絕之後，<code>ssh.exe</code> 會退回去把 <code>.pub</code> 當私鑰讀，然後報 <code>.pub</code> 的 <code>Bad permissions</code>。看起來像權限問題，實際上是 agent 沒給金鑰。</p>
+<h3 id="只靠-agent-登入的測試指令"><a href="#只靠-agent-登入的測試指令" class="headerlink" title="只靠 agent 登入的測試指令"></a>只靠 agent 登入的測試指令</h3><p>為了確認真的是 agent 在簽章，我讓 ssh 不讀設定檔、也不讀私鑰檔，只給公鑰：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&amp; <span class="string">&quot;<span class="variable">$env:WINDIR</span>\System32\OpenSSH\ssh.exe&quot;</span> <span class="operator">-F</span> none `</span><br><span class="line">  <span class="literal">-o</span> <span class="string">&quot;IdentityFile=<span class="variable">$HOME</span>\.ssh\&lt;金鑰&gt;.pub&quot;</span> <span class="literal">-o</span> IdentitiesOnly=yes `</span><br><span class="line">  <span class="literal">-v</span> &lt;帳號&gt;<span class="selector-tag">@</span>&lt;主機&gt; hostname</span><br></pre></td></tr></table></figure>
+
+<p><code>-v</code> 的輸出依序出現 <code>agent returned 1 keys</code>、<code>explicit agent</code>、<code>Authenticated to &lt;主機&gt;</code>，最後印出主機名稱。Bitwarden 跳簽章授權，從日誌看，請求到我按下允許隔了 1.4 秒。</p>
+<h3 id="Git-Bash-的-ssh-接不到-Bitwarden"><a href="#Git-Bash-的-ssh-接不到-Bitwarden" class="headerlink" title="Git Bash 的 ssh 接不到 Bitwarden"></a>Git Bash 的 ssh 接不到 Bitwarden</h3><p>同樣的指令換成 Git Bash 的 <code>ssh</code>，結果是 <code>Permission denied (publickey)</code>。它只認 <code>SSH_AUTH_SOCK</code>，接不到 Windows 的 named pipe。要讓 git 走 Bitwarden，官方文件的做法是指定內建的 ssh：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git config --global core.sshCommand <span class="string">&quot;C:/Windows/System32/OpenSSH/ssh.exe&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>這行我沒有實測 push。官方文件也提到，用 SSH 簽 commit 可能還要設 <code>gpg.ssh.program</code>，這個也沒測。</p>
+<p>反過來也要注意：agent 開著、又存了同一把金鑰時，內建 <code>ssh.exe</code> 就算 <code>IdentityFile</code> 指的是私鑰檔，也會優先用 agent 那份。我測試時的設定是每次詢問，所以連線時會跳授權視窗。想直接用硬碟上的私鑰，就加 <code>-o IdentityAgent=none</code>。</p>
+<h2 id="測完，我還是把金鑰留在硬碟上"><a href="#測完，我還是把金鑰留在硬碟上" class="headerlink" title="測完，我還是把金鑰留在硬碟上"></a>測完，我還是把金鑰留在硬碟上</h2><p>像 Larsson 那樣把硬碟上的原檔刪掉，程式就沒辦法再從原路徑複製私鑰；但連得到 agent 的程式，照樣可以叫它簽章。</p>
+<p>會不會跳授權視窗，看設定。Bitwarden 有一個「使用 SSH agent 時要求授權」的選項，我測試時是每次簽章都詢問；<a target="_blank" rel="noopener" href="https://bitwarden.com/help/ssh-agent/">官方說明</a>和社群討論提到，也可以設成記住授權直到金庫鎖定，或乾脆不問（選項名稱依版本可能不同）。不問的話，授權視窗這道關卡也就沒了。</p>
+<p>另外，把金鑰匯入金庫，不會保護硬碟上的原檔。我測試時沒刪原檔，它的暴露面就跟原來一樣。</p>
+<p>我最後沒有改用它。整套流程對我來說太麻煩：要重開 Bitwarden、要解鎖、要按允許，git 還得另外指定 <code>core.sshCommand</code>。我需要 Claude Code 和 Codex 能直接連主機做事，測完就把 Bitwarden 裡那把測試金鑰刪了。現在的狀態是：</p>
+<ul>
+<li>金鑰留在硬碟，11 把私鑰收緊成獨立權限</li>
+<li>家目錄上那三條權限先不動</li>
+<li><code>.ssh</code> 之後新建的私鑰，記得再收一次權限</li>
+</ul>
+<p>這樣還留著一個風險：用我本人身分跑的 agent，一樣讀得到私鑰檔。這是我為了讓 agent 能做事而接受的，我知道它在那裡。</p>
+<p>原本只是想評估一篇 5 分鐘的英文文章值不值得翻，最後翻出來的，是自己電腦上 11 個月前留下的權限。下次裝任何會開沙箱的工具，我會先看它在我的家目錄寫了什麼。</p>
+<h2 id="常見問題"><a href="#常見問題" class="headerlink" title="常見問題"></a>常見問題</h2><p><strong>Q：<code>codex sandbox uninstall</code> 會清掉這些權限嗎？</strong></p>
+<p>不會。原始碼註解明寫保留 ACL（<code>retain all user files, including sandbox caches and ACLs</code>），要自己用 <code>icacls</code> 處理。</p>
+<p><strong>Q：只在專案資料夾開過 Codex，也要檢查嗎？</strong></p>
+<p>要看那個資料夾裡放了什麼。沙箱本來就要能寫專案目錄，授權給它是設計；但如果專案目錄裡有 <code>.env</code> 或金鑰，沙箱帳號一樣讀得到。</p>
+<p><strong>Q：Git Bash 的 ssh 為什麼沒報權限錯誤？</strong></p>
+<p>在我這台電腦上，Git for Windows 附的 <code>/usr/bin/ssh</code> 沒有因為這組 ACL 拒用金鑰；內建的 <code>ssh.exe</code> 會擋，還會點名有問題的 SID。換了 ssh 版本或設定，結果可能不同，以你實際在跑的那一支為準。</p>
+<h2 id="版本依據"><a href="#版本依據" class="headerlink" title="版本依據"></a>版本依據</h2><ul>
+<li>測試日期：2026-12-03，Windows 11</li>
+<li>OpenSSH：內建 <code>OpenSSH_for_Windows_9.5p2</code>；Git for Windows 2.50.1 附的 <code>OpenSSH_10.0p2</code></li>
+<li>Codex：codex-cli 0.172.0；原始碼對照 commit <code>1668ca7</code>（2026-01-16）、<code>#18443</code>（2026-04-19）、<code>#50437</code>（2026-10-02，<code>codex sandbox uninstall</code>）。日期是 commit 的 UTC 日期，不等於使用者拿到修正版的日期</li>
+<li>Bitwarden 桌面版 2026.10.4</li>
+</ul>
+<p>伺服器那一端怎麼設定只用金鑰登入，我之前寫過〈<a href="/posts/7463bf4c/">Windows Server 開 OpenSSH 只用金鑰登入：四台機器，四種卡法</a>〉。私鑰被偷的實際案例，可以看 <a href="/posts/49fc8ff1/">LiteLLM 供應鏈攻擊</a>那篇，它的第一階段就是掃本機的 SSH 私鑰。AI agent 沙箱關不住的另一個例子，在〈<a href="/posts/28a63195/">我以為把 AI agent 關進 VM 就安全</a>〉。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Codex/">Codex</a></li><li><a href="/tags/SSH-%E9%87%91%E9%91%B0/">SSH 金鑰</a></li><li><a href="/tags/Windows-ACL/">Windows ACL</a></li><li><a href="/tags/icacls/">icacls</a></li><li><a href="/tags/Bitwarden/">Bitwarden</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/bdbbf279/">https://kyosora.github.io/posts/bdbbf279/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbdbbf279%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbdbbf279%2F&amp;text=SSH%20%E7%A7%81%E9%91%B0%E8%AA%B0%E8%AE%80%E5%BE%97%E5%88%B0%EF%BC%9F%E6%88%91%E5%9C%A8%20Windows%20%E5%AE%B6%E7%9B%AE%E9%8C%84%E7%99%BC%E7%8F%BE%20Codex%20%E6%B2%99%E7%AE%B1%E7%BE%A4%E7%B5%84%E6%AC%8A%E9%99%90" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbdbbf279%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/bdbbf279/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/bdbbf279/" data-title="SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/d2da59d7/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/7463bf4c/">
+          <img src="/images/posts/windows-openssh-key-only-four-machines-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Windows Server 開 OpenSSH 只用金鑰登入：四台機器，四種卡法</span>
+          <span class="related-date">2026-11-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/28a63195/">
+          <img src="/images/posts/gpt-5-6-cyber-vm-escape-agent-sandbox-reality-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我以為把 AI agent 關進 VM 就安全——它接連逃出沙箱後，我重查了自己的環境</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/68d76447/">
+          <img src="/images/posts/claude-code-gpt-6-astra-codex-oauth-ccr-windows-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 接上 GPT-6：沿用 Codex 登入與 ccx 啟動</span>
+          <span class="related-date">2026-09-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8f5af7ee/">
+          <img src="/images/posts/i-have-adhd-skill-blind-ab-test-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">13.6k stars 的爆紅 AI skill，我盲測之後發現它同時 5:0 完勝與 5:0 慘敗</span>
+          <span class="related-date">2026-07-30</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/d2da59d7/">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</a><time datetime="2026-12-02T08:05:00.000Z">2026-12-02</time></li>
+    
+      <li><a href="/posts/511b7f74/">哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？</a><time datetime="2026-12-02T05:35:00.000Z">2026-12-02</time></li>
+    
+      <li><a href="/posts/483a3611/">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</a><time datetime="2026-12-01T04:50:00.000Z">2026-12-01</time></li>
+    
+      <li><a href="/posts/4f8c5648/">bat 用 if errorlevel 1 檢查失敗？結束代碼是負數就會漏接，照樣往下部署</a><time datetime="2026-11-26T08:20:00.000Z">2026-11-26</time></li>
+    
+      <li><a href="/posts/7175f458/">Win11 25H2 的 QTTabBar 分頁列救不回來，我改用 HoverPeek 做懸停預覽</a><time datetime="2026-11-26T08:15:00.000Z">2026-11-26</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/bdbbf279/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>
