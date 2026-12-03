@@ -123,7 +123,7 @@
     <div class="post-main">
       <div class="prose" id="article">
         <p>早上刷 GitHub trending，看到一個叫 <a target="_blank" rel="noopener" href="https://github.com/ayghri/i-have-adhd">i-have-adhd</a> 的 repo：13.6k stars（2026 年 7 月底的數字），內容只有一份 Markdown。它是給編碼助手（Claude Code、Codex、Cursor 都支援）的輸出風格 skill，宣稱能把 LLM 的長篇大論改造成 ADHD 友善的「行動優先」格式。改編自《The Adult ADHD Tool Kit》，十條規則，例如：第一行必須是讀者能立刻做的事、清單超過五項就拆、結尾指名一件兩分鐘內能做的具體事、禁止「希望有幫助」這類客套。</p>
-<p>我的第一反應是：這不就是叫 AI 少廢話嗎？我的助手設定裡早就有類似的東西。讀完 <a target="_blank" rel="noopener" href="http://SKILL.md">SKILL.md</a> 全文後，我的判斷是「方法論可借鑑、不用裝」。</p>
+<p>我的第一反應是：這不就是叫 AI 少廢話嗎？我的助手設定裡早就有類似的東西。讀完 SKILL.md 全文後，我的判斷是「方法論可借鑑、不用裝」。</p>
 <p>但寫下這個結論的時候我停了一下。「不用裝」是我查證過的事實，還是我的印象？一份 prompt 檔到底對輸出品質有多少影響，這件事可以測，而且成本不高。與其憑感覺下判斷，不如做個實驗。</p>
 <h2 id="實驗怎麼設計才不會自己騙自己">實驗怎麼設計才不會自己騙自己</h2>
 <p>整個實驗我丟給 Claude Code 執行，我只定方向：設計題目、跑 A/B 測試、找一個「不同家」的模型當評審。</p>
@@ -135,7 +135,7 @@
 <li>技術選型：PostgreSQL 還是 SQLite（測另一條例外——選項本身就是答案）</li>
 <li>清單誘餌：「列出上線前該檢查的所有事項」——故意誘導清單膨脹，看「清單限五項」規則會怎麼處理</li>
 </ol>
-<p>每題派兩個全新 context 的 subagent 獨立作答，同一個 Claude 模型、同設定：控制組拿到題目就答，實驗組多拿到 <a target="_blank" rel="noopener" href="http://SKILL.md">SKILL.md</a> 規則全文。十份回答，誰也看不到誰。</p>
+<p>每題派兩個全新 context 的 subagent 獨立作答，同一個 Claude 模型、同設定：控制組拿到題目就答，實驗組多拿到 SKILL.md 規則全文。十份回答，誰也看不到誰。</p>
 <p>評分交給 Codex CLI（gpt-5.6-sol、reasoning effort high）。找不同家的模型當評審，是為了降低同源偏好——讓 Claude 評 Claude 的作文，它容易偏袒自己熟悉的文風。當然這只是控制手段，換一家模型消除的是同源這一層，Codex 自己的偏好（例如天生偏愛短回答）還在，這點我留到文末的限制一起講。</p>
 <p>第二個關鍵是盲評。Codex 只知道「同一問題的兩份候選回答」，不知道有 skill 這回事，也不知道哪份動過手腳。這裡差點翻車：Claude Code 一開始把回答存成 <code>Q1_A.md</code>、<code>Q1_B.md</code>，檔名直接洩底——成對的 A/B 標籤會讓評審猜到 B 是「處理過」的那組，還能跨題對照文風。送評前重建了去識別化副本，改名 <code>R1</code>/<code>R2</code>，每題順序隨機打亂。</p>
 <p>評分維度四個，每個 1 到 10 分：可執行性、注意力效率、完整性、整體品質。另外每題要 Codex 下兩個裁決：給一般工程師讀，哪份贏？給一位注意力有限、工作記憶小的讀者（也就是這個 skill 的目標受眾），它會判哪份贏？</p>

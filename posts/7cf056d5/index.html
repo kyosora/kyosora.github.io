@@ -193,7 +193,7 @@
 <li>Font Awesome CSS 再去載的字型檔：SRI 只驗 CSS 本身，管不到它再載入的東西。</li>
 <li>GitHub Pages 本身：HTML 被改，hash 一起被改，SRI 無能為力。</li>
 </ul>
-<p>2024 年的 <a target="_blank" rel="noopener" href="http://polyfill.io">polyfill.io</a> 事件剛好是對照組。<a target="_blank" rel="noopener" href="http://polyfill.io">polyfill.io</a> 依瀏覽器回傳不同的 polyfill，要預先列出並維護每一種回應的 hash 很困難，很難套用這篇這種「固定版本、固定內容」的流程。網域換了主人開始下毒時，網站能做的是立刻停止載入，再改用可信的替代來源（Cloudflare 當時就提供了鏡像），或自己 build、自己託管。NIKKE 被改的是四支靜態檔，比較適合預先鎖住 hash；但能不能擋下這次攻擊，還是要看載入頁面和 hash 本身是不是也在攻擊者手裡。</p>
+<p>2024 年的 polyfill.io 事件剛好是對照組。polyfill.io 依瀏覽器回傳不同的 polyfill，要預先列出並維護每一種回應的 hash 很困難，很難套用這篇這種「固定版本、固定內容」的流程。網域換了主人開始下毒時，網站能做的是立刻停止載入，再改用可信的替代來源（Cloudflare 當時就提供了鏡像），或自己 build、自己託管。NIKKE 被改的是四支靜態檔，比較適合預先鎖住 hash；但能不能擋下這次攻擊，還是要看載入頁面和 hash 本身是不是也在攻擊者手裡。</p>
 <p>還有一個一般性的限制：SRI 只驗你標了 integrity 的那支檔案。它如果再去載別的程式碼，那些請求不會自動繼承入口檔的保護。</p>
 <p>CSP 可以再擋一層，但要看政策怎麼寫。如果啟動器有實際生效、只允許指定來源的 CSP，額外去載 <code>insightjs.com</code> 的請求可能會被擋下。問題是只檢查來源的 CSP，看不出白名單 CDN 上的檔案被塞了東西，攻擊者大可把 <code>l.js</code> 整段塞進被改的檔案，不必再去外面載。GitHub Pages 沒有提供自訂回應標頭的設定，不加反向代理，我只能用 <code>&lt;meta&gt;</code> 設 CSP，部分指令（例如 <code>frame-ancestors</code>）用 <code>&lt;meta&gt;</code> 設不了，這部分我還沒動。CSP 的設定方式我之前寫過一篇 <a href="/posts/67b75693/">Content Security Policy 實戰</a>。</p>
 <h2 id="升級主題時，還有一次檢查要做">升級主題時，還有一次檢查要做</h2>

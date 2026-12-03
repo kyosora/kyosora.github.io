@@ -120,7 +120,7 @@
       <div class="prose" id="article">
         <h2 id="安全性掃描丟回來一張紅單">安全性掃描丟回來一張紅單</h2>
 <p>那次例行安全性掃描跑完，報告裡躺著一條 CSRF（Cross-Site Request Forgery）漏洞。專案是前後端分離：後端 .NET Core Web API，前端 Vue.js 跑在另一個來源（origin），用 Cookie 帶身分驗證。這種架構最容易踩到 CSRF，因為瀏覽器只要看到對應網域，就會自動把 Cookie 附上去，不管請求是誰發起的。</p>
-<p>補這個洞花的時間比我預期久，主要卡在兩個地方：一是 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core 的 Antiforgery API 有不少網路文章寫錯，照抄根本編不過；二是 SameSite 設定跟前後端分離的架構互相打架，調了好幾次才搞懂。這篇把走過的彎路記下來，程式碼都實際跑過。</p>
+<p>補這個洞花的時間比我預期久，主要卡在兩個地方：一是 ASP.NET Core 的 Antiforgery API 有不少網路文章寫錯，照抄根本編不過；二是 SameSite 設定跟前後端分離的架構互相打架，調了好幾次才搞懂。這篇把走過的彎路記下來，程式碼都實際跑過。</p>
 <h2 id="CSRF-到底在攻擊什麼">CSRF 到底在攻擊什麼</h2>
 <p>CSRF 利用的是「瀏覽器會自動帶 Cookie」這件事。攻擊不需要偷到你的帳密，它借用的是你「已經登入」的狀態。</p>
 <p>典型流程是這樣：</p>
@@ -168,7 +168,7 @@
 </tr>
 </tbody>
 </table>
-<p>token 的有效期不是靠一個獨立的 <code>ExpireTimeSpan</code> 控制，而是綁在 Cookie 的存活期跟 Data Protection 金鑰的輪替週期上。金鑰也是由 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core 的 Data Protection 系統自動產生與管理，開發者不需要、也不能手動塞一把 <code>RandomKey</code> 進去。想控制 token 壽命，要去設定 Data Protection 的金鑰生命週期，或在寫入 JS-readable Cookie 時設 <code>Expires</code>，而不是去找 <code>AntiforgeryOptions</code> 上不存在的屬性。</p>
+<p>token 的有效期不是靠一個獨立的 <code>ExpireTimeSpan</code> 控制，而是綁在 Cookie 的存活期跟 Data Protection 金鑰的輪替週期上。金鑰也是由 ASP.NET Core 的 Data Protection 系統自動產生與管理，開發者不需要、也不能手動塞一把 <code>RandomKey</code> 進去。想控制 token 壽命，要去設定 Data Protection 的金鑰生命週期，或在寫入 JS-readable Cookie 時設 <code>Expires</code>，而不是去找 <code>AntiforgeryOptions</code> 上不存在的屬性。</p>
 <p>正確的設定長這樣：</p>
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">builder.Services.AddAntiforgery(options =&gt; &#123;</span><br><span class="line">    <span class="comment">// 這是「框架自己用」的 cookie（存 CookieToken），保持 HttpOnly</span></span><br><span class="line">    options.Cookie.Name = <span class="string">&quot;.AspNetCore.Antiforgery.App&quot;</span>;</span><br><span class="line">    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;</span><br><span class="line">    options.Cookie.HttpOnly = <span class="literal">true</span>;</span><br><span class="line">    <span class="comment">// SameSite 怎麼設取決於部署方式，下一節詳談</span></span><br><span class="line">    options.Cookie.SameSite = SameSiteMode.Strict;</span><br><span class="line">    <span class="comment">// 前端會把 token 放進這個標頭送回來</span></span><br><span class="line">    options.HeaderName = <span class="string">&quot;X-XSRF-TOKEN&quot;</span>;</span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
 <h2 id="SameSite-Strict-跟前後端分離會打架">SameSite=Strict 跟前後端分離會打架</h2>

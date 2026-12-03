@@ -136,10 +136,10 @@
 <figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attribute">background</span>: <span class="built_in">url</span>(<span class="string">&quot;/Project/Content/images/image.png&quot;</span>);</span><br></pre></td></tr></table></figure>
 <p>開頭的 <code>/</code> 讓瀏覽器從網域根目錄算起，不受 CSS 檔或 HTML 檔的位置影響。</p>
 <p><strong>真正的缺點</strong>：路徑硬寫了 <code>/Project/</code> 這個子目錄前綴。換部署位置（例如從 <code>/Project/</code> 移到根目錄）時，要全站搜尋替換所有絕對路徑。適合子目錄名稱永遠不變的長期專案。</p>
-<h3 id="方案二：ASP-NET-MVC-URL-Helper">方案二：<a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> MVC URL Helper</h3>
+<h3 id="方案二：ASP-NET-MVC-URL-Helper">方案二：ASP.NET MVC URL Helper</h3>
 <p><code>@Url.Content()</code> 只能在 Razor 的 <code>.cshtml</code> 裡執行，不能放在外部 <code>.css</code> 靜態檔。正確用法是在 Razor layout 或 view 的 <code>&lt;style&gt;</code> 區塊，或直接用在 <code>&lt;img&gt;</code> 的 <code>src</code> 屬性：</p>
 <figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">&lt;!-- 在 .cshtml 的 &lt;img&gt; 標籤 --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">img</span> <span class="attr">src</span>=<span class="string">&quot;@Url.Content(&quot;</span>~/<span class="attr">Content</span>/<span class="attr">images</span>/<span class="attr">image.png</span>&quot;)&quot; <span class="attr">alt</span>=<span class="string">&quot;...&quot;</span> /&gt;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">&lt;!-- 或在 .cshtml 的 inline style --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">div</span> <span class="attr">style</span>=<span class="string">&quot;background: url(&#x27;@Url.Content(&quot;</span>~/<span class="attr">Content</span>/<span class="attr">images</span>/<span class="attr">image.png</span>&quot;)&#x27;)&quot;&gt;</span></span><br></pre></td></tr></table></figure>
-<p><code>~/</code> 代表應用程式根目錄，<a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> 會自動補上 <code>/Project/</code> 前綴，換部署路徑時不需要改程式碼。</p>
+<p><code>~/</code> 代表應用程式根目錄，ASP.NET 會自動補上 <code>/Project/</code> 前綴，換部署路徑時不需要改程式碼。</p>
 <p><strong>缺點</strong>：只限 Razor 視圖能用；外部 <code>.css</code> 靜態檔完全無效。</p>
 <h3 id="方案三：設定-HTML-base-tag（推薦）">方案三：設定 HTML <code>&lt;base&gt;</code> tag（推薦）</h3>
 <figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">head</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">base</span> <span class="attr">href</span>=<span class="string">&quot;/Project/&quot;</span> /&gt;</span></span><br><span class="line">    <span class="comment">&lt;!-- 其他 head 標籤 --&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">head</span>&gt;</span></span><br></pre></td></tr></table></figure>
@@ -160,7 +160,7 @@
 <p><strong>按場景選工具，別只看優點：</strong></p>
 <ul>
 <li>純靜態 HTML 站，部署到子目錄：用 <code>&lt;base&gt;</code> tag，是最省事的方案，但先確認頁面沒有頁內錨點。</li>
-<li><a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> MVC 且圖片路徑在 Razor 模板裡：用 <code>@Url.Content(&quot;~/...&quot;)</code>，讓框架幫你算路徑。</li>
+<li>ASP.NET MVC 且圖片路徑在 Razor 模板裡：用 <code>@Url.Content(&quot;~/...&quot;)</code>，讓框架幫你算路徑。</li>
 <li>現代前端工具鏈（Vite、Webpack）：設定 <code>base</code>（Vite）或 <code>publicPath</code>（Webpack）；打包時工具會自動替換所有資源路徑，不需要手動維護任何方案一或方案三。</li>
 <li>絕對路徑方案適合最簡單的情況：部署路徑固定且不使用框架。</li>
 </ul>

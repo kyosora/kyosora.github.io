@@ -114,16 +114,16 @@
     <aside class="post-aside">
       <details class="toc-box" open>
         <summary>目錄</summary>
-        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-text">前言</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-text">查詢資料表與檢視表的修改時間</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E8%A9%A2%E8%AA%AA%E6%98%8E"><span class="toc-text">查詢說明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-text">查詢預存程序的修改時間</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E8%A9%A2%E8%AA%AA%E6%98%8E-2"><span class="toc-text">查詢說明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-text">實際應用範例</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-text">注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link"><span class="toc-text">結語</span></a></li></ol></nav>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E8%A8%80"><span class="toc-text">前言</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E8%A9%A2%E8%B3%87%E6%96%99%E8%A1%A8%E8%88%87%E6%AA%A2%E8%A6%96%E8%A1%A8%E7%9A%84%E4%BF%AE%E6%94%B9%E6%99%82%E9%96%93"><span class="toc-text">查詢資料表與檢視表的修改時間</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E8%A9%A2%E8%AA%AA%E6%98%8E"><span class="toc-text">查詢說明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E8%A9%A2%E9%A0%90%E5%AD%98%E7%A8%8B%E5%BA%8F%E7%9A%84%E4%BF%AE%E6%94%B9%E6%99%82%E9%96%93"><span class="toc-text">查詢預存程序的修改時間</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9F%A5%E8%A9%A2%E8%AA%AA%E6%98%8E-2"><span class="toc-text">查詢說明</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E9%9A%9B%E6%87%89%E7%94%A8%E7%AF%84%E4%BE%8B"><span class="toc-text">實際應用範例</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B5%90%E8%AA%9E"><span class="toc-text">結語</span></a></li></ol></nav>
       </details>
     </aside>
     
 
     <div class="post-main">
       <div class="prose" id="article">
-        <h2>前言</h2>
+        <h2 id="前言">前言</h2>
 <p>在進行資料庫開發與維護時，經常需要知道資料表、檢視表或預存程序最後的修改時間。這些資訊在追蹤系統變更、問題排除、版本控制時都用得上。本文介紹幾個實用的 SQL 查詢，讓你快速掌握資料庫物件的時間資訊。</p>
-<h2>查詢資料表與檢視表的修改時間</h2>
+<h2 id="查詢資料表與檢視表的修改時間">查詢資料表與檢視表的修改時間</h2>
 <p>以下是查詢資料表與檢視表修改時間的SQL：</p>
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> [name]           <span class="comment">-- 物件名稱</span></span><br><span class="line">      ,create_date     <span class="comment">-- 建立時間</span></span><br><span class="line">      ,modify_date     <span class="comment">-- 修改時間</span></span><br><span class="line">      ,type_desc       <span class="comment">-- 物件類型</span></span><br><span class="line"><span class="keyword">FROM</span> sys.all_objects </span><br><span class="line"><span class="keyword">WHERE</span> type_desc <span class="operator">=</span> <span class="string">&#x27;USER_TABLE&#x27;</span>    <span class="comment">-- 使用者資料表</span></span><br><span class="line">   <span class="keyword">OR</span> type_desc <span class="operator">=</span> <span class="string">&#x27;VIEW&#x27;</span>          <span class="comment">-- 檢視表</span></span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> modify_date <span class="keyword">DESC</span>         <span class="comment">-- 依修改時間排序</span></span><br></pre></td></tr></table></figure>
 <h3 id="查詢說明">查詢說明</h3>
@@ -131,13 +131,13 @@
 <li><code>sys.all_objects</code>: SQL Server 的目錄檢視，涵蓋使用者物件（sys.objects）與系統物件（sys.system_objects）的聯集；若只想查使用者自建物件，改用 <code>sys.objects</code> 更精準，且不必擔心帶出系統物件</li>
 <li><code>type_desc</code>: 物件類型描述
 <ul>
-<li>‘USER_TABLE’: 使用者建立的資料表</li>
-<li>‘VIEW’: 檢視表</li>
+<li>'USER_TABLE': 使用者建立的資料表</li>
+<li>'VIEW': 檢視表</li>
 </ul>
 </li>
 <li><code>ORDER BY modify_date DESC</code>: 依修改時間降冪排序，最新的排在最前面</li>
 </ul>
-<h2>查詢預存程序的修改時間</h2>
+<h2 id="查詢預存程序的修改時間">查詢預存程序的修改時間</h2>
 <p>如果要查詢預存程序的修改時間，可以使用以下查詢：</p>
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> [name]           <span class="comment">-- 預存程序名稱</span></span><br><span class="line">      ,create_date     <span class="comment">-- 建立時間</span></span><br><span class="line">      ,modify_date     <span class="comment">-- 修改時間</span></span><br><span class="line"><span class="keyword">FROM</span> sys.all_objects </span><br><span class="line"><span class="keyword">WHERE</span> type_desc <span class="operator">=</span> <span class="string">&#x27;SQL_STORED_PROCEDURE&#x27;</span>    <span class="comment">-- 限定查詢預存程序</span></span><br><span class="line">  <span class="keyword">AND</span> <span class="built_in">SUBSTRING</span>([name], <span class="number">1</span>, <span class="number">3</span>) <span class="keyword">NOT</span> <span class="keyword">IN</span> (<span class="string">&#x27;sp_&#x27;</span>, <span class="string">&#x27;dt_&#x27;</span>, <span class="string">&#x27;xp_&#x27;</span>)  <span class="comment">-- 排除系統預存程序</span></span><br></pre></td></tr></table></figure>
 <h3 id="查詢說明-2">查詢說明</h3>
@@ -152,7 +152,7 @@
 </ul>
 </li>
 </ul>
-<h2>實際應用範例</h2>
+<h2 id="實際應用範例">實際應用範例</h2>
 <p>這些查詢在以下情況特別有用：</p>
 <ol>
 <li>
@@ -184,7 +184,7 @@
 </ul>
 </li>
 </ol>
-<h2>注意事項</h2>
+<h2 id="注意事項">注意事項</h2>
 <ol>
 <li>
 <p>執行權限</p>
@@ -209,7 +209,7 @@
 </ul>
 </li>
 </ol>
-<h2>結語</h2>
+<h2 id="結語">結語</h2>
 <p><code>sys.all_objects</code> 加上 <code>modify_date</code> 排序，是快速定位「誰最近被動過」的直接手段。注意它只反映 DDL 異動，統計資料更新要查 <code>STATS_DATE()</code>，索引重建時間則沒有直接系統欄位可查。</p>
 
       </div>

@@ -124,10 +124,10 @@
 <hr>
 <h2 id="坑一：JSON-輸出變成小駝峰">坑一：JSON 輸出變成小駝峰</h2>
 <h3 id="問題現象">問題現象</h3>
-<p>把序列化從 Newtonsoft.Json 換成 System.Text.Json 之後，原本 <code>&quot;UserName&quot;</code> 這類 Pascal Case 輸出，跑到 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core Web API 回傳時突然變成 <code>&quot;userName&quot;</code>，前端開始炸。</p>
+<p>把序列化從 Newtonsoft.Json 換成 System.Text.Json 之後，原本 <code>&quot;UserName&quot;</code> 這類 Pascal Case 輸出，跑到 ASP.NET Core Web API 回傳時突然變成 <code>&quot;userName&quot;</code>，前端開始炸。</p>
 <h3 id="真正的原因">真正的原因</h3>
 <p>這個問題有個很容易踩的誤區：System.Text.Json 函式庫本身的預設 <code>PropertyNamingPolicy</code> 是 <code>null</code>，也就是保持原始屬性名稱不變。你單獨呼叫 <code>JsonSerializer.Serialize()</code> 不帶 options，輸出會是 <code>&quot;UserName&quot;</code>，不會變小駝峰。</p>
-<p>問題出在 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core Web API 的 pipeline。<code>AddControllers()</code> 內部預設會把 <code>PropertyNamingPolicy</code> 設成 <code>JsonNamingPolicy.CamelCase</code>，所以從 Controller 回傳的 JSON 才會變 camelCase。踩坑的點是 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core 的預設，不是 System.Text.Json 本身。我一開始也以為是函式庫的鍋，寫了一段純序列化的測試才確認原始屬性名根本沒被動過。</p>
+<p>問題出在 ASP.NET Core Web API 的 pipeline。<code>AddControllers()</code> 內部預設會把 <code>PropertyNamingPolicy</code> 設成 <code>JsonNamingPolicy.CamelCase</code>，所以從 Controller 回傳的 JSON 才會變 camelCase。踩坑的點是 ASP.NET Core 的預設，不是 System.Text.Json 本身。我一開始也以為是函式庫的鍋，寫了一段純序列化的測試才確認原始屬性名根本沒被動過。</p>
 <h3 id="解法">解法</h3>
 <p>想讓 API 回傳 PascalCase（和 Newtonsoft.Json 舊行為一致），在 <code>Program.cs</code> 調整：</p>
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">builder.Services.AddControllers()</span><br><span class="line">    .AddJsonOptions(options =&gt;</span><br><span class="line">    &#123;</span><br><span class="line">        options.JsonSerializerOptions.PropertyNamingPolicy = <span class="literal">null</span>; <span class="comment">// 保持原始屬性名稱</span></span><br><span class="line">    &#125;);</span><br></pre></td></tr></table></figure>
@@ -140,7 +140,7 @@
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">using</span> System;</span><br><span class="line"><span class="keyword">using</span> System.Globalization;</span><br><span class="line"><span class="keyword">using</span> System.Text.Json;</span><br><span class="line"><span class="keyword">using</span> System.Text.Json.Serialization;</span><br><span class="line"></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">DateOnlyJsonConverter</span> : <span class="title">JsonConverter</span>&lt;<span class="title">DateTime</span>&gt;</span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">const</span> <span class="built_in">string</span> Format = <span class="string">&quot;yyyy-MM-dd&quot;</span>;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">override</span> DateTime <span class="title">Read</span>(<span class="params"><span class="keyword">ref</span> Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">return</span> DateTime.ParseExact(reader.GetString()!, Format, CultureInfo.InvariantCulture);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">override</span> <span class="keyword">void</span> <span class="title">Write</span>(<span class="params">Utf8JsonWriter writer, DateTime <span class="keyword">value</span>, JsonSerializerOptions options</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        writer.WriteStringValue(<span class="keyword">value</span>.ToString(Format, CultureInfo.InvariantCulture));</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 <p>註冊方式：</p>
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">var</span> options = <span class="keyword">new</span> JsonSerializerOptions();</span><br><span class="line">options.Converters.Add(<span class="keyword">new</span> DateOnlyJsonConverter());</span><br></pre></td></tr></table></figure>
-<p>或在 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core：</p>
+<p>或在 ASP.NET Core：</p>
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">builder.Services.AddControllers()</span><br><span class="line">    .AddJsonOptions(opts =&gt;</span><br><span class="line">    &#123;</span><br><span class="line">        opts.JsonSerializerOptions.Converters.Add(<span class="keyword">new</span> DateOnlyJsonConverter());</span><br><span class="line">    &#125;);</span><br></pre></td></tr></table></figure>
 <p>順帶一提，.NET 6 之後有了 <code>DateOnly</code> / <code>TimeOnly</code> 型別，如果你的場景就是「只要日期不要時間」，直接用 <code>DateOnly</code> 比硬寫 converter 處理 <code>DateTime</code> 乾淨很多。</p>
 <hr>
@@ -201,7 +201,7 @@
 <ol>
 <li>盤點現有用法：搜尋 <code>JsonConvert.</code>、<code>JObject</code>、<code>JArray</code>、<code>[JsonProperty]</code> 等，列出需要處理的點。</li>
 <li>替換套件引用：移除 <code>Newtonsoft.Json</code>，改用內建 <code>System.Text.Json</code>（<code>using System.Text.Json;</code>）。</li>
-<li>確認命名策略：在 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core 的 <code>AddJsonOptions</code> 設定 <code>PropertyNamingPolicy</code>。</li>
+<li>確認命名策略：在 ASP.NET Core 的 <code>AddJsonOptions</code> 設定 <code>PropertyNamingPolicy</code>。</li>
 <li>日期格式：有非標準日期格式就補自訂 <code>JsonConverter</code>，或考慮換用 <code>DateOnly</code> / <code>TimeOnly</code>。</li>
 <li>null 處理：確認 <code>DefaultIgnoreCondition</code> 設定符合預期，特別注意反序列化遇到 null 對非可空實值型別的嚴格性。</li>
 <li>多型序列化：.NET 7 以上改用 <code>[JsonPolymorphic]</code>；.NET 6 以下評估是否值得手寫 converter 或保留 Newtonsoft.Json。</li>
@@ -210,7 +210,7 @@
 </ol>
 <hr>
 <h2 id="結語">結語</h2>
-<p>把幾個中型 API 專案換完，最花時間的不是寫 converter，而是搞清楚每個「預設值」到底是誰設的。命名策略其實是 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> Core pipeline 在動手腳、循環引用兩邊預設都丟例外（差的是你原本設過的 <code>Ignore</code> 沒帶過來）、null 對非可空實值型別兩邊也都會丟。把這三個「以為有差、其實是設定差」的點理清楚，剩下的就是體力活。</p>
+<p>把幾個中型 API 專案換完，最花時間的不是寫 converter，而是搞清楚每個「預設值」到底是誰設的。命名策略其實是 ASP.NET Core pipeline 在動手腳、循環引用兩邊預設都丟例外（差的是你原本設過的 <code>Ignore</code> 沒帶過來）、null 對非可空實值型別兩邊也都會丟。把這三個「以為有差、其實是設定差」的點理清楚，剩下的就是體力活。</p>
 <p>實際成果是：兩個 .NET 8 專案完全拔掉 Newtonsoft.Json，少一個相依、序列化路徑的記憶體分配也降下來。.NET 7 以上的專案基本上沒理由繼續掛著 Newtonsoft.Json；.NET 6 以下如果有複雜的多型需求，保留 Newtonsoft.Json 是合理選擇，不必為了「官方推薦」硬換。</p>
 <h2 id="參考資料">參考資料</h2>
 <ul>

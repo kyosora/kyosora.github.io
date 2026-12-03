@@ -126,7 +126,7 @@
 <p>同一個症狀我七月才修過一次。當時的結論是防火牆，所以這次第一反應是「白名單又被誰收掉了」，第二反應是「圖台主機要不要重開」。兩個都錯，而且錯得很有教育意義：國土測繪中心的底圖服務現在最低要求 TLS 1.2，一段十幾年前寫的 .NET 元件只會講 TLS 1.0，握手被拒、例外被吞，於是整個系統沒有任何一行錯誤，只有一張白圖。</p>
 <p>這篇把兩次修的過程都寫下來，重點放在「為什麼會靜默失敗」跟「為什麼症狀會時好時壞」。後者害我多繞了一圈。</p>
 <h2 id="背景：兩條產圖路徑，長得一樣、走的路完全不同">背景：兩條產圖路徑，長得一樣、走的路完全不同</h2>
-<p>這是一套政府機關的線上申請系統，.NET Framework 加 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> MVC，地圖用國內一家 GIS 廠商的元件，下面就叫它 GIS 元件。民眾線上送件，承辦審過後系統產出 PDF，裡面附一張地圖：國土測繪中心的通用版電子地圖當底圖，上面疊申請的位置點位。</p>
+<p>這是一套政府機關的線上申請系統，.NET Framework 加 ASP.NET MVC，地圖用國內一家 GIS 廠商的元件，下面就叫它 GIS 元件。民眾線上送件，承辦審過後系統產出 PDF，裡面附一張地圖：國土測繪中心的通用版電子地圖當底圖，上面疊申請的位置點位。</p>
 <p>網站前端看地圖走的是圖台，網頁地圖早就改用 <code>https://wmts.nlsc.gov.tw/wmts/EMAP5/...</code>，走的是瀏覽器的 TLS。回報問題的人也補了一句「圖台上底圖是正常的」，這句話差點把我的方向帶偏。</p>
 <p>因為 PDF 裡那張圖根本不經過圖台。後端在網站自己的 process 裡用 GIS 元件的繪圖工具直接畫，讀的是另一份圖層設定檔，走的是 .NET Framework 的 TLS。那份設定檔只有兩層：</p>
 <figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">report-map.pml</span><br><span class="line">├─ VectorLayer 申請點位   ← 讀本機 SQL Server，所以點位畫得出來</span><br><span class="line">└─ ImageLayer  WMS        ← http://maps.nlsc.gov.tw/S_Maps/wms?  ← 白的就是這層</span><br></pre></td></tr></table></figure>
@@ -254,7 +254,7 @@
 <p>在這個元件底下，URL 寫 http 還是 https 沒有差別：<code>HttpWebRequest</code> 預設會跟著 302 走，轉到 https 之後一樣受 <code>SecurityProtocol</code> 管。唯一有差的是 TLS 1.2。我一開始想偷懶只改設定檔把 http 換成 https，這張表直接否決。</p>
 <p>正式機我也做了端對端的量化：打那支核定文件的匯出 API，從回傳的 PDF 抽出 800×600 的地圖影像，算非白像素比例。修前 3.7%，就是那幾個點位；修後 72.4%。門檻我抓得很寬鬆（陸地為主的範圍，正常底圖遠高於 30%），純海域或淡色底圖這招會誤判，這裡的案件範圍不會遇到。這個數字比「肉眼看起來有底圖」可靠，之後驗另外兩支的時候不用再一張張開 PDF。</p>
 <h2 id="先講清楚-SecurityProtocol-是什麼性質的東西，再貼修法">先講清楚 SecurityProtocol 是什麼性質的東西，再貼修法</h2>
-<p><code>ServicePointManager.SecurityProtocol</code> 是一個靜態屬性，範圍是整個 AppDomain。這套部署裡整個 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> 應用程式就是一個 AppDomain，所以四支匯出共用同一份設定。改了它只影響之後新建立的連線，已經握手完的連線不受影響。</p>
+<p><code>ServicePointManager.SecurityProtocol</code> 是一個靜態屬性，範圍是整個 AppDomain。這套部署裡整個 ASP.NET 應用程式就是一個 AppDomain，所以四支匯出共用同一份設定。改了它只影響之後新建立的連線，已經握手完的連線不受影響。</p>
 <p>另外兩個相容性取捨也要說在前面：</p>
 <ul>
 <li>這裡用 <code>|=</code> 是因為要保留舊元件可能依賴的其他協定，這是舊系統的妥協，不是通則。如果你的專案 target 4.7 以上、初始值是 <code>SystemDefault</code>（數值 0），<code>|= Tls12</code> 反而等於把協定鎖死成只有 TLS 1.2，讓作業系統失去挑更新版本的空間。新專案別碰這個屬性，交給 OS。</li>

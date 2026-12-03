@@ -220,7 +220,7 @@
 <h2 id="SSIS-實戰">SSIS 實戰</h2>
 <p>SSIS 適合匯出途中要轉換的場景。它的設定主要在圖形介面拉元件，這裡只點幾個容易抄錯的地方。</p>
 <h3 id="緩衝區屬性屬於資料流程">緩衝區屬性屬於資料流程</h3>
-<p>效能調校常碰到這幾個屬性，但它們是**資料流程工作（Data Flow Task）**的屬性，在設計工具的屬性視窗設定，不是隨便在某段腳本裡賦值的變數：</p>
+<p>效能調校常碰到這幾個屬性，但它們是<strong>資料流程工作（Data Flow Task）</strong>的屬性，在設計工具的屬性視窗設定，不是隨便在某段腳本裡賦值的變數：</p>
 <ul>
 <li><code>DefaultBufferMaxRows</code>：每個緩衝區的最大列數（預設 10000）。</li>
 <li><code>DefaultBufferSize</code>：每個緩衝區的位元組大小（預設約 10 MB）。</li>
@@ -230,7 +230,7 @@
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> ID, Column1, Column2</span><br><span class="line"><span class="keyword">FROM</span> dbo.YourTable</span><br><span class="line">OPTION (MAXDOP <span class="number">4</span>);</span><br></pre></td></tr></table></figure>
 <p>匯出時間長、又不想讓讀取阻塞寫入時，優先評估在資料庫層啟用 <code>READ_COMMITTED_SNAPSHOT</code>，或在工作流程中使用 <code>SNAPSHOT</code> isolation。這兩種方式都要先確認 <code>tempdb</code> 容量與版本儲存壓力；不能在沒評估的正式資料庫直接切換。<code>MAXDOP 4</code> 也只是示意上限，實際值要看 CPU、同時工作負載與查詢計畫，並非固定最佳值。</p>
 <h3 id="Script-Task-是-C-，別混-T-SQL-註解">Script Task 是 C#，別混 T-SQL 註解</h3>
-<p>如果在 Script Task 寫程式，那是 C#（或 <a target="_blank" rel="noopener" href="http://VB.NET">VB.NET</a>），語法要照 C# 來：註解用 <code>//</code> 不是 <code>--</code>、迴圈變數要有型別、<code>DefaultBufferMaxRows</code> 這類資料流屬性也不能在 Script Task 裡直接賦值。網路上那種 <code>public void Main()</code> 裡塞 <code>-- 註解</code> 又寫 <code>foreach (row in Source)</code> 的範例是拼湊的偽程式碼，根本不能編譯。Script Task 真正會做的是讀寫變數、呼叫 .NET API，例如：</p>
+<p>如果在 Script Task 寫程式，那是 C#（或 VB.NET），語法要照 C# 來：註解用 <code>//</code> 不是 <code>--</code>、迴圈變數要有型別、<code>DefaultBufferMaxRows</code> 這類資料流屬性也不能在 Script Task 裡直接賦值。網路上那種 <code>public void Main()</code> 裡塞 <code>-- 註解</code> 又寫 <code>foreach (row in Source)</code> 的範例是拼湊的偽程式碼，根本不能編譯。Script Task 真正會做的是讀寫變數、呼叫 .NET API，例如：</p>
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title">Main</span>()</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="built_in">string</span> sourceFile = Dts.Variables[<span class="string">&quot;User::SourceFile&quot;</span>].Value.ToString();</span><br><span class="line">    <span class="comment">// ... 用 .NET 讀檔、處理、寫出 ...</span></span><br><span class="line">    Dts.TaskResult = (<span class="built_in">int</span>)ScriptResults.Success;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 <h3 id="PowerShell-部署：DeployProject-的簽章">PowerShell 部署：DeployProject 的簽章</h3>
 <p>把專案部署到 SSISDB Catalog 時，<code>DeployProject</code> 的參數常被寫錯。它的簽章是 <code>DeployProject(專案名稱, ispac 的位元組陣列)</code>——第二個參數是 <code>.ispac</code> 檔讀進來的 byte array，<strong>不是</strong>「檔案路徑、專案名稱、說明」三個字串。而且要先取得目標資料夾物件（<code>$folder</code>），再對它呼叫：</p>

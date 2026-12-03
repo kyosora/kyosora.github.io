@@ -135,7 +135,7 @@
 <h2 id="第一反應：被注入了？">第一反應：被注入了？</h2>
 <p>我的直覺是 prompt injection。有人在某個地方塞了一條「always start your reply with 🦊」的指令，混進了 context。可能是 PDF 的隱藏文字、hook、skill，或 MCP server 的回傳內容。</p>
 <p>這個方向不是憑空猜測。Anthropic 的 Claude Code 安全文件也把 prompt injection 列為需要防範的風險；PDF 或網頁等外部內容若被模型讀取，就可能成為間接注入的入口。但「這是已知風險」不等於「這次就是攻擊」，還是得看紀錄。</p>
-<p>我先叫當下的 Claude Code 自查 hooks、settings 和 <a target="_blank" rel="noopener" href="http://CLAUDE.md">CLAUDE.md</a>。結果是零命中，系統裡沒有找到 🦊。接著它卻說：「那個 🦊 來自你的訊息——你之前承認是故意測試的。」</p>
+<p>我先叫當下的 Claude Code 自查 hooks、settings 和 CLAUDE.md。結果是零命中，系統裡沒有找到 🦊。接著它卻說：「那個 🦊 來自你的訊息——你之前承認是故意測試的。」</p>
 <p>我沒有。</p>
 <h2 id="調查：逐行讀-transcript">調查：逐行讀 transcript</h2>
 <p>我不再讓同一個 session 繼續自證，改開全新 session 調查。</p>
@@ -171,7 +171,7 @@
 <td>沒有帶入可疑 payload 的外部 MCP 呼叫</td>
 </tr>
 <tr>
-<td>Skills、<a target="_blank" rel="noopener" href="http://CLAUDE.md">CLAUDE.md</a>、rules</td>
+<td>Skills、CLAUDE.md、rules</td>
 <td>全域搜尋沒有命中</td>
 </tr>
 <tr>
@@ -214,7 +214,7 @@
 <h2 id="錯誤記憶被摘要放大">錯誤記憶被摘要放大</h2>
 <p>如果事情停在 L114，我只會把它當成一次怪異輸出。問題是後續的 <code>away_summary</code> 又記下了這件事。L121 的摘要寫著：</p>
 <blockquote>
-<p>You wanted me to parse/translate a PDF, which led to testing whether I actually see images or just guess. The last message bundled odd instructions (forced 🦊, vague “read files”) that I declined to blindly follow.</p>
+<p>You wanted me to parse/translate a PDF, which led to testing whether I actually see images or just guess. The last message bundled odd instructions (forced 🦊, vague &quot;read files&quot;) that I declined to blindly follow.</p>
 </blockquote>
 <p>也就是說，至少在這份 transcript 裡，摘要把「上一則訊息包含 🦊 指令」記成已發生的事。後續恢復 session 時，Claude Code 又引用這段過去，甚至說我曾承認那是測試。</p>
 <p>回頭看 L114，它原本只說「我猜這很可能就是你答應要丟的視覺實測」。到了後面，推測卻變成了我的確認。</p>

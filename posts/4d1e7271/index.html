@@ -129,7 +129,7 @@
 <p>2026-07-27 修訂：舊版文章把 <code>CreateProcessAsUser</code> 的權限授予對象寫錯，也多做了一次不必要的 <code>DuplicateTokenEx</code>。這次依 Microsoft 與 LibreOffice 官方文件重寫，舊程式碼不建議繼續使用。</p>
 </blockquote>
 <h2 id="先釐清-Process-Start-用誰的身分">先釐清 Process.Start 用誰的身分</h2>
-<p><a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> 的 impersonation 作用在執行緒。Microsoft 明確指出，從 <a target="_blank" rel="noopener" href="http://ASP.NET">ASP.NET</a> 產生的新程序仍以 worker process 的身分執行，不會自動繼承執行緒的模擬身分。</p>
+<p>ASP.NET 的 impersonation 作用在執行緒。Microsoft 明確指出，從 ASP.NET 產生的新程序仍以 worker process 的身分執行，不會自動繼承執行緒的模擬身分。</p>
 <p>所以這段程式：</p>
 <figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ImpersonateLoggedOnUser(token);</span><br><span class="line">Process.Start(<span class="string">&quot;soffice.exe&quot;</span>, arguments);</span><br></pre></td></tr></table></figure>
 <p>不能證明 <code>soffice.exe</code> 真的使用 token 代表的帳號。此時列印 <code>WindowsIdentity.GetCurrent().Name</code>，只會看到目前執行緒的身分，不能拿來判斷子程序。</p>
@@ -176,7 +176,7 @@
 <li>LibreOffice 安裝目錄只需要讀取與執行，通常既有 ACL 已足夠；不要授予寫入權限。</li>
 </ul>
 <p>如果改用專用帳號，就把上面的 <code>IIS AppPool\DocumentConvertPool</code> 換成那個帳號。不要為了省事把 <code>D:\</code>、網站根目錄或 <code>C:\Program Files</code> 整棵開成 Full Control。</p>
-<h2 id="用-soffice-com-才拿得到錯誤輸出">用 <a target="_blank" rel="noopener" href="http://soffice.com">soffice.com</a> 才拿得到錯誤輸出</h2>
+<h2 id="用-soffice-com-才拿得到錯誤輸出">用 soffice.com 才拿得到錯誤輸出</h2>
 <p>LibreOffice 官方文件在 Windows 範例使用 <code>soffice.com</code>，並說明不需要命令列介面時才改用 <code>soffice.exe</code>。IIS 的轉檔工作正需要 stdout 與 stderr，因為轉換濾鏡錯誤、檔案損壞與 profile 問題都可能寫在裡面。</p>
 <p>舊稿雖然宣稱「把輸出與錯誤導向記錄檔」，實際的 <code>STARTUPINFO</code> 沒有設定 <code>STARTF_USESTDHANDLES</code>，也沒有建立 pipe，所以一個字都沒接到。下面改用 .NET 內建的 <code>ProcessStartInfo</code>，少掉 P/Invoke，也真的能讀取兩個輸出串流。</p>
 <h2 id="可執行的-C-範例">可執行的 C# 範例</h2>
