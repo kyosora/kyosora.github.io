@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://kyosora.github.io/images/posts/ml-kem-post-quantum-claude-lattice-attack-cover.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="article:published_time" content="2026-12-01T04:50:00.000Z">
-<meta property="article:modified_time" content="2026-12-02T07:25:00.000Z">
+<meta property="article:modified_time" content="2026-12-03T09:25:00.000Z">
 <meta property="article:author" content="kyosora">
 <meta property="article:section" content="資訊安全">
 <meta property="article:tag" content="Claude">
@@ -43,7 +43,7 @@
 <script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼","description":"ML-KEM 是什麼？Claude 找到的格密碼量子攻擊會影響它嗎？整理目前的評估和混合式金鑰交換的限制，教你檢查 HTTPS 網站，也說明 IIS 怎麼設定。","url":"https://kyosora.github.io/posts/483a3611/","mainEntityOfPage":"https://kyosora.github.io/posts/483a3611/","image":"https://kyosora.github.io/images/posts/ml-kem-post-quantum-claude-lattice-attack-cover.webp","datePublished":"2026-12-01T04:50:00.000Z","dateModified":"2026-12-02T07:25:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"Claude, IIS, ML-KEM, 後量子密碼, TLS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼","item":"https://kyosora.github.io/posts/483a3611/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼","description":"ML-KEM 是什麼？Claude 找到的格密碼量子攻擊會影響它嗎？整理目前的評估和混合式金鑰交換的限制，教你檢查 HTTPS 網站，也說明 IIS 怎麼設定。","url":"https://kyosora.github.io/posts/483a3611/","mainEntityOfPage":"https://kyosora.github.io/posts/483a3611/","image":"https://kyosora.github.io/images/posts/ml-kem-post-quantum-claude-lattice-attack-cover.webp","datePublished":"2026-12-01T04:50:00.000Z","dateModified":"2026-12-03T09:25:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"Claude, IIS, ML-KEM, 後量子密碼, TLS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼","item":"https://kyosora.github.io/posts/483a3611/"}]}]}</script>
 
 </head>
 <body class="kind-post">
@@ -103,8 +103,8 @@
       <h1 class="post-title">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</h1>
       <p class="post-meta">
         <span>發布於 <time datetime="2026-12-01T04:50:00.000Z">2026-12-01</time></span>
-        <span>更新於 <time datetime="2026-12-02T07:25:00.000Z">2026-12-02</time></span>
-        <span>約 18 分鐘讀完</span>
+        <span>更新於 <time datetime="2026-12-03T09:25:00.000Z">2026-12-03</time></span>
+        <span>約 20 分鐘讀完</span>
         <span class="views" data-views hidden></span>
       </p>
     </div>
@@ -125,20 +125,22 @@
         <p>上週末，不少人在猜同一件事：Anthropic 的模型是不是破解了 RSA-2048？</p>
 <p>11 月 25 日，量子計算學者 Scott Aaronson <a target="_blank" rel="noopener" href="https://scottaaronson.blog/?p=10379">在部落格寫</a>，他「virtually certain」AI 實驗室手上有密碼學的重大結果。27 日他又<a target="_blank" rel="noopener" href="https://scottaaronson.blog/?p=10387">補充</a>，他確知即將公布的那一項，不會立刻危及任何已部署的系統。到了週末，Anthropic 工程師 Steve Weis 在 X 上貼了一個很陽春的網站，上面列著一群密碼學家，還有一個尚未發布內容的聲明連結。<a target="_blank" rel="noopener" href="https://www.theverge.com/ai-artificial-intelligence/1047388/a-mystery-cybersecurity-paper-is-sowing-panic-in-the-ai-world">The Verge 報導</a>，這則貼文讓各種猜測一下子升溫。</p>
 <p>11 月 30 日答案揭曉，跟 RSA 無關。Anthropic 公布了<a target="_blank" rel="noopener" href="https://github.com/anthropics/formal-math/tree/main/lattices">四篇格密碼論文</a>，結果由內部研究版的 Claude 找到。最受矚目的一篇是量子演算法，針對的是 ML-KEM 和 ML-DSA 背後那一類數學問題。這兩個標準，正是大家為了防量子電腦才換上去的。</p>
-<p>先講結論：<strong>照目前公開的評估，ML-KEM 沒有被實際破解，不需要因為這件事把它關掉。</strong>真正該做的，是找出網站的 TLS 連線在哪一台設備結束，確認那一段有沒有用上 ML-KEM，還有以後要換演算法時換不換得動。</p>
-<h2 id="ML-KEM-是什麼？你的瀏覽器可能已經在用"><a href="#ML-KEM-是什麼？你的瀏覽器可能已經在用" class="headerlink" title="ML-KEM 是什麼？你的瀏覽器可能已經在用"></a>ML-KEM 是什麼？你的瀏覽器可能已經在用</h2><p>瀏覽器連上 HTTPS 網站時，雙方要先在公開的網路上，建立一把只有彼此知道的金鑰。常見的方式是橢圓曲線，例如 X25519。夠大的量子電腦可以用 Shor 演算法破解它。</p>
+<p>（12 月 3 日更新：12 月 2 日，美國政府發布聲明，說 AI 公司私下揭露了一些影響現用密碼安全的發現，但沒有說是哪些演算法。Cloudflare 執行長 Matthew Prince 說，他們收到的簡報和這四篇格密碼論文是兩回事。所以「跟 RSA 無關」只適用於這四篇論文，詳見〈RSA 和比特幣會受影響嗎〉一節。）</p>
+<p>先講結論：**照目前公開的評估，ML-KEM 沒有被實際破解，不需要因為這件事把它關掉。**真正該做的，是找出網站的 TLS 連線在哪一台設備結束，確認那一段有沒有用上 ML-KEM，還有以後要換演算法時換不換得動。</p>
+<h2 id="ML-KEM-是什麼？你的瀏覽器可能已經在用">ML-KEM 是什麼？你的瀏覽器可能已經在用</h2>
+<p>瀏覽器連上 HTTPS 網站時，雙方要先在公開的網路上，建立一把只有彼此知道的金鑰。常見的方式是橢圓曲線，例如 X25519。夠大的量子電腦可以用 Shor 演算法破解它。</p>
 <p>現在還沒有這種量子電腦，但攻擊者可以先把加密流量存起來，等以後有了再解，這叫「先竊取、後解密」。所以資料如果要保密很多年，金鑰交換得提早換。</p>
 <p>ML-KEM 就是為了這件事訂的標準，全名是模格金鑰封裝機制（Module-Lattice-Based Key-Encapsulation Mechanism）。一方拿到對方的公開金鑰後，會產生一份共享秘密和一段密文；對方用私密金鑰解開密文，就能得到同一份秘密。TLS 再用它推導連線金鑰，目前常見的做法是和另一份秘密合在一起用。</p>
 <p>美國 NIST 在 2024 年 8 月以 <a target="_blank" rel="noopener" href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203</a> 發布這個標準，它的安全性和 Module-LWE 這個格問題的難度有關。ML-DSA 是另一個標準，用在數位簽章。</p>
 <p>瀏覽器連線最常見的混合式組合是 X25519MLKEM768：X25519 和 ML-KEM-768 各算出一份秘密，合在一起產生連線金鑰。今年 8 月它寫進了 <a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc10024.txt">RFC 10024</a>。依 <a target="_blank" rel="noopener" href="https://developers.cloudflare.com/ssl/post-quantum-cryptography/pqc-support/">Cloudflare 的支援清單</a>，Chrome 131、桌面版 Firefox 132、Safari 26 起都預設支援。實際有沒有用上，還要看網站那一端的設定，後面會說怎麼查。</p>
-<h2 id="格密碼難在哪？聯立方程式加一點雜訊"><a href="#格密碼難在哪？聯立方程式加一點雜訊" class="headerlink" title="格密碼難在哪？聯立方程式加一點雜訊"></a>格密碼難在哪？聯立方程式加一點雜訊</h2><p>LWE 的想法可以用聯立方程式來看。已知係數矩陣 A 和等號右邊的 b，只要 A 可逆，用高斯消去法很快就能解出秘密 s。但如果 b 的每個數字都可能偷偷加減一點點呢？</p>
+<h2 id="格密碼難在哪？聯立方程式加一點雜訊">格密碼難在哪？聯立方程式加一點雜訊</h2>
+<p>LWE 的想法可以用聯立方程式來看。已知係數矩陣 A 和等號右邊的 b，只要 A 可逆，用高斯消去法很快就能解出秘密 s。但如果 b 的每個數字都可能偷偷加減一點點呢？</p>
 <figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> random</span><br><span class="line"></span><br><span class="line">Q = <span class="number">97</span>          <span class="comment"># 所有運算都取 97 的餘數</span></span><br><span class="line">random.seed(<span class="number">7</span>)  <span class="comment"># 固定亂數，方便重現</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">solve</span>(<span class="params">a, b</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;在模 Q 底下用高斯消去法解 a·x = b。&quot;&quot;&quot;</span></span><br><span class="line">    n = <span class="built_in">len</span>(a)</span><br><span class="line">    m = [row[:] + [v] <span class="keyword">for</span> row, v <span class="keyword">in</span> <span class="built_in">zip</span>(a, b)]</span><br><span class="line">    <span class="keyword">for</span> c <span class="keyword">in</span> <span class="built_in">range</span>(n):</span><br><span class="line">        p = <span class="built_in">next</span>(r <span class="keyword">for</span> r <span class="keyword">in</span> <span class="built_in">range</span>(c, n) <span class="keyword">if</span> m[r][c] % Q)</span><br><span class="line">        m[c], m[p] = m[p], m[c]</span><br><span class="line">        inv = <span class="built_in">pow</span>(m[c][c], -<span class="number">1</span>, Q)</span><br><span class="line">        m[c] = [v * inv % Q <span class="keyword">for</span> v <span class="keyword">in</span> m[c]]</span><br><span class="line">        <span class="keyword">for</span> r <span class="keyword">in</span> <span class="built_in">range</span>(n):</span><br><span class="line">            <span class="keyword">if</span> r != c:</span><br><span class="line">                f = m[r][c]</span><br><span class="line">                m[r] = [(x - f * y) % Q <span class="keyword">for</span> x, y <span class="keyword">in</span> <span class="built_in">zip</span>(m[r], m[c])]</span><br><span class="line">    <span class="keyword">return</span> [row[-<span class="number">1</span>] <span class="keyword">for</span> row <span class="keyword">in</span> m]</span><br><span class="line"></span><br><span class="line">secret = [<span class="number">3</span>, <span class="number">1</span>, <span class="number">4</span>, <span class="number">2</span>]</span><br><span class="line">A = [[random.randrange(Q) <span class="keyword">for</span> _ <span class="keyword">in</span> secret] <span class="keyword">for</span> _ <span class="keyword">in</span> secret]</span><br><span class="line">b = [<span class="built_in">sum</span>(x * s <span class="keyword">for</span> x, s <span class="keyword">in</span> <span class="built_in">zip</span>(row, secret)) % Q <span class="keyword">for</span> row <span class="keyword">in</span> A]</span><br><span class="line">noisy = [(v + e) % Q <span class="keyword">for</span> v, e <span class="keyword">in</span> <span class="built_in">zip</span>(b, [<span class="number">1</span>, -<span class="number">1</span>, <span class="number">0</span>, <span class="number">1</span>])]</span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;秘密      &quot;</span>, secret)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;沒有雜訊  &quot;</span>, solve(A, b))</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;加一點雜訊&quot;</span>, solve(A, noisy))</span><br></pre></td></tr></table></figure>
-
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">秘密       [3, 1, 4, 2]</span><br><span class="line">沒有雜訊   [3, 1, 4, 2]</span><br><span class="line">加一點雜訊 [3, 41, 9, 81]</span><br></pre></td></tr></table></figure>
-
 <p>b 的四個數字只改了三個，每個都只差 1，直接套高斯消去法就解錯了。這個例子只用來看雜訊的效果，不能拿來當加密。它只有四筆資料，就算知道每個雜訊只會是 -1、0 或 1，全部試一遍也會得到 81 組都符合的秘密。只看這四筆資料，沒辦法確定哪一組才是原本的。</p>
 <p>這裡會有 81 組，是因為只有四筆資料。實際評估 Module-LWE，要看的是在指定的參數和誤差分布下，找回秘密要花多少計算。</p>
-<h2 id="這次的攻擊，靠的是格的「結構」"><a href="#這次的攻擊，靠的是格的「結構」" class="headerlink" title="這次的攻擊，靠的是格的「結構」"></a>這次的攻擊，靠的是格的「結構」</h2><p>如果 A 裡每個數字都各自獨立，金鑰和運算量都會很大。ML-KEM 為了更小更快，把 A 換成 k×k 個多項式，每個多項式有 n = 256 個係數。多項式乘法會把這些係數綁在一起，展開成一般的數字矩陣，就會看到重複的結構。這是它和前面玩具例子的重要差別，對應的格叫模格（module lattice）。</p>
+<h2 id="這次的攻擊，靠的是格的「結構」">這次的攻擊，靠的是格的「結構」</h2>
+<p>如果 A 裡每個數字都各自獨立，金鑰和運算量都會很大。ML-KEM 為了更小更快，把 A 換成 k×k 個多項式，每個多項式有 n = 256 個係數。多項式乘法會把這些係數綁在一起，展開成一般的數字矩陣，就會看到重複的結構。這是它和前面玩具例子的重要差別，對應的格叫模格（module lattice）。</p>
 <table>
 <thead>
 <tr>
@@ -147,7 +149,8 @@
 <th>k</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr>
 <td>ML-KEM-512</td>
 <td>256</td>
 <td>2</td>
@@ -162,7 +165,8 @@
 <td>256</td>
 <td>4</td>
 </tr>
-</tbody></table>
+</tbody>
+</table>
 <p>Anthropic 的新演算法，靠的就是這種代數結構，能攻擊的是某些模格問題，包含部分版本的 Module-LWE。k 固定時，它的執行時間上界是 n 的 O(log n) 次方（忽略輸入長度的多項式因子），這叫準多項式時間，長得比指數慢很多。</p>
 <p>聽起來很可怕，離現實的參數卻還很遠。21 位密碼學家組成的密碼學事件審查小組（CIRG）在<a target="_blank" rel="noopener" href="https://cirg.org/statements/1/">初步評估</a>裡點出幾件事：</p>
 <ul>
@@ -173,20 +177,24 @@
 <p>Anthropic 也說，對主流的格密碼系統，他們沒有找到更好的古典攻擊；對沒有這種規律的格，也沒有找到更好的量子攻擊。</p>
 <p>不過，CIRG 也寫了一句不能跳過的話：「It is reasonable to expect that the attack will be improved in the near future.」他們預期攻擊近期會再改進。接下來要看的是，這些改進會不會真的降低破解現行標準的成本。</p>
 <p>CIRG 的註腳還提到另一條線：最近有人用 OpenAI 推翻指數時間假說的結果，對有結構的格做出古典攻擊，速度比指數時間稍快，和這次是兩回事。那個假說，<a href="/posts/4d323b4a/">我十月底寫過一篇</a>。當時看起來很理論的結果，現在已經延伸到密碼分析了。</p>
-<h2 id="RSA-和比特幣會受影響嗎"><a href="#RSA-和比特幣會受影響嗎" class="headerlink" title="RSA 和比特幣會受影響嗎"></a>RSA 和比特幣會受影響嗎</h2><p>這次的演算法攻擊的是格問題。RSA 依賴大整數分解，比特幣和以太坊的交易簽章用 secp256k1 橢圓曲線，都不是格問題，所以不受這次結果影響。</p>
+<h2 id="RSA-和比特幣會受影響嗎">RSA 和比特幣會受影響嗎</h2>
+<p>這次的演算法攻擊的是格問題。RSA 依賴大整數分解，比特幣和以太坊的交易簽章用 secp256k1 橢圓曲線，都不是格問題，所以不受這次結果影響。</p>
 <p>但這不代表它們能抵抗量子電腦。等夠大的量子電腦出現，它們都擋不住 Shor 演算法。CIRG 特別提醒，延後換成後量子密碼，只會讓大家更久地依賴舊系統，而破解那些舊系統需要的量子資源，遠比這次的新攻擊少。如果網站已經在用 X25519MLKEM768，因為這篇論文就關掉它、退回只用 X25519，反而會失去抗量子的保護。網站用的是 RSA 憑證也一樣能用它，因為憑證和金鑰交換是兩件事。</p>
 <p>至於「AI 實驗室已經破解 RSA」，到 12 月 1 日為止，在這次查到的公開資料裡，還沒有論文或證據支持這個說法。Aaronson 在 27 日那篇也提到，他聽過其他更危險的傳聞，但那些都還只是傳聞。</p>
-<h2 id="混合式金鑰交換擋得住什麼"><a href="#混合式金鑰交換擋得住什麼" class="headerlink" title="混合式金鑰交換擋得住什麼"></a>混合式金鑰交換擋得住什麼</h2><p>X25519MLKEM768 這種混合式的設計目標是：兩個演算法只要有一個還安全，金鑰交換得到的共享秘密就還安全。它不負責驗證網站身分，也擋不住電腦或伺服器本身被入侵。</p>
+<p>12 月 3 日更新：12 月 2 日情況有了變化。美國白宮國家網路總監辦公室、NSA 和 CISA 發布<a target="_blank" rel="noopener" href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">聯合聲明</a>，說美國的 AI 公司揭露了「影響部分現用密碼安全」的發現。他們評估這些發現目前不構成立即且大範圍的威脅，但沒有說是哪些演算法、哪幾家公司。NSA 同一天<a target="_blank" rel="noopener" href="https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html">建議</a>國安系統立即加速換成後量子密碼。Amazon、Anthropic、Apple、Cloudflare、Google、Microsoft、OpenAI、Oracle 八家公司隨後發表<a target="_blank" rel="noopener" href="https://www.anthropic.com/news/joint-statement-post-quantum-cryptography">聯合聲明</a>，支持盡快遷移到 NIST 的後量子標準。</p>
+<p>Cloudflare 執行長 Matthew Prince 在 X 上說，他們這次收到的簡報和 Anthropic 這四篇格密碼論文是「兩件完全不同的事」。有人問哪些系統會受影響，他回「<a target="_blank" rel="noopener" href="https://x.com/eastdakota/status/2128333858798186982">Assume anything that uses RSA or Elliptic Curve cryptography.</a>」。後來他又補充：大家還沒完蛋，研究人員處理得很負責，在任何技術公開之前還有時間，但這已經不是演習（<a target="_blank" rel="noopener" href="https://officechai.com/ai/there-are-things-worse-than-cracking-rsa-2048-dont-underestimate-us-government-guidance-to-move-to-post-quantum-cryptography-cloudflare-ceo-matthew-prince/">OfficeChai 整理</a>）。密碼學家 Filippo Valsorda 從 NSA 建議的用字推測，受影響的可能是 P-256、X25519、Ed25519 這類 256 位元橢圓曲線；他也推測，RSA 和 P-384 或許還能暫時當過渡方案（<a target="_blank" rel="noopener" href="https://words.filippo.io/nsa-advisory/">他的分析</a>）。這是他的解讀，NSA 沒有證實。</p>
+<p>所以，上面說「不受這次結果影響」，只對這四篇格密碼論文成立。Prince 建議維運者先假設，用到 RSA 或橢圓曲線的系統都可能受影響；政府聲明沒有點名演算法，目前也沒有公開證據證實 RSA 或比特幣用的 secp256k1 已經被破解。對網站來說，該做的事沒有變，只是更急了：用 X25519MLKEM768 這類混合式，就算 X25519 被破，還有 ML-KEM 那一半擋著。</p>
+<h2 id="混合式金鑰交換擋得住什麼">混合式金鑰交換擋得住什麼</h2>
+<p>X25519MLKEM768 這種混合式的設計目標是：兩個演算法只要有一個還安全，金鑰交換得到的共享秘密就還安全。它不負責驗證網站身分，也擋不住電腦或伺服器本身被入侵。</p>
 <p>以後如果有人找到 ML-KEM 的古典攻擊，只要對方還破解不了 X25519，這份秘密就還有保護。</p>
-<p>這次的情況比較麻煩，因為它是量子攻擊。<strong>如果攻擊者的量子電腦已經強到能用 Shor 演算法破解 X25519，這份秘密安不安全，就看 ML-KEM-768 擋不擋得住。</strong>依 CIRG 目前的評估，這次的新演算法離破解現行參數還非常遠。所以混合式仍然比只用 X25519 好：遇到同樣的攻擊者，只用 X25519 就沒有保護了。</p>
+<p>這次的情況比較麻煩，因為它是量子攻擊。**如果攻擊者的量子電腦已經強到能用 Shor 演算法破解 X25519，這份秘密安不安全，就看 ML-KEM-768 擋不擋得住。**依 CIRG 目前的評估，這次的新演算法離破解現行參數還非常遠。所以混合式仍然比只用 X25519 好：遇到同樣的攻擊者，只用 X25519 就沒有保護了。</p>
 <p>想分散風險，可以再搭配另一個後量子演算法。CIRG 鼓勵採用數學基礎不同的混合方案，這樣比較不容易被同一種弱點同時打中。NIST 2025 年 3 月<a target="_blank" rel="noopener" href="https://www.nist.gov/news-events/news/2025/03/nist-selects-hqc-fifth-algorithm-post-quantum-encryption">選了 HQC 當 ML-KEM 的備援</a>，它的數學基礎就和 ML-KEM 不同；當時預計 2027 年完成標準。這還不是現在打開設定就能用的選項：RFC 10024 定義的三個組合，後量子的部分都只有 ML-KEM。</p>
-<h2 id="怎麼檢查網站有沒有開"><a href="#怎麼檢查網站有沒有開" class="headerlink" title="怎麼檢查網站有沒有開"></a>怎麼檢查網站有沒有開</h2><p>最簡單的方法是用 Chrome 或 Edge：按 F12，打開 Security 面板。看到 X25519MLKEM768，就代表這條連線用了混合式。</p>
+<h2 id="怎麼檢查網站有沒有開">怎麼檢查網站有沒有開</h2>
+<p>最簡單的方法是用 Chrome 或 Edge：按 F12，打開 Security 面板。看到 X25519MLKEM768，就代表這條連線用了混合式。</p>
 <p>想用指令檢查，可以用 Node.js。下面的腳本需要內建 OpenSSL 3.5 的版本：22.x 要 22.20.0 以上，24.x 要 24.5.0 以上。下面的結果是用 22.22.0（OpenSSL 3.5.4）測的。它每次只提供一種金鑰交換方式，再看 TLS 1.3 握手會不會成功：</p>
 <figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// check-pq.mjs</span></span><br><span class="line"><span class="keyword">import</span> tls <span class="keyword">from</span> <span class="string">&quot;node:tls&quot;</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> [host, port = <span class="string">&quot;443&quot;</span>] = process.<span class="property">argv</span>.<span class="title function_">slice</span>(<span class="number">2</span>);</span><br><span class="line"><span class="keyword">if</span> (!host) &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">error</span>(<span class="string">&quot;用法：node check-pq.mjs &lt;主機名稱&gt; [port]&quot;</span>);</span><br><span class="line">  process.<span class="title function_">exit</span>(<span class="number">2</span>);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 一次只提供一個金鑰交換群組，看這次連到的對端接不接受</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">tryGroup</span>(<span class="params">group</span>) &#123;</span><br><span class="line">  <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Promise</span>(<span class="function">(<span class="params">resolve</span>) =&gt;</span> &#123;</span><br><span class="line">    <span class="keyword">let</span> socket;</span><br><span class="line">    <span class="keyword">try</span> &#123;</span><br><span class="line">      socket = tls.<span class="title function_">connect</span>(&#123;</span><br><span class="line">        host, <span class="attr">port</span>: <span class="title class_">Number</span>(port), <span class="attr">servername</span>: host,</span><br><span class="line">        <span class="attr">minVersion</span>: <span class="string">&quot;TLSv1.3&quot;</span>, <span class="attr">ecdhCurve</span>: group,</span><br><span class="line">        <span class="attr">rejectUnauthorized</span>: <span class="literal">false</span>, <span class="comment">// 只測金鑰交換，不驗證憑證</span></span><br><span class="line">        <span class="attr">timeout</span>: <span class="number">8000</span>,</span><br><span class="line">      &#125;);</span><br><span class="line">    &#125; <span class="keyword">catch</span> (err) &#123;</span><br><span class="line">      <span class="comment">// 例如 Node.js 太舊，不認得這個群組</span></span><br><span class="line">      <span class="title function_">resolve</span>(<span class="string">`本機無法測試（<span class="subst">$&#123;err.code ?? err.message&#125;</span>）`</span>);</span><br><span class="line">      <span class="keyword">return</span>;</span><br><span class="line">    &#125;</span><br><span class="line">    socket.<span class="title function_">once</span>(<span class="string">&quot;secureConnect&quot;</span>, <span class="function">() =&gt;</span> &#123; <span class="title function_">resolve</span>(<span class="string">&quot;支援&quot;</span>); socket.<span class="title function_">destroy</span>(); &#125;);</span><br><span class="line">    socket.<span class="title function_">once</span>(<span class="string">&quot;timeout&quot;</span>, <span class="function">() =&gt;</span> &#123; <span class="title function_">resolve</span>(<span class="string">&quot;逾時，無法判斷&quot;</span>); socket.<span class="title function_">destroy</span>(); &#125;);</span><br><span class="line">    socket.<span class="title function_">once</span>(<span class="string">&quot;error&quot;</span>, <span class="function">(<span class="params">err</span>) =&gt;</span> &#123;</span><br><span class="line">      <span class="keyword">const</span> code = err.<span class="property">code</span> ?? err.<span class="property">message</span>;</span><br><span class="line">      <span class="title function_">resolve</span>(code.<span class="title function_">startsWith</span>(<span class="string">&quot;ERR_SSL&quot;</span>) ? <span class="string">`握手失敗（<span class="subst">$&#123;code&#125;</span>）`</span> : <span class="string">`連線失敗（<span class="subst">$&#123;code&#125;</span>）`</span>);</span><br><span class="line">    &#125;);</span><br><span class="line">  &#125;);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">const</span> group <span class="keyword">of</span> [<span class="string">&quot;X25519&quot;</span>, <span class="string">&quot;X25519MLKEM768&quot;</span>]) &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(group.<span class="title function_">padEnd</span>(<span class="number">16</span>), <span class="keyword">await</span> <span class="title function_">tryGroup</span>(group));</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
 <p>拿這個部落格來測：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&gt; node check-pq.mjs kyosora.github.io</span><br><span class="line">X25519           支援</span><br><span class="line">X25519MLKEM768   支援</span><br></pre></td></tr></table></figure>
-
 <p>為了確認它不會把不支援的也判成支援，對照測試用了一台只開 X25519 的本機伺服器，X25519MLKEM768 那行的結果是「握手失敗（ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE）」。</p>
 <p>看結果時有三點要注意：</p>
 <ul>
@@ -194,7 +202,8 @@
 <li>X25519 成功、X25519MLKEM768 握手失敗，代表這條路徑這次沒有談成混合式，先查那一端有沒有開。不過這是兩次獨立的連線，可能連到不同的節點，也可能是中間的設備擋掉，光看錯誤碼分不出是哪一台拒絕的。兩個都失敗時，先查網路、防火牆，還有網站有沒有支援 TLS 1.3。顯示「本機無法測試」時，先檢查 port 和 Node.js 版本。</li>
 <li>網站前面如果有 CDN、反向代理，或公司有會解開 HTTPS 的設備，測到的就是那一層。它和後端伺服器之間的連線要另外檢查。</li>
 </ul>
-<h2 id="IIS-和-Windows-Server：更新之後還要自己打開"><a href="#IIS-和-Windows-Server：更新之後還要自己打開" class="headerlink" title="IIS 和 Windows Server：更新之後還要自己打開"></a>IIS 和 Windows Server：更新之後還要自己打開</h2><p>IIS 的 HTTPS 由 HTTP.sys 處理，底層用的是 Windows 的 TLS 元件 Schannel。<a target="_blank" rel="noopener" href="https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389">微軟的 FAQ</a> 列出了支援混合式需要的更新：</p>
+<h2 id="IIS-和-Windows-Server：更新之後還要自己打開">IIS 和 Windows Server：更新之後還要自己打開</h2>
+<p>IIS 的 HTTPS 由 HTTP.sys 處理，底層用的是 Windows 的 TLS 元件 Schannel。<a target="_blank" rel="noopener" href="https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389">微軟的 FAQ</a> 列出了支援混合式需要的更新：</p>
 <table>
 <thead>
 <tr>
@@ -202,7 +211,8 @@
 <th>從哪個更新開始支援</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody>
+<tr>
 <td>Windows Server 2025</td>
 <td>KB5099536（26100.33158）</td>
 </tr>
@@ -214,17 +224,16 @@
 <td>Windows 11 26H1</td>
 <td>KB5095091</td>
 </tr>
-</tbody></table>
+</tbody>
+</table>
 <p>FAQ 沒有列出更舊的 Windows Server。</p>
 <p>在 Windows 上，要用到 X25519_MLKEM768，那條連線必須是 TLS 1.3。但這不代表要關掉 TLS 1.2，網站還是可以留著它給舊的用戶端。要不要停用 TLS 1.2，得另外評估相容性，可以看<a href="/posts/db2127fd/">升級 TLS 1.3 前該懂的 Windows 相容性</a>。</p>
-<p>最容易漏掉的是：<strong>裝了更新，預設也不會開。</strong>在一台沒有用群組原則設定曲線順序的 Windows 11 25H2（26200.9974）上，啟用清單裡只有三個傳統群組：</p>
+<p>最容易漏掉的是：**裝了更新，預設也不會開。**在一台沒有用群組原則設定曲線順序的 Windows 11 25H2（26200.9974）上，啟用清單裡只有三個傳統群組：</p>
 <figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">PS</span>&gt; <span class="built_in">Get-TlsEccCurve</span></span><br><span class="line">curve25519</span><br><span class="line">NistP256</span><br><span class="line">NistP384</span><br></pre></td></tr></table></figure>
-
 <p>要打開，先記下原本的順序。這是<a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/powershell/module/tls/enable-tlsecccurve?view=windowsserver2025-ps">整台電腦的設定</a>，同一台主機上使用 Schannel 預設順序的網站和服務，都可能受影響。</p>
 <p>如果公司用群組原則管理這個順序，就要改群組原則，因為它會蓋掉 PowerShell 的設定。<a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows-server/security/tls/manage-tls">微軟文件</a>寫明，主機收到原則後，新的順序要等下次重新開機才會生效。</p>
 <p>沒有用群組原則管理的，再用系統管理員權限的 PowerShell 執行下面的指令。這個指令的說明頁沒有寫要不要重新開機：</p>
 <figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 放在第一順位，否則兩邊可能協商到其他群組</span></span><br><span class="line"><span class="built_in">Enable-TlsEccCurve</span> <span class="literal">-Name</span> <span class="string">&quot;X25519_MLKEM768&quot;</span> <span class="literal">-Position</span> <span class="number">0</span></span><br></pre></td></tr></table></figure>
-
 <p>微軟在 Azure Linux 上用 nginx、OpenSSL 和 SymCrypt 測試，從 X25519 換成 X25519MLKEM768，延遲相差約 3%～6%，CPU 負擔增加不到 1%；Windows Server 2025 的 HTTP.sys 結果也差不多。不過，FAQ 沒有直接提到 IIS，這篇也沒有在 IIS 上實測，上面是依微軟文件整理的做法。請先在測試機套用，再依序確認：</p>
 <ol>
 <li>測試用的網址真的連到這台 IIS，中間沒有 CDN 或代理。</li>
@@ -236,9 +245,11 @@
 <p>都沒問題，再一台一台上線。對外如果有 CDN，CDN 那一端要另外測。</p>
 <p>還在用舊版 Windows Server 的，可以在前面放一台反向代理，例如搭配 OpenSSL 3.5 以上的 nginx，並確認它實際用上了混合式。這樣只保護瀏覽器到代理這一段，代理到 IIS 的連線要另外處理。</p>
 <p>啟用這個群組只會改變金鑰交換，不會更換網站的憑證或簽章演算法。微軟在 FAQ 裡的說明是，金鑰交換要先換，因為錄下來的流量以後可能被解開；要偽造身分，攻擊者得在連線當下就有夠強的量子電腦。</p>
-<h2 id="這份結果能信到什麼程度"><a href="#這份結果能信到什麼程度" class="headerlink" title="這份結果能信到什麼程度"></a>這份結果能信到什麼程度</h2><p>這四篇論文的主要定理都附了 Lean 形式證明，repo 說明共有 132 條陳述，可以用 Comparator 檢查；repo 也列出 Lean 陳述和論文不同的地方，例如部分時間上界差了對數因子。這篇沒有自己重跑。Lean 檢查的是證明有沒有推導出寫下來的陳述；陳述有沒有忠實表達論文的意思，還是要由人來判斷。</p>
+<h2 id="這份結果能信到什麼程度">這份結果能信到什麼程度</h2>
+<p>這四篇論文的主要定理都附了 Lean 形式證明，repo 說明共有 132 條陳述，可以用 Comparator 檢查；repo 也列出 Lean 陳述和論文不同的地方，例如部分時間上界差了對數因子。這篇沒有自己重跑。Lean 檢查的是證明有沒有推導出寫下來的陳述；陳述有沒有忠實表達論文的意思，還是要由人來判斷。</p>
 <p>CIRG 的<a target="_blank" rel="noopener" href="https://cirg.org/">成員名單</a>很有分量，包括格密碼領域的 Chris Peikert、Vadim Lyubashevsky 和 Daniele Micciancio，每個人都以個人身分參加。不過，<a target="_blank" rel="noopener" href="https://scottaaronson.blog/?p=10405">Aaronson 寫道</a>，Anthropic 事先向這個小組說明過；聲明也說，11 月 16 日就把結果給了其中幾位成員。聲明和網站首頁都沒有說明小組由誰發起、資金來源或利益衝突的處理方式，目前也只是初步評估。我會重視他們的專業判斷，但還想看到更多獨立團隊的分析。</p>
-<h2 id="現在可以做的事"><a href="#現在可以做的事" class="headerlink" title="現在可以做的事"></a>現在可以做的事</h2><p>把 CIRG 的建議換成日常工作，我會先做這幾件：</p>
+<h2 id="現在可以做的事">現在可以做的事</h2>
+<p>把 CIRG 的建議換成日常工作，我會先做這幾件：</p>
 <ul>
 <li>已經在用 ML-KEM 的，就繼續用。還沒開的，先找出 TLS 在哪裡結束，從小範圍開始試 X25519MLKEM768，確認實際用上了，再優先處理需要長期保密或價值高的資料。</li>
 <li>CIRG 建議，選用應用撐得住的最高安全等級。對外網站要先顧瀏覽器的相容性；內部系統如果兩端都能控制，我會把 SecP384r1MLKEM1024 也列入評估，但要先確認兩端的軟體都支援，也符合公司的規定。</li>
