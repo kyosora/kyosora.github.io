@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證 | kyosora 筆記</title>
+<meta name="description" content="Chrome 計畫 2027 年 3 月 15 日起，停止信任鏈上有 ECDSA P-256 CA 金鑰的網站憑證，屆時跳整頁警告。附 openssl、PowerShell 檢查腳本與 40 個台灣網站實測，整理換證方向。">
+<link rel="canonical" href="https://kyosora.github.io/posts/60128597/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證">
+<meta property="og:description" content="Chrome 計畫 2027 年 3 月 15 日起，停止信任鏈上有 ECDSA P-256 CA 金鑰的網站憑證，屆時跳整頁警告。附 openssl、PowerShell 檢查腳本與 40 個台灣網站實測，整理換證方向。">
+<meta property="og:url" content="https://kyosora.github.io/posts/60128597/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/chrome-p256-ca-distrust-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/chrome-p256-ca-distrust-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-04T08:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-04T08:45:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="Chrome">
+<meta property="article:tag" content="P-256">
+<meta property="article:tag" content="憑證鏈">
+<meta property="article:tag" content="TLS">
+<meta property="article:tag" content="後量子密碼">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證","description":"Chrome 計畫 2027 年 3 月 15 日起，停止信任鏈上有 ECDSA P-256 CA 金鑰的網站憑證，屆時跳整頁警告。附 openssl、PowerShell 檢查腳本與 40 個台灣網站實測，整理換證方向。","url":"https://kyosora.github.io/posts/60128597/","mainEntityOfPage":"https://kyosora.github.io/posts/60128597/","image":"https://kyosora.github.io/images/posts/chrome-p256-ca-distrust-cover.webp","datePublished":"2026-12-04T08:45:00.000Z","dateModified":"2026-12-04T08:45:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"Chrome, P-256, 憑證鏈, TLS, 後量子密碼"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證","item":"https://kyosora.github.io/posts/60128597/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/chrome-p256-ca-distrust-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-04T08:45:00.000Z">2026-12-04</time></span>
+        
+        <span>約 17 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E8%AC%9B%E7%B5%90%E8%AB%96"><span class="toc-text">先講結論</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Chrome-%E7%9C%8B%E7%9A%84%E6%98%AF%E5%93%AA%E4%B8%80%E6%8A%8A%E9%87%91%E9%91%B0"><span class="toc-text">Chrome 看的是哪一把金鑰</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8-openssl-%E6%AA%A2%E6%9F%A5"><span class="toc-text">用 openssl 檢查</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8-PowerShell-%E6%AA%A2%E6%9F%A5%EF%BC%8CIIS-%E9%82%A3%E5%8F%B0%E6%A9%9F%E5%99%A8%E5%B0%B1%E8%83%BD%E8%B7%91"><span class="toc-text">用 PowerShell 檢查，IIS 那台機器就能跑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A9%E6%94%AF%E8%85%B3%E6%9C%AC%E7%9C%8B%E5%88%B0%E7%9A%84%E9%8F%88%E4%B8%8D%E4%B8%80%E6%A8%A3"><span class="toc-text">兩支腳本看到的鏈不一樣</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E6%8E%83%E4%BA%86-40-%E5%80%8B%E5%8F%B0%E7%81%A3%E5%B8%B8%E7%94%A8%E7%B6%B2%E7%AB%99"><span class="toc-text">我掃了 40 個台灣常用網站</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A6%81%E6%8F%9B%E7%9A%84%E8%A9%B1%E6%80%8E%E9%BA%BC%E6%8F%9B"><span class="toc-text">要換的話怎麼換</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8F%A6%E4%B8%80%E4%BB%B6%E4%BA%8B%EF%BC%9A%E7%B6%B2%E7%AB%99%E8%87%AA%E5%B7%B1%E7%9A%84-P-256-%E9%87%91%E9%91%B0"><span class="toc-text">另一件事：網站自己的 P-256 金鑰</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E7%AA%81%E7%84%B6%E8%A6%81%E6%8F%9B"><span class="toc-text">為什麼突然要換</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%9A%84%E9%83%A8%E8%90%BD%E6%A0%BC%E8%BA%B2%E9%81%8E%EF%BC%8C%E8%B7%9F%E6%88%91%E5%81%9A%E4%BA%86%E4%BB%80%E9%BA%BC%E7%84%A1%E9%97%9C"><span class="toc-text">我的部落格躲過，跟我做了什麼無關</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>台灣時間 12 月 4 日清晨，Chrome 安全團隊發了一篇<a target="_blank" rel="noopener" href="https://blog.google/security/keeping-https-connections-safe-in-chrome/">公告</a>：Chrome 打算從 2027 年 3 月 15 日起，不再信任 ECDSA P-256 的 CA 金鑰。網站憑證的鏈上只要有一把這種 CA 金鑰，就得換一張新憑證；照公告的計畫，不換的話 Chrome 使用者會看到整頁警告。同一家 CA 通常有好幾把金鑰，受影響的是 P-256 那幾把，不是整家 CA。</p>
+<p>看到公告，我先請 Claude Code 查我的部落格。這次收到的鏈是 Let's Encrypt 的 RSA，沒有 P-256 CA。接著查 github.com 和 google.com，兩個的簽發中繼都是 P-256。google.com 那張 WE2 屬於 Google 自家的 Google Trust Services。</p>
+<p>時間不多的話先看下一段。後面再講怎麼查、40 個台灣網站的實測結果，以及為什麼突然要換。文中的資料和實測都截至 2026-12-04，各家 CA 的換鏈計畫還在變，動手前以官方最新公告為準。</p>
+<h2 id="先講結論">先講結論</h2>
+<ul>
+<li>Chrome 計畫自 2027 年 3 月 15 日起，停止信任 ECDSA P-256 的 CA 金鑰，也就是鏈上中繼憑證和根憑證的金鑰。網站憑證本身用 P-256，公告只「強烈建議」換掉，沒有訂淘汰日。</li>
+<li>檢查方法：把伺服器送出的憑證鏈逐張拆開，標成 CA 的那幾張有 P-256，就去問 CA 或平台替換時程。沒看到，只能說這次連線沒看到，不等於 Chrome 驗過。</li>
+<li>我掃了 40 個台灣常用網站，5 個這次送出的簽發中繼是 Google Trust Services 的 WE1（P-256），回應標頭都是 Cloudflare。TWCA 簽的 17 個，這次看到的 CA 全是 RSA。</li>
+<li>要換的話，看憑證是誰申請的。自己跑 ACME 的，換到中繼不是 P-256 的 CA，例如 Let's Encrypt；用 Cloudflare 免費方案的，CA 由 Cloudflare 決定，留意它的公告；買商業憑證的，直接問 CA 換鏈時程，要書面回覆。</li>
+<li>別等憑證自然到期。公開憑證的效期上限現在是 200 天，有些現行憑證會跨過 3 月 15 日；就算期限前會自動續期，也要確認續到的新憑證走哪條鏈。</li>
+</ul>
+<h2 id="Chrome-看的是哪一把金鑰">Chrome 看的是哪一把金鑰</h2>
+<p>一條憑證鏈通常有三層：網站自己的憑證、一到兩張中繼 CA、瀏覽器內建的根憑證。網站憑證由中繼 CA 用私鑰簽出來，中繼 CA 再由上一層簽。</p>
+<p>Chrome 這次點名的是 CA 的金鑰，公告原文：</p>
+<blockquote>
+<p>As of March 15, 2027, Chrome intends to stop trusting Certification Authority (CA) keys using ECDSA P-256 (secp256r1). Websites whose certificates chain to a P-256 CA will need a new certificate to stay trusted by default in Chrome.</p>
+</blockquote>
+<p>新憑證必須由不用 P-256 金鑰的 CA 簽發，「最好符合 CNSA 1.0」。CNSA 1.0 是 NSA 的舊規範，橢圓曲線用 P-384，RSA 要 3072 位元以上。</p>
+<p>網站自己的金鑰，公告只「強烈建議」換掉 P-256，順便開混合式金鑰交換 X25519MLKEM768，沒有訂日期。</p>
+<p>為什麼先處理 CA，Chrome 沒說。我的理解是：CA 金鑰一旦外洩或被算出來，影響的是它能簽發的所有網域；網站金鑰的影響範圍，看有哪些服務共用它。影響面最大的先處理。這段是我的推論。</p>
+<h2 id="用-openssl-檢查">用 openssl 檢查</h2>
+<p>這是整理成單站檢查的版本，只在 Windows 的 Git Bash（OpenSSL 3.2.4）上測過，macOS、Linux 我沒測：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line">H=<span class="variable">$&#123;1:-example.com&#125;</span></span><br><span class="line"><span class="built_in">dir</span>=$(<span class="built_in">mktemp</span> -d) || <span class="built_in">exit</span> 1          <span class="comment"># 每次開一個新的暫存目錄，不碰你目前目錄裡的檔案</span></span><br><span class="line"><span class="built_in">trap</span> <span class="string">&#x27;rm -rf &quot;$dir&quot;&#x27;</span> EXIT           <span class="comment"># 結束時只清掉這個暫存目錄</span></span><br><span class="line">openssl s_client -connect <span class="string">&quot;<span class="variable">$H</span>:443&quot;</span> -servername <span class="string">&quot;<span class="variable">$H</span>&quot;</span> -showcerts &lt;/dev/null 2&gt;/dev/null \</span><br><span class="line">  | awk -v d=<span class="string">&quot;<span class="variable">$dir</span>&quot;</span> <span class="string">&#x27;/BEGIN CERT/&#123;n++&#125; n&#123;print &gt; (d &quot;/&quot; n &quot;.pem&quot;)&#125;&#x27;</span></span><br><span class="line">[ -f <span class="string">&quot;<span class="variable">$dir</span>/1.pem&quot;</span> ] || &#123; <span class="built_in">echo</span> <span class="string">&quot;<span class="variable">$H</span>: 這次沒拿到憑證，無法判定&quot;</span>; <span class="built_in">exit</span> 1; &#125;</span><br><span class="line">i=1</span><br><span class="line"><span class="keyword">while</span> [ -f <span class="string">&quot;<span class="variable">$dir</span>/<span class="variable">$i</span>.pem&quot;</span> ]; <span class="keyword">do</span>      <span class="comment"># 依伺服器送出的順序逐張讀取</span></span><br><span class="line">  t=$(openssl x509 -<span class="keyword">in</span> <span class="string">&quot;<span class="variable">$dir</span>/<span class="variable">$i</span>.pem&quot;</span> -noout -text 2&gt;/dev/null) \</span><br><span class="line">    || &#123; <span class="built_in">echo</span> <span class="string">&quot;第 <span class="variable">$i</span> 張解析失敗，無法判定&quot;</span>; <span class="built_in">exit</span> 1; &#125;</span><br><span class="line">  ca=$(<span class="built_in">echo</span> <span class="string">&quot;<span class="variable">$t</span>&quot;</span> | grep -q <span class="string">&#x27;CA:TRUE&#x27;</span> &amp;&amp; <span class="built_in">echo</span> CA || <span class="built_in">echo</span> 站台)</span><br><span class="line">  key=$(<span class="built_in">echo</span> <span class="string">&quot;<span class="variable">$t</span>&quot;</span> | grep -oE <span class="string">&#x27;NIST CURVE: P-[0-9]+|Public-Key: \([0-9]+ bit\)&#x27;</span> | <span class="built_in">tail</span> -1)</span><br><span class="line">  cn=$(openssl x509 -<span class="keyword">in</span> <span class="string">&quot;<span class="variable">$dir</span>/<span class="variable">$i</span>.pem&quot;</span> -noout -subject -nameopt multiline | sed -n <span class="string">&#x27;s/ *commonName *= //p&#x27;</span>)</span><br><span class="line">  <span class="built_in">echo</span> <span class="string">&quot;<span class="variable">$ca</span> | <span class="variable">$key</span> | <span class="variable">$cn</span>&quot;</span></span><br><span class="line">  i=$((i + <span class="number">1</span>))</span><br><span class="line"><span class="keyword">done</span></span><br></pre></td></tr></table></figure>
+<p>存成 <code>check.sh</code>，跑 <code>bash check.sh github.com</code>：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">站台 | NIST CURVE: P-256 | github.com</span><br><span class="line">CA | NIST CURVE: P-256 | Sectigo Public Server Authentication CA DV E36</span><br><span class="line">CA | NIST CURVE: P-384 | Sectigo Public Server Authentication Root E46</span><br></pre></td></tr></table></figure>
+<p>第二行就是公告針對的那種：CA，P-256。第一行的 P-256 是 GitHub 自己的金鑰，公告沒有替它訂日期。</p>
+<p>我的部落格長這樣，這次看到的全是 RSA：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">站台 | Public-Key: (2048 bit) | *.github.io</span><br><span class="line">CA | Public-Key: (2048 bit) | YR1</span><br><span class="line">CA | Public-Key: (4096 bit) | Root YR</span><br></pre></td></tr></table></figure>
+<p>初版沒有暫存目錄，直接在目前目錄寫 <code>chain*.pem</code>，開頭先 <code>rm -f chain*.pem</code> 清掉上一站的檔案。送 Codex 審稿時被抓出來：在放憑證的目錄執行，會連你自己的 <code>chain.pem</code> 一起刪。我放了幾個假檔案實測，確實會刪，所以改成 <code>mktemp -d</code> 開的暫存目錄，結束時只刪那個目錄。</p>
+<p>這支腳本只列出伺服器送了什麼，不驗證鏈。這次連線若沒有收到憑證，腳本會印「這次沒拿到憑證，無法判定」後結束；有列出憑證，也只代表收到了這些資料，不代表握手成功。<a href="/posts/34c467cd/">TWCA 那篇</a>碰過 OpenSSL 一張憑證都沒拿到，還印 <code>Verification: OK</code> 的情況，所以這裡先確認真的拿到憑證，再看內容。</p>
+<h2 id="用-PowerShell-檢查，IIS-那台機器就能跑">用 PowerShell 檢查，IIS 那台機器就能跑</h2>
+<p>Windows PowerShell 5.1 可以直接跑，不用裝 openssl。存成 <code>check-p256.ps1</code>，跑 <code>.\check-p256.ps1 -Hosts www.gov.tw, kyosora.github.io</code>：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">param</span>([<span class="built_in">string</span>[]]<span class="variable">$Hosts</span> = <span class="selector-tag">@</span>(<span class="string">&#x27;github.com&#x27;</span>))</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">function</span> <span class="title">Get-KeyLabel</span><span class="params">(<span class="variable">$cert</span>)</span></span> &#123;</span><br><span class="line">    <span class="keyword">if</span> (<span class="variable">$cert</span>.PublicKey.Oid.Value <span class="operator">-eq</span> <span class="string">&#x27;1.2.840.10045.2.1&#x27;</span>) &#123;   <span class="comment"># ECC 公鑰，再看曲線</span></span><br><span class="line">        <span class="variable">$hex</span> = (<span class="variable">$cert</span>.PublicKey.EncodedParameters.RawData | <span class="built_in">ForEach-Object</span> &#123; <span class="variable">$_</span>.ToString(<span class="string">&#x27;X2&#x27;</span>) &#125;) <span class="operator">-join</span> <span class="string">&#x27;&#x27;</span></span><br><span class="line">        <span class="keyword">switch</span> (<span class="variable">$hex</span>) &#123;</span><br><span class="line">            <span class="string">&#x27;06082A8648CE3D030107&#x27;</span> &#123; <span class="keyword">return</span> <span class="string">&#x27;P-256&#x27;</span> &#125;   <span class="comment"># OID 1.2.840.10045.3.1.7</span></span><br><span class="line">            <span class="string">&#x27;06052B81040022&#x27;</span>       &#123; <span class="keyword">return</span> <span class="string">&#x27;P-384&#x27;</span> &#125;   <span class="comment"># OID 1.3.132.0.34</span></span><br><span class="line">            <span class="string">&#x27;06052B81040023&#x27;</span>       &#123; <span class="keyword">return</span> <span class="string">&#x27;P-521&#x27;</span> &#125;   <span class="comment"># OID 1.3.132.0.35</span></span><br><span class="line">            default                &#123; <span class="keyword">return</span> <span class="string">&quot;EC(<span class="variable">$hex</span>)&quot;</span> &#125;</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="variable">$rsa</span> = [<span class="type">Security.Cryptography.X509Certificates.RSACertificateExtensions</span>]::GetRSAPublicKey(<span class="variable">$cert</span>)</span><br><span class="line">    <span class="keyword">if</span> (<span class="variable">$rsa</span>) &#123; <span class="keyword">return</span> <span class="string">&quot;RSA-<span class="variable">$</span>(<span class="variable">$rsa</span>.KeySize)&quot;</span> &#125;</span><br><span class="line">    <span class="keyword">return</span> <span class="variable">$cert</span>.PublicKey.Oid.Value</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">foreach</span> (<span class="variable">$h</span> <span class="keyword">in</span> <span class="variable">$Hosts</span>) &#123;</span><br><span class="line">    <span class="variable">$script:chainOut</span> = <span class="variable">$null</span>; <span class="variable">$script:policy</span> = <span class="variable">$null</span>; <span class="variable">$script:status</span> = <span class="variable">$null</span></span><br><span class="line">    <span class="variable">$tcp</span> = <span class="variable">$null</span>; <span class="variable">$ssl</span> = <span class="variable">$null</span></span><br><span class="line">    <span class="comment"># 回呼一律回 true，讓驗證失敗的連線也能把鏈拿出來看；別抄進正式程式，那等於關掉憑證驗證</span></span><br><span class="line">    <span class="variable">$cb</span> = [<span class="type">Net.Security.RemoteCertificateValidationCallback</span>] &#123;</span><br><span class="line">        <span class="keyword">param</span>(<span class="variable">$s</span>, <span class="variable">$cert</span>, <span class="variable">$chain</span>, <span class="variable">$errors</span>)</span><br><span class="line">        <span class="variable">$script:policy</span> = <span class="variable">$errors</span></span><br><span class="line">        <span class="variable">$script:status</span> = (<span class="variable">$chain</span>.ChainStatus | <span class="built_in">ForEach-Object</span> &#123; <span class="variable">$_</span>.Status &#125;) <span class="operator">-join</span> <span class="string">&#x27;, &#x27;</span></span><br><span class="line">        <span class="variable">$script:chainOut</span> = <span class="selector-tag">@</span>(<span class="variable">$chain</span>.ChainElements | <span class="built_in">ForEach-Object</span> &#123; <span class="variable">$_</span>.Certificate &#125;)</span><br><span class="line">        <span class="keyword">return</span> <span class="variable">$true</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">try</span> &#123;</span><br><span class="line">        <span class="variable">$tcp</span> = <span class="built_in">New-Object</span> Net.Sockets.TcpClient(<span class="variable">$h</span>, <span class="number">443</span>)</span><br><span class="line">        <span class="variable">$ssl</span> = <span class="built_in">New-Object</span> Net.Security.SslStream(<span class="variable">$tcp</span>.GetStream(), <span class="variable">$false</span>, <span class="variable">$cb</span>)</span><br><span class="line">        <span class="variable">$ssl</span>.AuthenticateAsClient(<span class="variable">$h</span>)</span><br><span class="line">        <span class="keyword">if</span> (<span class="variable">$script:policy</span> <span class="operator">-ne</span> [<span class="type">Net.Security.SslPolicyErrors</span>]::None) &#123;</span><br><span class="line">            <span class="string">&quot;== <span class="variable">$h</span>  驗證失敗（<span class="variable">$</span>(<span class="variable">$script:policy</span>)；<span class="variable">$</span>(<span class="variable">$script:status</span>)），以下僅供診斷&quot;</span></span><br><span class="line">        &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">            <span class="string">&quot;== <span class="variable">$h</span>&quot;</span></span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">if</span> (<span class="operator">-not</span> <span class="variable">$script:chainOut</span>) &#123; <span class="string">&#x27;   沒有拿到鏈，無法判定&#x27;</span>; <span class="keyword">continue</span> &#125;</span><br><span class="line">        <span class="variable">$i</span> = <span class="number">0</span></span><br><span class="line">        <span class="keyword">foreach</span> (<span class="variable">$c</span> <span class="keyword">in</span> <span class="variable">$script:chainOut</span>) &#123;</span><br><span class="line">            <span class="variable">$label</span> = <span class="built_in">Get-KeyLabel</span> <span class="variable">$c</span></span><br><span class="line">            <span class="variable">$role</span> = <span class="keyword">if</span> (<span class="variable">$i</span> <span class="operator">-eq</span> <span class="number">0</span>) &#123; <span class="string">&#x27;leaf&#x27;</span> &#125; <span class="keyword">elseif</span> (<span class="variable">$c</span>.Subject <span class="operator">-eq</span> <span class="variable">$c</span>.Issuer) &#123; <span class="string">&#x27;self&#x27;</span> &#125; <span class="keyword">else</span> &#123; <span class="string">&#x27;CA  &#x27;</span> &#125;</span><br><span class="line">            <span class="variable">$mark</span> = <span class="keyword">if</span> (<span class="variable">$i</span> <span class="operator">-gt</span> <span class="number">0</span> <span class="operator">-and</span> <span class="variable">$label</span> <span class="operator">-eq</span> <span class="string">&#x27;P-256&#x27;</span>) &#123; <span class="string">&#x27;  &lt;-- P-256 CA&#x27;</span> &#125; <span class="keyword">else</span> &#123; <span class="string">&#x27;&#x27;</span> &#125;</span><br><span class="line">            <span class="string">&#x27;&#123;0&#125; &#123;1,-8&#125; &#123;2&#125;&#123;3&#125;&#x27;</span> <span class="operator">-f</span> <span class="variable">$role</span>, <span class="variable">$label</span>, <span class="variable">$c</span>.GetNameInfo(<span class="string">&#x27;SimpleName&#x27;</span>, <span class="variable">$false</span>), <span class="variable">$mark</span></span><br><span class="line">            <span class="variable">$i</span>++</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">catch</span> &#123; <span class="string">&quot;== <span class="variable">$h</span>  ERROR: <span class="variable">$</span>(<span class="variable">$_</span>.Exception.InnerException.Message)&quot;</span> &#125;</span><br><span class="line">    <span class="keyword">finally</span> &#123;</span><br><span class="line">        <span class="keyword">if</span> (<span class="variable">$ssl</span>) &#123; <span class="variable">$ssl</span>.Dispose() &#125;</span><br><span class="line">        <span class="keyword">if</span> (<span class="variable">$tcp</span>) &#123; <span class="variable">$tcp</span>.Close() &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">== www.gov.tw</span><br><span class="line">leaf P-256    www.gov.tw</span><br><span class="line">CA   P-256    WE1  &lt;-- P-256 CA</span><br><span class="line">CA   P-384    GTS Root R4</span><br><span class="line">self RSA-2048 GlobalSign Root CA</span><br><span class="line">== kyosora.github.io</span><br><span class="line">leaf RSA-2048 *.github.io</span><br><span class="line">CA   RSA-2048 YR1</span><br><span class="line">CA   RSA-4096 Root YR</span><br><span class="line">self RSA-4096 ISRG Root X1</span><br></pre></td></tr></table></figure>
+<p><code>self</code> 只代表那張憑證的主體和簽發者同名，不代表 Windows 信任它。驗證有問題時，標題行會直接寫出來，例如主機名稱不符的測試站：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">== wrong.host.badssl.com  驗證失敗（RemoteCertificateNameMismatch；），以下僅供診斷</span><br></pre></td></tr></table></figure>
+<p>初版沒有這一行，名稱不符或自簽的站台也會印出一份整齊的鏈，看起來像通過，這也是 Codex 抓到的。我拿 badssl.com 的幾個測試站，修前修後各跑一次確認。</p>
+<h2 id="兩支腳本看到的鏈不一樣">兩支腳本看到的鏈不一樣</h2>
+<p>同一個 www.gov.tw，openssl 停在 GTS Root R4，PowerShell 多一張 GlobalSign Root CA。openssl 列的是這次連線時伺服器送來的憑證；PowerShell 印的是 Windows 依本機環境另外建出來的鏈。Chrome 有自己的根憑證清單和建鏈方式，採用的路徑也可能跟兩者都不同。</p>
+<p>還有一個差別，是我測 badssl.com 時才發現的。連到 <code>incomplete-chain.badssl.com</code> 時，openssl 版這次只收到站台憑證；同一時間，這台 Windows 建出了 4 張，沒有回報驗證錯誤。中繼是從本機存放區、快取還是當場上網抓的，我沒有追。要查伺服器有沒有把鏈送完整，看 openssl 版，別拿自己 Windows 建鏈成功當成別的客戶端也拿得到。</p>
+<p>所以判讀時我分三種說法：</p>
+<ul>
+<li>看到 P-256 的 CA：有具體對象了，去問 CA 或平台替換時程。</li>
+<li>沒看到 P-256 的 CA：openssl 版沒看到，記成「這次伺服器送出的清單未見 P-256 CA」；PowerShell 版沒看到，記成「這台 Windows 這次建出的路徑未見 P-256 CA」。</li>
+<li>Chrome 會不會放行：兩支腳本都回答不了。換證後重新連對外服務的主機跑一次，再用 Chrome 的憑證檢視器看它實際採用的鏈。</li>
+</ul>
+<h2 id="我掃了-40-個台灣常用網站">我掃了 40 個台灣常用網站</h2>
+<p>12 月 4 日下午，從台灣用 openssl 每個網站連一次，看伺服器送出的鏈。挑的是政府、銀行、電信、電商、媒體、論壇這類日常會開的網站。</p>
+<table>
+<thead>
+<tr>
+<th>簽網站憑證的中繼 CA</th>
+<th>網站數</th>
+<th>CA 金鑰</th>
+<th>本次判讀</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TWCA SSL／EVSSL CA</td>
+<td>17</td>
+<td>RSA-4096</td>
+<td>未見 P-256 CA</td>
+</tr>
+<tr>
+<td>Google Trust Services WE1</td>
+<td>5</td>
+<td>P-256</td>
+<td>有 P-256 CA</td>
+</tr>
+<tr>
+<td>DigiCert 的 RSA 中繼</td>
+<td>5</td>
+<td>RSA-2048</td>
+<td>未見 P-256 CA</td>
+</tr>
+<tr>
+<td>Let's Encrypt YE1／YE2</td>
+<td>4</td>
+<td>P-384</td>
+<td>未見 P-256 CA</td>
+</tr>
+<tr>
+<td>其他（GlobalSign、Sectigo、Amazon、中華電信等 9 張中繼）</td>
+<td>9</td>
+<td>RSA 或 P-384</td>
+<td>未見 P-256 CA</td>
+</tr>
+</tbody>
+</table>
+<p>這次送出 WE1 的 5 個端點是政府入口網 www.gov.tw、健保署、PTT、博客來、Dcard，回應標頭都有 <code>Server: cloudflare</code>。這個結果能指出要追蹤的是哪一張中繼，看不出各站用哪種 Cloudflare 方案、誰有權限換證。</p>
+<p>TWCA 那 17 個站，這次看到的鏈全是 RSA，就是上個月換過的 CYBER Root 新鏈（<a href="/posts/34c467cd/">TWCA 那篇</a>）。</p>
+<p>範圍要講清楚：每個網站只連一次，看到的是我這個客戶端拿到的鏈。Cloudflare 付費方案會同時掛 RSA 和 ECDSA 兩張憑證，換一個客戶端可能拿到另一條鏈。全球的比例可以參考 ctlogs.dev 從憑證透明度紀錄算的<a target="_blank" rel="noopener" href="https://ctlogs.dev/blog/post-quantum-tls-certificates">統計</a>：11 月新簽的 6.29 億張憑證裡，27.5% 由 P-256 金鑰的中繼 CA 簽發，量最大的是 Google Trust Services、ZeroSSL、SSL.com、Sectigo。這是第三方的數字，我沒有重算。</p>
+<h2 id="要換的話怎麼換">要換的話怎麼換</h2>
+<p>先看你的憑證是誰申請的。</p>
+<p><strong>自己跑 ACME 的（certbot、win-acme、acme.sh）。</strong> 看 CA 是哪一家。Let's Encrypt 的 ECDSA 憑證由 P-384 中繼簽（上表的 YE1、YE2），RSA 憑證由 RSA 中繼簽（我部落格的 YR1），這次都沒看到 P-256 CA。acme.sh 預設的 CA 是 ZeroSSL，ctlogs.dev 把 ZeroSSL 列在 P-256 中繼的大宗裡，用 acme.sh 的先跑一次上面的檢查。換了 CA，部署完再跑一次，確認 CA 那幾行沒有 P-256。</p>
+<p><strong>用 Cloudflare 的。</strong> Universal SSL 的 CA 由 Cloudflare 決定，<a target="_blank" rel="noopener" href="https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/limitations/">文件</a>寫它可以不經通知就換，免費方案只發 ECDSA 憑證。想自己挑 CA，要改用付費的進階憑證或自訂憑證。Chrome 說已經通知所有受影響的 CA；截至 12 月 4 日，我沒查到 Google Trust Services 或 Cloudflare 公開 WE1 的替換時程。Cloudflare 12 月 3 日倒是把全面改用後量子密碼的目標從 2029 年提前到 2027 年（<a target="_blank" rel="noopener" href="https://blog.cloudflare.com/project-quantum-leap/">Project Quantum Leap</a>）。大部分人能做的，是一、二月再跑一次檢查。</p>
+<p><strong>買商業憑證、掛在 IIS 上的。</strong> 先用上面的腳本確認簽發 CA 的金鑰。中了就問 CA：會不會換成非 P-256 的中繼、什麼時候換、要不要重新申請。跟 TWCA 那次一樣，要書面回覆和日期。我這次掃到的 RSA 網站憑證，全部由 RSA 中繼簽，但這不是規定，拿到新憑證一樣再驗一次。</p>
+<p><strong>換完別只驗 Chrome。</strong> Java、Node.js、舊 Android 各有自己的根憑證清單，Chrome 這條管不到它們；但你換了 CA，它們不一定認得新的根。<a href="/posts/5ba8c54d/">eMudhra 那篇</a>和 TWCA 那篇都是這種事。</p>
+<h3 id="另一件事：網站自己的-P-256-金鑰">另一件事：網站自己的 P-256 金鑰</h3>
+<p>這跟 Chrome 的期限是兩件事。Chrome 公告沒有替網站金鑰訂淘汰日，但 Let's Encrypt 12 月 3 日<a target="_blank" rel="noopener" href="https://letsencrypt.org/2026/12/03/crypto-algorithms">建議</a> ACME 用戶端申請 ECDSA 時預設 P-384，RSA 預設 3072 位元。Certbot 從 2.0 起預設 P-256，要換的話照它的<a target="_blank" rel="noopener" href="https://eff-certbot.readthedocs.io/en/stable/using.html">文件</a>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 照 Certbot 文件組的指令，我沒有在正式機上跑過</span></span><br><span class="line"><span class="comment"># 它會強制續期，要求網站金鑰改用 P-384，沿用既有的 CA 設定；實際簽發的中繼可能變也可能不變，部署後再查</span></span><br><span class="line">certbot renew --key-type ecdsa --elliptic-curve secp384r1 --cert-name example.com --force-renewal</span><br></pre></td></tr></table></figure>
+<p>換完如果檢查結果是 <code>站台 | P-384</code> 底下還接著 <code>CA | P-256</code>，Chrome 那條問題還在。</p>
+<h2 id="為什麼突然要換">為什麼突然要換</h2>
+<p>Chrome 的公告只說要反映「提高的急迫性」，沒有說 P-256 被破。</p>
+<p>前一天，12 月 2 日，美國白宮國家網路總監辦公室、NSA 和 CISA 發了<a target="_blank" rel="noopener" href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">聯合聲明</a>，說美國的 AI 公司揭露了「影響部分現用密碼安全」的發現。他們評估這些發現目前不構成立即且大範圍的威脅，但沒有說是哪些演算法。據 <a target="_blank" rel="noopener" href="https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html">The Hacker News</a> 報導，NSA 同一天建議國安系統立即轉向後量子密碼。</p>
+<p>Mozilla 比 Chrome 早七個多小時發了<a target="_blank" rel="noopener" href="https://blog.mozilla.org/en/mozilla/post-quantum-transition/">說明</a>，講得比較具體：</p>
+<blockquote>
+<p>The nature of the discoveries has not been disclosed to Mozilla, but we understand there has been a substantial advance in classical cryptanalysis of at least one widely deployed public-key cryptosystem.</p>
+</blockquote>
+<p>Mozilla 說細節沒有告訴它，但據它了解，至少一種廣泛部署的公鑰密碼，在古典密碼分析上有重大進展。古典指的是不靠量子電腦。它的工程團隊照「資源充足的國家級對手可能已經有能力威脅高價值目標」這個假設規劃遷移。它把 P-256、Curve25519、RSA-2048 列為比較弱的演算法，P-384 和 RSA-4096 則是面對這次進展「目前不認為有立即風險」。Firefox 在沒有混合式可用時，會改成 P-384 優先，排在 X25519 和 P-256 前面。網站憑證這邊，Mozilla 說正在評估怎麼離開 P-256，還沒有日期。截至 12 月 4 日，我沒查到 Apple／Safari 針對 P-256 CA 的公告。</p>
+<p>上面這些官方說明，都沒有揭露具體演算法和攻擊程度，兩家瀏覽器的動作都指向 P-256。我猜細節會等大家換得差不多才公開。這也是我先寫這篇的原因：Chrome 計畫的日期在那裡，檢查和換證的方法不會因為細節公開而改變。</p>
+<p>11 月 30 日 Anthropic 公布的四篇格密碼論文，整理在 <a href="/posts/483a3611/">ML-KEM 那篇</a>。據 <a target="_blank" rel="noopener" href="https://officechai.com/ai/there-are-things-worse-than-cracking-rsa-2048-dont-underestimate-us-government-guidance-to-move-to-post-quantum-cryptography-cloudflare-ceo-matthew-prince/">OfficeChai 整理</a>，Cloudflare 執行長 Matthew Prince 說，他們收到的簡報跟那些論文是分開的兩件事。比特幣用的是 secp256k1，Chrome 這條管不到它，目前也沒有公開證據顯示它被破。</p>
+<h2 id="我的部落格躲過，跟我做了什麼無關">我的部落格躲過，跟我做了什麼無關</h2>
+<p>我的部落格這次收到的 YR1 和 Root YR 都是 RSA。那張憑證是 GitHub Pages 替 <code>*.github.io</code> 申請的，我什麼都沒設定。</p>
+<p>三個多月，對自己管憑證的人夠用。把憑證交給平台的人，能做的大概就是隔一陣子跑一次那支腳本，看鏈上的 P-256 中繼換掉了沒。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Chrome/">Chrome</a></li><li><a href="/tags/P-256/">P-256</a></li><li><a href="/tags/%E6%86%91%E8%AD%89%E9%8F%88/">憑證鏈</a></li><li><a href="/tags/TLS/">TLS</a></li><li><a href="/tags/%E5%BE%8C%E9%87%8F%E5%AD%90%E5%AF%86%E7%A2%BC/">後量子密碼</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/60128597/">https://kyosora.github.io/posts/60128597/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F60128597%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F60128597%2F&amp;text=Chrome%20%E8%A6%81%E5%81%9C%E6%AD%A2%E4%BF%A1%E4%BB%BB%20P-256%20CA%EF%BC%9A%E6%80%8E%E9%BA%BC%E6%AA%A2%E6%9F%A5%E6%86%91%E8%AD%89%E9%8F%88%E3%80%81%E8%A9%B2%E6%89%BE%E8%AA%B0%E6%8F%9B%E6%86%91%E8%AD%89" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F60128597%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/60128597/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/60128597/" data-title="Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/bdbbf279/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/483a3611/">
+          <img src="/images/posts/ml-kem-post-quantum-claude-lattice-attack-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</span>
+          <span class="related-date">2026-12-01</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/34c467cd/">
+          <img src="/images/posts/twca-cyber-root-iis-iphone-untrusted-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法</span>
+          <span class="related-date">2026-11-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/db2127fd/">
+          <img src="/images/posts/legacy-db2127fd-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別急著關掉 TLS 1.2：升級 TLS 1.3 前該懂的 Windows 相容性真相</span>
+          <span class="related-date">2024-12-09</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bdbbf279/">SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限</a><time datetime="2026-12-03T08:55:00.000Z">2026-12-03</time></li>
+    
+      <li><a href="/posts/d2da59d7/">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</a><time datetime="2026-12-02T08:05:00.000Z">2026-12-02</time></li>
+    
+      <li><a href="/posts/511b7f74/">哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？</a><time datetime="2026-12-02T05:35:00.000Z">2026-12-02</time></li>
+    
+      <li><a href="/posts/4f8c5648/">bat 用 if errorlevel 1 檢查失敗？結束代碼是負數就會漏接，照樣往下部署</a><time datetime="2026-11-26T08:20:00.000Z">2026-11-26</time></li>
+    
+      <li><a href="/posts/7175f458/">Win11 25H2 的 QTTabBar 分頁列救不回來，我改用 HoverPeek 做懸停預覽</a><time datetime="2026-11-26T08:15:00.000Z">2026-11-26</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/60128597/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>
