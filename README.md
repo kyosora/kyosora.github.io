@@ -4,10 +4,11 @@
 
 這個 repo 是 Hexo 的建置輸出，每次部署自動推上來；下面的文章清單也是部署時自動產生。
 
-共 254 篇，新的在前。
+共 255 篇，新的在前。
 
 ## 2026
 
+- 12-07 [Claude Code mod 實作：把 Mac 限定的 Spotify 歌詞列移植到 Windows](https://kyosora.github.io/posts/e19f3493/)
 - 12-04 [Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證](https://kyosora.github.io/posts/60128597/)
 - 12-03 [SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限](https://kyosora.github.io/posts/bdbbf279/)
 - 12-02 [數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池](https://kyosora.github.io/posts/d2da59d7/)
