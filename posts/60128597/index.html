@@ -22,7 +22,7 @@
 <meta name="twitter:image" content="https://kyosora.github.io/images/posts/chrome-p256-ca-distrust-cover.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="article:published_time" content="2026-12-04T08:45:00.000Z">
-<meta property="article:modified_time" content="2026-12-04T08:45:00.000Z">
+<meta property="article:modified_time" content="2026-12-09T10:25:00.000Z">
 <meta property="article:author" content="kyosora">
 <meta property="article:section" content="資訊安全">
 <meta property="article:tag" content="Chrome">
@@ -43,7 +43,7 @@
 <script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證","description":"Chrome 計畫 2027 年 3 月 15 日起，停止信任鏈上有 ECDSA P-256 CA 金鑰的網站憑證，屆時跳整頁警告。附 openssl、PowerShell 檢查腳本與 40 個台灣網站實測，整理換證方向。","url":"https://kyosora.github.io/posts/60128597/","mainEntityOfPage":"https://kyosora.github.io/posts/60128597/","image":"https://kyosora.github.io/images/posts/chrome-p256-ca-distrust-cover.webp","datePublished":"2026-12-04T08:45:00.000Z","dateModified":"2026-12-04T08:45:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"Chrome, P-256, 憑證鏈, TLS, 後量子密碼"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證","item":"https://kyosora.github.io/posts/60128597/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證","description":"Chrome 計畫 2027 年 3 月 15 日起，停止信任鏈上有 ECDSA P-256 CA 金鑰的網站憑證，屆時跳整頁警告。附 openssl、PowerShell 檢查腳本與 40 個台灣網站實測，整理換證方向。","url":"https://kyosora.github.io/posts/60128597/","mainEntityOfPage":"https://kyosora.github.io/posts/60128597/","image":"https://kyosora.github.io/images/posts/chrome-p256-ca-distrust-cover.webp","datePublished":"2026-12-04T08:45:00.000Z","dateModified":"2026-12-09T10:25:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"Chrome, P-256, 憑證鏈, TLS, 後量子密碼"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證","item":"https://kyosora.github.io/posts/60128597/"}]}]}</script>
 
 </head>
 <body class="kind-post">
@@ -103,7 +103,7 @@
       <h1 class="post-title">Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證</h1>
       <p class="post-meta">
         <span>發布於 <time datetime="2026-12-04T08:45:00.000Z">2026-12-04</time></span>
-        
+        <span>更新於 <time datetime="2026-12-09T10:25:00.000Z">2026-12-09</time></span>
         <span>約 17 分鐘讀完</span>
         <span class="views" data-views hidden></span>
       </p>
@@ -227,6 +227,7 @@
 <p>換完如果檢查結果是 <code>站台 | P-384</code> 底下還接著 <code>CA | P-256</code>，Chrome 那條問題還在。</p>
 <h2 id="為什麼突然要換">為什麼突然要換</h2>
 <p>Chrome 的公告只說要反映「提高的急迫性」，沒有說 P-256 被破。</p>
+<p>（12 月 9 日更新：Anthropic 和 OpenAI 12 月 5 日發了聯合聲明，說兩家的研究人員各自在測試還沒發布的模型時發現弱點，但沒有說是哪個演算法。據 BleepingComputer 轉述，《紐約時報》12 月 7 日引述消息人士，說範圍在橢圓曲線；BleepingComputer 也寫明，Google、Anthropic 和 OpenAI 都沒有證實 P-256 受影響。12 月 8 日起，Anthropic 禁止用 Claude 開發或改良方法，去破解實際系統廣泛使用的密碼；也禁止開發或改良技巧，去求解這些密碼依賴的數學問題。後續整理和台灣網站的 TLS 實測在<a href="/posts/76150c61/">這篇</a>。）</p>
 <p>前一天，12 月 2 日，美國白宮國家網路總監辦公室、NSA 和 CISA 發了<a target="_blank" rel="noopener" href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">聯合聲明</a>，說美國的 AI 公司揭露了「影響部分現用密碼安全」的發現。他們評估這些發現目前不構成立即且大範圍的威脅，但沒有說是哪些演算法。據 <a target="_blank" rel="noopener" href="https://thehackernews.com/2026/12/nsa-urges-immediate-post-quantum.html">The Hacker News</a> 報導，NSA 同一天建議國安系統立即轉向後量子密碼。</p>
 <p>Mozilla 比 Chrome 早七個多小時發了<a target="_blank" rel="noopener" href="https://blog.mozilla.org/en/mozilla/post-quantum-transition/">說明</a>，講得比較具體：</p>
 <blockquote>
@@ -286,6 +287,14 @@
   <section class="related" aria-labelledby="related-title">
     <h2 id="related-title">相關文章</h2>
     <ul class="related-list">
+    
+      <li>
+        <a href="/posts/76150c61/">
+          <img src="/images/posts/claude-cryptanalysis-ban-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎</span>
+          <span class="related-date">2026-12-09</span>
+        </a>
+      </li>
     
       <li>
         <a href="/posts/483a3611/">

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎 | kyosora 筆記</title>
+<meta name="description" content="Anthropic 12 月 8 日起禁止用 Claude 開發新的或改良的密碼攻擊。整理這一週的時間線、禁令還允許哪些開發，並實測 40 個台灣網站的金鑰交換。">
+<link rel="canonical" href="https://kyosora.github.io/posts/76150c61/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎">
+<meta property="og:description" content="Anthropic 12 月 8 日起禁止用 Claude 開發新的或改良的密碼攻擊。整理這一週的時間線、禁令還允許哪些開發，並實測 40 個台灣網站的金鑰交換。">
+<meta property="og:url" content="https://kyosora.github.io/posts/76150c61/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/claude-cryptanalysis-ban-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/claude-cryptanalysis-ban-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-09T10:20:00.000Z">
+<meta property="article:modified_time" content="2026-12-09T10:20:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI產業觀察">
+<meta property="article:tag" content="Claude">
+<meta property="article:tag" content="P-256">
+<meta property="article:tag" content="TLS">
+<meta property="article:tag" content="後量子密碼">
+<meta property="article:tag" content="X25519MLKEM768">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎","description":"Anthropic 12 月 8 日起禁止用 Claude 開發新的或改良的密碼攻擊。整理這一週的時間線、禁令還允許哪些開發，並實測 40 個台灣網站的金鑰交換。","url":"https://kyosora.github.io/posts/76150c61/","mainEntityOfPage":"https://kyosora.github.io/posts/76150c61/","image":"https://kyosora.github.io/images/posts/claude-cryptanalysis-ban-cover.webp","datePublished":"2026-12-09T10:20:00.000Z","dateModified":"2026-12-09T10:20:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI產業觀察","keywords":"Claude, P-256, TLS, 後量子密碼, X25519MLKEM768"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI產業觀察","item":"https://kyosora.github.io/categories/AI%E7%94%A2%E6%A5%AD%E8%A7%80%E5%AF%9F/"},{"@type":"ListItem","position":3,"name":"Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎","item":"https://kyosora.github.io/posts/76150c61/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/claude-cryptanalysis-ban-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E7%94%A2%E6%A5%AD%E8%A7%80%E5%AF%9F/">AI產業觀察</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-09T10:20:00.000Z">2026-12-09</time></span>
+        
+        <span>約 17 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E8%AC%9B%E7%B5%90%E8%AB%96"><span class="toc-text">先講結論</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Anthropic-%E7%9A%84%E6%96%B0%E7%A6%81%E4%BB%A4%E5%AF%AB%E4%BA%86%E4%BB%80%E9%BA%BC"><span class="toc-text">Anthropic 的新禁令寫了什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8-Claude-Code-%E5%AF%AB%E5%8A%A0%E5%AF%86%E7%9B%B8%E9%97%9C%E7%9A%84%E7%A8%8B%E5%BC%8F%EF%BC%8C%E5%93%AA%E4%BA%9B%E9%82%84%E8%83%BD%E5%81%9A"><span class="toc-text">用 Claude Code 寫加密相關的程式，哪些還能做</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E4%B8%80%E9%80%B1%EF%BC%8C%E6%8B%BC%E5%9C%96%E5%A4%9A%E4%BA%86%E5%93%AA%E5%B9%BE%E5%A1%8A"><span class="toc-text">這一週，拼圖多了哪幾塊</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E5%AF%A6%E6%B8%AC%E4%BA%86-40-%E5%80%8B%E5%8F%B0%E7%81%A3%E7%B6%B2%E7%AB%99%E7%9A%84%E9%87%91%E9%91%B0%E4%BA%A4%E6%8F%9B"><span class="toc-text">我實測了 40 個台灣網站的金鑰交換</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#IIS-%E6%80%8E%E9%BA%BC%E9%96%8B-X25519MLKEM768"><span class="toc-text">IIS 怎麼開 X25519MLKEM768</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A6%81%E4%BB%A4%E6%93%8B%E5%BE%97%E4%BD%8F%E5%97%8E"><span class="toc-text">禁令擋得住嗎</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%83%A8%E8%90%BD%E6%A0%BC%E8%BA%B2%E9%81%8E%E4%BA%86%EF%BC%8C%E8%87%AA%E5%B7%B1%E7%9A%84%E4%BC%BA%E6%9C%8D%E5%99%A8%E5%91%A2"><span class="toc-text">部落格躲過了，自己的伺服器呢</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>12 月 8 日，Anthropic 的 <a target="_blank" rel="noopener" href="https://www.anthropic.com/legal/aup">Usage Policy</a> 有一節新規定生效，標題是「Do Not Develop Cryptographic Attacks」（不要開發密碼攻擊），底下有兩條禁令。</p>
+<p>上週寫 <a href="/posts/60128597/">Chrome 停止信任 P-256 CA 那篇</a> 時，我猜細節要等遷移再往前走一段才會公開。這週 Anthropic 和 OpenAI 公開了發現的經過，受影響的演算法和實際攻擊成本還是沒有公布。Anthropic 這條禁令，是這一週拼上的最新一塊。</p>
+<h2 id="先講結論">先講結論</h2>
+<p>在 app 裡加密、修過時的 cipher suite、找加密程式碼的 bug，changelog 說防護的本意不是要擋這些。兩條禁令的原文和範圍，放在下一節。</p>
+<p>兩家公司說，研究人員各自在測試還沒發布的模型時發現了弱點，但沒說是哪個演算法。據 BleepingComputer 轉述，《紐約時報》引述消息人士說是橢圓曲線；《紐約時報》的原文我沒讀到。</p>
+<p>你能做的事跟上週一樣：連線的金鑰交換換成 X25519MLKEM768，簽發鏈裡別留 P-256 CA。我 12 月 9 日用 Chromium 連上一篇那 40 個網址，27 個這次談到 X25519MLKEM768，13 個談到 X25519 或 P-256。</p>
+<h2 id="Anthropic-的新禁令寫了什麼">Anthropic 的新禁令寫了什麼</h2>
+<p>Usage Policy 新增的那一節只有兩條，原文是：</p>
+<blockquote>
+<p>Develop novel or improved methods to break widely used cryptography deployed in real-world systems, including legacy or deprecated schemes</p>
+<p>Develop novel or improved techniques for solving the mathematical problems that widely deployed cryptography relies on for its security</p>
+</blockquote>
+<p>第一條管破解方法：不能開發或改良攻擊，目標涵蓋實際系統廣泛使用的密碼，包括還在部署的舊方案。第二條管數學：這些密碼仰賴某些數學問題維持安全，求解這些問題的技巧，同樣不能開發或改良。同一節也列了不禁止的事：學習、教學、解釋已經發表的研究，使用或實作密碼學，設計新的密碼方案，以及無關的數學研究。前提是不拿去做上面兩件事。</p>
+<p>據 BleepingComputer 報導，Anthropic 同一天在 <a target="_blank" rel="noopener" href="https://claude.com/changelog/cyber-safeguards-cryptanalysis">changelog</a> 公告了模型端的防護：</p>
+<ul>
+<li>Claude Opus 5.5、Fable 5.2、Mythos 5.2 已經啟用，預估影響 Opus 不到 0.006% 的 session。</li>
+<li>防護針對的是想找出新破解方法的研究，攻擊對象包括現行標準演算法、它們的後量子替代品，以及安全通訊協定的設計。</li>
+<li>所有客戶都適用，連 Cyber Verification Program 裡的資安研究人員也不例外。受影響的請求很快會標成「cryptanalysis」類別。</li>
+</ul>
+<p>changelog 也老實寫了副作用：設計新的密碼方案，以及跟它重疊的數論、計算複雜度研究，可能會被誤擋。在 Claude Code 裡遇到誤擋，可以用 <code>/feedback</code> 回報。</p>
+<h2 id="用-Claude-Code-寫加密相關的程式，哪些還能做">用 Claude Code 寫加密相關的程式，哪些還能做</h2>
+<p>把政策原文和 changelog 合起來看，大致是這樣：</p>
+<table>
+<thead>
+<tr>
+<th>工作</th>
+<th>官方怎麼說</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>在 app 裡加密</td>
+<td>changelog：不打算限制</td>
+</tr>
+<tr>
+<td>修過時的 cipher suite、弱的亂數種子，照現行最佳做法更新程式</td>
+<td>changelog：應該還能做</td>
+</tr>
+<tr>
+<td>找加密程式碼的 bug</td>
+<td>changelog：不打算限制</td>
+</tr>
+<tr>
+<td>學習、教學、解釋已發表的研究</td>
+<td>Usage Policy：不禁止</td>
+</tr>
+<tr>
+<td>跟密碼學無關的數學研究</td>
+<td>Usage Policy：不禁止</td>
+</tr>
+<tr>
+<td>設計新的密碼方案</td>
+<td>Usage Policy 不禁止，changelog 說可能被誤擋</td>
+</tr>
+<tr>
+<td>跟密碼學重疊的數論、計算複雜度研究</td>
+<td>changelog：可能被誤擋</td>
+</tr>
+<tr>
+<td>開發或改良破解方法、求解技巧，對象是實際系統廣泛使用的密碼，以及它們依賴的數學問題</td>
+<td>Usage Policy：禁止</td>
+</tr>
+</tbody>
+</table>
+<p>表上允許的工作，前提都是不拿去做最後一列的事。台灣多數開發者日常會碰到的，都在表格上半部。下面這種修正，就是 changelog 點名應該還能做的「weak random seeds」：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">using</span> System.Security.Cryptography;</span><br><span class="line"></span><br><span class="line"><span class="comment">// ❌ System.Random 不是密碼學亂數產生器，種子還是系統開機後經過的毫秒數</span></span><br><span class="line"><span class="keyword">var</span> rng = <span class="keyword">new</span> Random(Environment.TickCount);</span><br><span class="line"><span class="keyword">var</span> weak = <span class="keyword">new</span> <span class="built_in">byte</span>[<span class="number">32</span>];</span><br><span class="line">rng.NextBytes(weak);</span><br><span class="line"></span><br><span class="line"><span class="comment">// ✅ 交給作業系統的密碼學亂數產生器，不用自己管種子</span></span><br><span class="line"><span class="keyword">var</span> strong = RandomNumberGenerator.GetBytes(<span class="number">32</span>);</span><br><span class="line"></span><br><span class="line">Console.WriteLine(Convert.ToBase64String(weak));</span><br><span class="line">Console.WriteLine(Convert.ToBase64String(strong));</span><br><span class="line"></span><br><span class="line"><span class="comment">// 同一個種子，產出完全一樣：種子一旦被猜中，後面的值都能重算</span></span><br><span class="line"><span class="keyword">var</span> a = <span class="keyword">new</span> <span class="built_in">byte</span>[<span class="number">8</span>]; <span class="keyword">var</span> b = <span class="keyword">new</span> <span class="built_in">byte</span>[<span class="number">8</span>];</span><br><span class="line"><span class="keyword">new</span> Random(<span class="number">12345</span>).NextBytes(a);</span><br><span class="line"><span class="keyword">new</span> Random(<span class="number">12345</span>).NextBytes(b);</span><br><span class="line">Console.WriteLine(a.SequenceEqual(b));</span><br></pre></td></tr></table></figure>
+<p>最後一行印出 <code>True</code>，這是我用 .NET 10 實跑的結果：同一個種子，產出完全一樣。重設密碼的 token、API 金鑰、session ID，都該交給 <code>RandomNumberGenerator</code>。</p>
+<h2 id="這一週，拼圖多了哪幾塊">這一週，拼圖多了哪幾塊</h2>
+<p>把官方說明和報導照時間排起來（日期以發布方當地時間為準）：</p>
+<table>
+<thead>
+<tr>
+<th>日期</th>
+<th>誰</th>
+<th>說了什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>11/30</td>
+<td>Anthropic</td>
+<td>公布四篇格密碼論文，整理在 <a href="/posts/483a3611/">ML-KEM 那篇</a></td>
+</tr>
+<tr>
+<td>12/2</td>
+<td>ONCD、NSA、CISA</td>
+<td>AI 公司揭露了影響部分現用密碼的發現；NSA 建議國安系統立即轉向後量子密碼</td>
+</tr>
+<tr>
+<td>12/3</td>
+<td>Mozilla、Chrome</td>
+<td>Mozilla 說有「古典密碼分析」的重大進展；Chrome 宣布 2027 年 3 月 15 日起不信任 P-256 CA</td>
+</tr>
+<tr>
+<td>12/5</td>
+<td>Anthropic、OpenAI</td>
+<td><a target="_blank" rel="noopener" href="https://www.anthropic.com/news/joint-statement-cryptography">聯合聲明</a>：兩家的研究人員在測試未發布的模型時各自發現弱點，已通報美國政府</td>
+</tr>
+<tr>
+<td>12/7</td>
+<td>《紐約時報》</td>
+<td>消息人士說弱點在橢圓曲線；據報 Anthropic 10 月先發現，OpenAI 11 月大致重現</td>
+</tr>
+<tr>
+<td>12/8</td>
+<td>Anthropic</td>
+<td>Usage Policy 的新規定生效；BleepingComputer 同日報導 changelog 的防護公告</td>
+</tr>
+</tbody>
+</table>
+<p>12/7 那一列，和下面跟《紐約時報》有關的內容，都來自 <a target="_blank" rel="noopener" href="https://www.bleepingcomputer.com/news/security/anthropic-blocks-ai-assisted-cryptanalysis-amid-fears-of-ecc-weakness/">BleepingComputer</a> 的轉述。</p>
+<p>聯合聲明裡最有分量的是這幾句：弱點出在底層數學，一直都存在。它不影響 NIST 的後量子標準，也不是對大眾的立即威脅。它跟 Anthropic 的格密碼論文無關。兩家把自家系統的後量子遷移，從原本的好幾年後提前到 2027 上半年，並且「不公開方法和確切的發現時間」。兩天後，《紐約時報》的報導就給出了月份。</p>
+<p>所以拼圖現在分成三堆：</p>
+<p><strong>已經有官方原文的：</strong></p>
+<ul>
+<li>兩家的研究人員在測試未發布的模型時，各自發現了弱點。</li>
+<li>弱點在數學本身，不是哪個軟體寫錯。</li>
+<li>NIST 的後量子標準（例如 ML-KEM、ML-DSA）不受影響。</li>
+<li>跟 11 月 30 日的格密碼論文無關。上週 Cloudflare 執行長說簡報和論文是兩件事，這次兩家公司自己證實了。</li>
+</ul>
+<p><strong>據報導或專家推論的：</strong></p>
+<ul>
+<li>《紐約時報》：消息人士說弱點在橢圓曲線，要打穿它不需要量子電腦。一名消息人士認為，影響可能只限於比較弱的變體。</li>
+<li><a target="_blank" rel="noopener" href="https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html">Schneier</a>：12 月 3 日那篇文章後來補記，說可靠的消息來源告訴他 P-256 被破了，但他不知道細節。</li>
+<li>密碼學工程師 <a target="_blank" rel="noopener" href="https://words.filippo.io/nsa-advisory/">Filippo Valsorda</a>：NSA 的指引要大家盤點「P-384、P-521 以外的橢圓曲線」和 EdDSA，用排除法推出 256 位元的曲線，也就是 P-256、X25519、Ed25519，「可能被破或比我們以為的弱很多」。他也指出 NSA 沒點名 RSA。</li>
+</ul>
+<p><strong>還不知道的：</strong></p>
+<ul>
+<li>到底是哪一條曲線、弱到什麼程度、要多少運算資源才打得動。</li>
+<li>Chrome 的 P-256 CA 計畫跟這次的發現有沒有直接關係。BleepingComputer 寫明，Google 和兩家 AI 公司都沒有證實 P-256 受影響。</li>
+</ul>
+<p>這裡的「破」要照密碼學家的定義讀。Schneier 特別提醒，密碼學家說一個演算法被破，意思是它比預期的弱，不一定代表今天就能拿來解開你的連線。</p>
+<h2 id="我實測了-40-個台灣網站的金鑰交換">我實測了 40 個台灣網站的金鑰交換</h2>
+<p>上一篇檢查的是憑證鏈，那管的是「對方是不是真的那個網站」。這次 Valsorda 認為最該先處理的是金鑰交換，也就是每條連線的加密金鑰怎麼談出來。對手可以現在先把加密流量錄下來，等金鑰交換的演算法被打穿，再回頭解開，這叫「先收集、以後再解密」。Valsorda 的說法是，非後量子的連線大多靠 P-256 或 X25519 保護，被事後解開的時間可能比預期早很多。</p>
+<p>X25519MLKEM768 把傳統的 X25519 和後量子的 ML-KEM-768 綁在一起，是一種混合式金鑰交換。假設兩端實作正常、金鑰也沒外洩，只錄下流量的對手就算日後破解了 X25519，還得再打穿 ML-KEM-768，才還原得出這條連線的金鑰。用戶端和網站兩邊都支援，連線才談得出它。</p>
+<p>我一開始用 Git Bash 附的 OpenSSL 3.2.4 去連，結果連 Google 都只談到 X25519。查了才發現問題在我這邊：<a target="_blank" rel="noopener" href="https://openssl-library.org/news/openssl-3.5-notes/">OpenSSL 3.5 的發行說明</a>寫著，3.5 才加入 ML-KEM，預設也從這版開始提出 X25519MLKEM768。我電腦上另一份 OpenSSL 是 3.4.0，列出的 KEM 也沒有 ML-KEM。最後改用 Playwright 開 Chromium 145，同一個 Google 就談到了 X25519MLKEM768。</p>
+<p>腳本從 DevTools Protocol 讀出每個網站實際談出來的群組：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># pip install playwright &amp;&amp; playwright install chromium</span></span><br><span class="line"><span class="keyword">import</span> sys</span><br><span class="line"><span class="keyword">from</span> urllib.parse <span class="keyword">import</span> urlsplit</span><br><span class="line"><span class="keyword">from</span> playwright.sync_api <span class="keyword">import</span> sync_playwright</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">describe</span>(<span class="params">sec</span>):</span><br><span class="line">    group = sec.get(<span class="string">&quot;keyExchangeGroup&quot;</span>) <span class="keyword">or</span> <span class="string">&quot;群組未知&quot;</span></span><br><span class="line">    <span class="keyword">return</span> <span class="string">f&#x27;<span class="subst">&#123;sec[<span class="string">&quot;protocol&quot;</span>]&#125;</span> <span class="subst">&#123;group&#125;</span>&#x27;</span></span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="keyword">with</span> sync_playwright() <span class="keyword">as</span> pw:</span><br><span class="line">    browser = pw.chromium.launch()</span><br><span class="line">    ctx = browser.new_context()</span><br><span class="line">    <span class="keyword">for</span> host <span class="keyword">in</span> sys.argv[<span class="number">1</span>:]:</span><br><span class="line">        page = ctx.new_page()</span><br><span class="line">        cdp = ctx.new_cdp_session(page)</span><br><span class="line">        cdp.send(<span class="string">&quot;Network.enable&quot;</span>)</span><br><span class="line">        main_frame = cdp.send(<span class="string">&quot;Page.getFrameTree&quot;</span>)[<span class="string">&quot;frameTree&quot;</span>][<span class="string">&quot;frame&quot;</span>][<span class="string">&quot;id&quot;</span>]</span><br><span class="line">        seen = &#123;&#125;  <span class="comment"># 主機名稱 -&gt; 那個主機第一次回應時的連線資訊</span></span><br><span class="line"></span><br><span class="line">        <span class="keyword">def</span> <span class="title function_">record</span>(<span class="params">resp, frame_id, seen=seen, main_frame=main_frame</span>):</span><br><span class="line">            sec = resp.get(<span class="string">&quot;securityDetails&quot;</span>)</span><br><span class="line">            <span class="comment"># 只看主框架，iframe 載入的其他網站不算</span></span><br><span class="line">            <span class="keyword">if</span> frame_id == main_frame <span class="keyword">and</span> sec:</span><br><span class="line">                seen.setdefault(urlsplit(resp[<span class="string">&quot;url&quot;</span>]).hostname, sec)</span><br><span class="line"></span><br><span class="line">        <span class="comment"># 轉址回應（301、302）只出現在下一個請求的 redirectResponse 裡；圖片、腳本的轉址不算</span></span><br><span class="line">        cdp.on(<span class="string">&quot;Network.requestWillBeSent&quot;</span>,</span><br><span class="line">               <span class="keyword">lambda</span> e, record=record: e.get(<span class="string">&quot;type&quot;</span>) == <span class="string">&quot;Document&quot;</span> <span class="keyword">and</span> e.get(<span class="string">&quot;redirectResponse&quot;</span>)</span><br><span class="line">               <span class="keyword">and</span> record(e[<span class="string">&quot;redirectResponse&quot;</span>], e.get(<span class="string">&quot;frameId&quot;</span>)))</span><br><span class="line">        cdp.on(<span class="string">&quot;Network.responseReceived&quot;</span>,</span><br><span class="line">               <span class="keyword">lambda</span> e, record=record: e.get(<span class="string">&quot;type&quot;</span>) == <span class="string">&quot;Document&quot;</span> <span class="keyword">and</span> record(e[<span class="string">&quot;response&quot;</span>], e.get(<span class="string">&quot;frameId&quot;</span>)))</span><br><span class="line"></span><br><span class="line">        error = <span class="string">&quot;&quot;</span></span><br><span class="line">        <span class="keyword">try</span>:</span><br><span class="line">            page.goto(<span class="string">f&quot;https://<span class="subst">&#123;host&#125;</span>/&quot;</span>, wait_until=<span class="string">&quot;domcontentloaded&quot;</span>, timeout=<span class="number">30000</span>)</span><br><span class="line">        <span class="keyword">except</span> Exception <span class="keyword">as</span> ex:</span><br><span class="line">            error = <span class="built_in">str</span>(ex).splitlines()[<span class="number">0</span>]</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> host <span class="keyword">in</span> seen:</span><br><span class="line">            line = <span class="string">f&quot;<span class="subst">&#123;host&#125;</span> <span class="subst">&#123;describe(seen[host])&#125;</span>&quot;</span></span><br><span class="line">            final = urlsplit(page.url).hostname</span><br><span class="line">            <span class="keyword">if</span> final != host:</span><br><span class="line">                info = describe(seen[final]) <span class="keyword">if</span> final <span class="keyword">in</span> seen <span class="keyword">else</span> <span class="string">&quot;沒拿到連線資訊&quot;</span></span><br><span class="line">                line += <span class="string">f&quot;（轉址到 <span class="subst">&#123;final&#125;</span>：<span class="subst">&#123;info&#125;</span>）&quot;</span></span><br><span class="line">            <span class="built_in">print</span>(line)</span><br><span class="line">        <span class="keyword">else</span>:</span><br><span class="line">            <span class="built_in">print</span>(host, <span class="string">&quot;沒拿到這個主機的連線資訊，無法判定&quot;</span>, error)</span><br><span class="line">        page.close()</span><br><span class="line">    browser.close()</span><br></pre></td></tr></table></figure>
+<p>第一版沒有過濾 iframe，也沒記轉址前那一站。結果 www.cathaybk.com.tw 被我記成 X25519MLKEM768；其實它自己的連線是 TLS 1.2 P-256，轉址過去的 www.cathay-cube.com.tw 才是混合式。現在這版只看主框架，輸入的主機跟轉址目的地分開列。跑起來長這樣：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">kyosora.github.io TLS 1.3 X25519MLKEM768</span><br><span class="line">www.esunbank.com TLS 1.2 P-256</span><br><span class="line">www.cathaybk.com.tw TLS 1.2 P-256（轉址到 www.cathay-cube.com.tw：TLS 1.3 X25519MLKEM768）</span><br><span class="line">no-such-host.invalid 沒拿到這個主機的連線資訊，無法判定 Page.goto: net::ERR_NAME_NOT_RESOLVED at https://no-such-host.invalid/</span><br></pre></td></tr></table></figure>
+<p>12 月 9 日 18:09，我用這支腳本對上一篇那 40 個網址各連一次。清單沿用上一篇，不是抽樣，數字不能當成台灣網站的部署率。表上記的是輸入那個主機自己的連線：</p>
+<table>
+<thead>
+<tr>
+<th>這次談到的金鑰交換</th>
+<th>數量</th>
+<th>網址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X25519MLKEM768（TLS 1.3）</td>
+<td>27</td>
+<td>www.gov.tw、www.moda.gov.tw、www.nhi.gov.tw、www.mof.gov.tw、www.ris.gov.tw、www.cwa.gov.tw、www.thsrc.com.tw、www.cht.com.tw、www.fetnet.net、www.megabank.com.tw、www.twse.com.tw、www.tdcc.com.tw、www.ptt.cc、tw.yahoo.com、www.momoshop.com.tw、24h.pchome.com.tw、www.books.com.tw、www.dcard.tw、www.mobile01.com、www.ithome.com.tw、ithelp.ithome.com.tw、www.cna.com.tw、www.ltn.com.tw、udn.com、www.pixnet.net、www.kkday.com、www.ruten.com.tw</td>
+</tr>
+<tr>
+<td>X25519（TLS 1.3）</td>
+<td>5</td>
+<td>www.etax.nat.gov.tw、www.railway.gov.tw、www.twca.com.tw、www.fubon.com、shopee.tw</td>
+</tr>
+<tr>
+<td>X25519（TLS 1.2）</td>
+<td>3</td>
+<td>www.post.gov.tw、www.104.com.tw、www.591.com.tw</td>
+</tr>
+<tr>
+<td>P-256（TLS 1.2）</td>
+<td>4</td>
+<td>www.taiwanmobile.com、www.cathaybk.com.tw、www.esunbank.com、www.ctbcbank.com</td>
+</tr>
+<tr>
+<td>P-256（TLS 1.3）</td>
+<td>1</td>
+<td>www.ntu.edu.tw</td>
+</tr>
+</tbody>
+</table>
+<p>這張表記的是這一次連線談成什麼，不能拿來判斷哪個網站的設定對不對。一次握手看不出網站還支援哪些群組，換時間、換節點也可能不一樣。X25519 和 P-256 到上個月都還是標準配置，兩家公司也還沒公開這次發現的方法。如果 Valsorda 的推論成立，這 13 個網址今天被錄下來的連線，保護力比那 27 個弱。</p>
+<p>其中 7 筆談到的是 TLS 1.2。要讓連線用上 X25519MLKEM768，兩端得先談成 TLS 1.3。另外，我的部落格放在 GitHub Pages，這次談到 X25519MLKEM768；github.com 本站卻是 X25519。</p>
+<h2 id="IIS-怎麼開-X25519MLKEM768">IIS 怎麼開 X25519MLKEM768</h2>
+<p>先確認對外的 HTTPS 在哪一層終止。前面如果有 CDN、WAF 或負載平衡器接手 TLS，用戶連到的是那一層，要改的也是那一層，在 IIS 主機上調 Schannel 不會改變對外的結果。TLS 由 Windows 主機自己的 Schannel 處理時，才輪到下面這些。</p>
+<p>微軟 9 月發的 <a target="_blank" rel="noopener" href="https://techcommunity.microsoft.com/blog/post-quantum-crypto-tech-blog/windows-tls-1-3-and-post-quantum-crypto-faq/4556389">Windows TLS 1.3 與後量子密碼 FAQ</a> 說，Windows 的 Schannel 已經支援混合式金鑰交換，<strong>預設是關的</strong>。版本要對照兩份文件：</p>
+<ul>
+<li>FAQ 寫 Windows Server 2025 要裝 2026 年 7 月 14 日的 KB5099536（OS Build 26100.33158）。</li>
+<li>微軟 Learn 的 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/secauthn/tls-supported-groups-in-windows-11-24h2-and-later">TLS 群組文件</a>，我 12 月 9 日讀到的版本還把 ML-KEM 群組列在 Insider Preview，Server 2025 的最低 build 寫 29550。</li>
+<li>兩份對不上，我手上也沒有 Server 2025 的正式機可以驗。你的機器適用哪一條，請照 KB 的發行說明確認。</li>
+<li>FAQ 沒提到 Windows Server 2022。</li>
+</ul>
+<p>FAQ 給的開法是在系統管理員 PowerShell 跑 <code>Enable-TlsEccCurve</code>：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-TlsEccCurve</span>                                          <span class="comment"># 先看目前啟用的群組和順序</span></span><br><span class="line"><span class="built_in">Enable-TlsEccCurve</span> <span class="literal">-Name</span> <span class="string">&quot;X25519_MLKEM768&quot;</span> <span class="literal">-Position</span> <span class="number">0</span>   <span class="comment"># 加到第一順位</span></span><br></pre></td></tr></table></figure>
+<p>我這台 Windows 11 跑第一行，列出來是 curve25519、NistP256、NistP384。這跟 Learn 文件寫的預設順序一樣，混合式群組沒開。</p>
+<p>FAQ 的範例指定 <code>-Position 0</code>，把混合式群組排到第一順位；FAQ 說沒排在前面，可能談不出混合式群組。原本的 curve25519 這些群組要留著，舊的用戶端才有共同的群組可以談。公司如果用群組原則設定 ECC Curve Order，群組原則會蓋掉這個指令，兩邊不要混用。用群組原則，就要把所有想啟用的群組都列進清單。</p>
+<p>開完要驗兩件事。先用會提出 X25519MLKEM768 的用戶端連同一個對外網址，上面的腳本就可以，確認這次談到 TLS 1.3 和 X25519MLKEM768。再用還得支援的舊用戶端確認連得上。FAQ 說對方不支援時，連線可能退回 X25519 之類的群組，那條連線就沒有後量子保護。</p>
+<p><code>Enable-TlsEccCurve</code> 那行我沒有在正式的 IIS 上跑過，這段是照微軟文件整理的，請先在測試機開。</p>
+<h2 id="禁令擋得住嗎">禁令擋得住嗎</h2>
+<p>聯合聲明自己就寫了：「美國的實驗室不是唯一的研究實驗室。」</p>
+<p>聲明裡還引用了圖靈獎得主 Shafi Goldwasser 在 <a target="_blank" rel="noopener" href="https://fortune.com/2026/12/04/ai-quantum-computing-cryptography-goldwasser-anthropic-lattice/">Fortune 的投書</a>：放慢正當研究，擋不住對手獨立做出類似的發現。她那段的小標是「Responsible disclosure, not slower scientific discovery」，揭露要謹慎，研究不該放慢。兩家一邊引用這段話，一邊收緊自家模型的防護。Schneier 也引述 The Information 的報導，說 OpenAI 要研究人員別碰破解密碼的數學。他的評語是：這能撐幾個月，直到開源模型追上來。</p>
+<p>我認為禁令合理，但它擋的是用 Claude 的人，擋不住別家的模型。它真正爭取的是時間，讓遷移先跑在攻擊前面。</p>
+<p>可能付出代價的是數學研究。changelog 說數論可能被誤擋，同一週 Anthropic 的數學家 Levent Alpöge 卻宣布，他和一位「暫不具名」的同事用 Claude 解了好幾個數論大問題。據 <a target="_blank" rel="noopener" href="https://the-decoder.com/anthropic-bans-cryptanalysis-with-claude-as-its-own-mathematician-claims-breakthroughs-in-number-theory/">The Decoder</a> 報導，Alpöge 11 月發表過 AI 協助完成的黎曼猜想形式證明，我在<a href="/posts/4fb41c1c/">黎曼猜想那篇</a>寫過。這次他只放出 41 個 Lean 檔，<a target="_blank" rel="noopener" href="https://www.math.uwaterloo.ca/~mrubinst/alpoge_41_statements/">滑鐵盧大學的整理</a>顯示每個檔都只寫了命題，證明的位置是 <code>sorry</code>。</p>
+<h2 id="部落格躲過了，自己的伺服器呢">部落格躲過了，自己的伺服器呢</h2>
+<p>我的部落格又一次沒做什麼就過關。上次看到的簽發鏈 YR1 和 Root YR 都是 RSA；這次連部落格，握手談到 X25519MLKEM768。兩樣都是 GitHub Pages 處理的，我什麼都沒設定。</p>
+<p>輪到自己管的伺服器，就沒人幫你開了。我會先查 TLS 在哪一層終止，把 TLS 1.3 升上去，再在測試機試混合式群組，順便用上一篇的腳本看簽發鏈裡有沒有 P-256 CA。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Claude/">Claude</a></li><li><a href="/tags/P-256/">P-256</a></li><li><a href="/tags/TLS/">TLS</a></li><li><a href="/tags/%E5%BE%8C%E9%87%8F%E5%AD%90%E5%AF%86%E7%A2%BC/">後量子密碼</a></li><li><a href="/tags/X25519MLKEM768/">X25519MLKEM768</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/76150c61/">https://kyosora.github.io/posts/76150c61/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F76150c61%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F76150c61%2F&amp;text=Claude%20%E7%A6%81%E6%AD%A2%E9%96%8B%E7%99%BC%E5%AF%86%E7%A2%BC%E6%94%BB%E6%93%8A%EF%BC%9A%E5%AF%86%E7%A2%BC%E5%BC%B1%E9%BB%9E%E6%8B%BC%E5%88%B0%E5%93%AA%E4%BA%86%EF%BC%9F%E5%8F%B0%E7%81%A3%E7%B6%B2%E7%AB%99%E6%8F%9B%E4%B8%8A%E5%BE%8C%E9%87%8F%E5%AD%90%E4%BA%86%E5%97%8E" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F76150c61%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/76150c61/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/76150c61/" data-title="Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/e19f3493/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Claude Code mod 實作：把 Mac 限定的 Spotify 歌詞列移植到 Windows</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/60128597/">
+          <img src="/images/posts/chrome-p256-ca-distrust-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證</span>
+          <span class="related-date">2026-12-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/483a3611/">
+          <img src="/images/posts/ml-kem-post-quantum-claude-lattice-attack-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</span>
+          <span class="related-date">2026-12-01</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/db2127fd/">
+          <img src="/images/posts/legacy-db2127fd-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別急著關掉 TLS 1.2：升級 TLS 1.3 前該懂的 Windows 相容性真相</span>
+          <span class="related-date">2024-12-09</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/5009ada6/">
+          <img src="/images/posts/china-claude-token-gray-market-transfer-station-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude token 在中國賣到骨折價——回頭一查，這個破口我三月就見過</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/e19f3493/">Claude Code mod 實作：把 Mac 限定的 Spotify 歌詞列移植到 Windows</a><time datetime="2026-12-07T03:55:00.000Z">2026-12-07</time></li>
+    
+      <li><a href="/posts/bdbbf279/">SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限</a><time datetime="2026-12-03T08:55:00.000Z">2026-12-03</time></li>
+    
+      <li><a href="/posts/d2da59d7/">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</a><time datetime="2026-12-02T08:05:00.000Z">2026-12-02</time></li>
+    
+      <li><a href="/posts/511b7f74/">哥德巴赫猜想開團刷本：網友帶 AI 組公會，全體偶數 1+2 攻下了嗎？</a><time datetime="2026-12-02T05:35:00.000Z">2026-12-02</time></li>
+    
+      <li><a href="/posts/4f8c5648/">bat 用 if errorlevel 1 檢查失敗？結束代碼是負數就會漏接，照樣往下部署</a><time datetime="2026-11-26T08:20:00.000Z">2026-11-26</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/76150c61/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>
