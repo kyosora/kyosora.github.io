@@ -4,10 +4,11 @@
 
 這個 repo 是 Hexo 的建置輸出，每次部署自動推上來；下面的文章清單也是部署時自動產生。
 
-共 256 篇，新的在前。
+共 257 篇，新的在前。
 
 ## 2026
 
+- 12-10 [Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome](https://kyosora.github.io/posts/2de8e999/)
 - 12-09 [Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎](https://kyosora.github.io/posts/76150c61/)
 - 12-07 [Claude Code mod 實作：把 Mac 限定的 Spotify 歌詞列移植到 Windows](https://kyosora.github.io/posts/e19f3493/)
 - 12-04 [Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證](https://kyosora.github.io/posts/60128597/)

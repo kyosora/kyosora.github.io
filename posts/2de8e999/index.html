@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome | kyosora 筆記</title>
+<meta name="description" content="想讓 Claude Code 用你登入中的 Chrome？實測 Browser MCP 安裝、背景分頁與分區，比較 Playwright MCP、Claude in Chrome 和 WebMCP，並說明 1.33.0 的連線風險。">
+<link rel="canonical" href="https://kyosora.github.io/posts/2de8e999/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome">
+<meta property="og:description" content="想讓 Claude Code 用你登入中的 Chrome？實測 Browser MCP 安裝、背景分頁與分區，比較 Playwright MCP、Claude in Chrome 和 WebMCP，並說明 1.33.0 的連線風險。">
+<meta property="og:url" content="https://kyosora.github.io/posts/2de8e999/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/browser-mcp-claude-code-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/browser-mcp-claude-code-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-10T05:10:00.000Z">
+<meta property="article:modified_time" content="2026-12-10T05:10:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="MCP">
+<meta property="article:tag" content="Playwright">
+<meta property="article:tag" content="瀏覽器自動化">
+<meta property="article:tag" content="WebMCP">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome","description":"想讓 Claude Code 用你登入中的 Chrome？實測 Browser MCP 安裝、背景分頁與分區，比較 Playwright MCP、Claude in Chrome 和 WebMCP，並說明 1.33.0 的連線風險。","url":"https://kyosora.github.io/posts/2de8e999/","mainEntityOfPage":"https://kyosora.github.io/posts/2de8e999/","image":"https://kyosora.github.io/images/posts/browser-mcp-claude-code-cover.webp","datePublished":"2026-12-10T05:10:00.000Z","dateModified":"2026-12-10T05:10:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Claude Code, MCP, Playwright, 瀏覽器自動化, WebMCP"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome","item":"https://kyosora.github.io/posts/2de8e999/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/browser-mcp-claude-code-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-10T05:10:00.000Z">2026-12-10</time></span>
+        
+        <span>約 18 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#Browser-MCP-%E6%98%AF%E4%BB%80%E9%BA%BC%EF%BC%9F"><span class="toc-text">Browser MCP 是什麼？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E6%8A%8A-Browser-MCP-%E8%A3%9D%E5%88%B0-Claude-Code%EF%BC%9F"><span class="toc-text">怎麼把 Browser MCP 裝到 Claude Code？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E6%B8%AC%EF%BC%9A%E5%90%8C%E4%B8%80%E5%80%8B-GitHub-%E7%B6%B2%E5%9D%80%EF%BC%8C%E5%85%A9%E9%82%8A%E7%9A%84%E7%99%BB%E5%85%A5%E7%B5%90%E6%9E%9C"><span class="toc-text">實測：同一個 GitHub 網址，兩邊的登入結果</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E6%B8%AC%EF%BC%9A%E8%83%8C%E6%99%AF%E5%88%86%E9%A0%81%E5%92%8C%E5%AD%90%E4%BB%A3%E7%90%86%E5%88%86%E5%8D%80"><span class="toc-text">實測：背景分頁和子代理分區</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Claude-in-Chrome-%E6%9C%83%E9%80%A3%E5%88%B0%E5%93%AA%E5%8F%B0%E9%9B%BB%E8%85%A6%EF%BC%9F"><span class="toc-text">Claude in Chrome 會連到哪台電腦？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Browser-MCP-%E5%AE%89%E5%85%A8%E5%97%8E%EF%BC%9F%E8%A3%9D%E4%B9%8B%E5%89%8D%E5%85%88%E7%9C%8B%E5%9B%9B%E4%BB%B6%E4%BA%8B"><span class="toc-text">Browser MCP 安全嗎？裝之前先看四件事</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-1-33-0-%E7%9A%84%E6%9C%AC%E6%A9%9F%E9%80%A3%E7%B7%9A%E6%B2%92%E6%9C%89%E9%85%8D%E5%B0%8D"><span class="toc-text">1. 1.33.0 的本機連線沒有配對</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-latest-%E8%AE%93%E4%B8%8B%E6%AC%A1%E5%95%9F%E5%8B%95%E5%8F%AF%E8%83%BD%E8%B7%91%E5%88%B0%E4%B8%8D%E5%90%8C%E7%89%88%E6%9C%AC"><span class="toc-text">2. @latest 讓下次啟動可能跑到不同版本</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%AC%8A%E9%99%90%E5%BE%88%E5%A4%A7%EF%BC%8C%E6%88%91%E6%B2%92%E7%9C%8B%E5%88%B0%E9%80%90%E6%AC%A1%E7%A2%BA%E8%AA%8D"><span class="toc-text">3. 權限很大，我沒看到逐次確認</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%AE%83%E6%9C%83%E6%95%99-AI-%E8%A7%A3-CAPTCHA"><span class="toc-text">4. 它會教 AI 解 CAPTCHA</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#WebMCP-%E6%98%AF%E4%BB%80%E9%BA%BC%EF%BC%9F%E5%AE%83%E8%B7%9F%E4%B8%8A%E9%9D%A2%E4%B8%89%E5%80%8B%E4%B8%8D%E5%9C%A8%E5%90%8C%E4%B8%80%E5%B1%A4"><span class="toc-text">WebMCP 是什麼？它跟上面三個不在同一層</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Browser-MCP%E3%80%81Playwright-MCP%E3%80%81Claude-in-Chrome%E3%80%81WebMCP-%E6%80%8E%E9%BA%BC%E9%81%B8%EF%BC%9F"><span class="toc-text">Browser MCP、Playwright MCP、Claude in Chrome、WebMCP 怎麼選？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Browser-MCP-%E8%A6%81%E4%BB%98%E8%B2%BB%E5%97%8E%EF%BC%9F"><span class="toc-text">Browser MCP 要付費嗎？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Browser-MCP-%E6%9C%83%E6%8A%8A%E8%B3%87%E6%96%99%E5%82%B3%E5%88%B0%E9%9B%B2%E7%AB%AF%E5%97%8E%EF%BC%9F"><span class="toc-text">Browser MCP 會把資料傳到雲端嗎？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E6%84%9F%E6%83%B3"><span class="toc-text">用了一天的感想</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>我 3 月寫過 <a href="/posts/6a9da963/">Chrome DevTools MCP 和 CIC 的比較</a>。這陣子在公司讓 Claude Code 開網頁，我常用的是 Playwright MCP 和 Claude in Chrome（下面簡稱 CIC），兩個都有點彆扭。Playwright 開的是另一個瀏覽器，GitHub 沒登入。CIC 在公司這台 Windows 上，從來沒在我的 Cent Browser 裡開過分頁。</p>
+<p>12 月 10 日我裝了 Agent360 的 Browser MCP（npm 套件 <code>@agent360/browser-mcp</code>）。剛裝好那次，我讓 Claude Code 先列分頁，再開 example.com。新分頁出現在 Cent Browser 的藍色分頁群組裡，開在背景，我正在看的畫面沒被切走。</p>
+<p>先講結論。Browser MCP 是一個 Chrome 擴充功能加一個本機 MCP 伺服器，讓 Claude Code 直接操作你正在用的瀏覽器，沿用你的登入狀態，不用註冊 Agent360 的帳號。裝法兩步：從 Chrome 線上應用程式商店裝擴充功能，再用 <code>claude mcp add</code> 加伺服器。要留意兩件事。我裝到的 1.33.0，擴充功能和伺服器之間的本機連線沒有配對驗證。官方設定寫的是 <code>@latest</code>，npm 上的標籤一換，下次啟動就可能跑到新版本。所以我不建議把這一版裝進登入了公司信箱、雲端主控台的日常設定檔。</p>
+<h2 id="Browser-MCP-是什麼？">Browser MCP 是什麼？</h2>
+<p>Browser MCP 讓 AI 客戶端透過一個 Chrome 擴充功能操作瀏覽器。官網畫的路線是：Claude Code → 本機 MCP 伺服器 → Chrome 擴充功能 → Chrome 的擴充功能 API 與 debugger API → 網頁。</p>
+<p>伺服器是 Claude Code 用 stdio 啟動的 Node.js 程式。README 說它在第一次用到瀏覽器時，才在 9876 到 9895 之間佔一個 port；擴充功能每兩秒掃一次這段 port，找到就用 WebSocket 連上。擴充功能只連 <code>127.0.0.1</code>，官網說沒有雲端中繼、不收遙測。</p>
+<p>名字很容易撞。browsermcp.io（<code>@browsermcp/mcp</code>）是另一個專案，Agent360 的 README 特別註明兩者無關。這篇講的是 Agent360 的版本：MIT 授權，GitHub 在 agent360dev/browser-mcp，12 月 10 日有 70 顆星。</p>
+<h2 id="怎麼把-Browser-MCP-裝到-Claude-Code？">怎麼把 Browser MCP 裝到 Claude Code？</h2>
+<p>需要 Chrome、Node.js 20 以上（伺服器用 <code>npx</code> 跑），終端機也要叫得到 <code>claude</code> 指令。</p>
+<p>我這次是直接裝在日常用的 Cent Browser 上測。你要裝的話，我建議先在 Chrome 開一個獨立的設定檔，只登入測試帳號，擴充功能裝在那裡。這樣它碰得到的登入狀態只有那個設定檔裡的；但同一個 Windows 帳號下的惡意程式，獨立設定檔擋不住，原因在後面的安全段落。</p>
+<ol>
+<li>從 Chrome 線上應用程式商店裝「Agent360 Browser MCP」擴充功能。</li>
+<li>在終端機加 MCP 伺服器：</li>
+</ol>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># --scope user：每個專案都能用，不只目前這個資料夾</span></span><br><span class="line">claude mcp add --scope user browser-mcp -- npx @agent360/browser-mcp@latest</span><br></pre></td></tr></table></figure>
+<ol start="3">
+<li>重開 Claude Code，請它「Open example.com and take a screenshot.」。拿得回截圖，就代表兩邊接上了。</li>
+</ol>
+<p>加完之後，<code>~/.claude.json</code> 的 <code>mcpServers</code> 裡會多出這一項（節錄，不用手改）：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">&quot;browser-mcp&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;type&quot;</span><span class="punctuation">:</span> <span class="string">&quot;stdio&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;command&quot;</span><span class="punctuation">:</span> <span class="string">&quot;npx&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;args&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="string">&quot;@agent360/browser-mcp@latest&quot;</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;env&quot;</span><span class="punctuation">:</span> <span class="punctuation">&#123;</span><span class="punctuation">&#125;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>官網只寫 Chrome。我用的是 Cent Browser（回報的核心是 Chromium 150），一樣從 Chrome 線上應用程式商店裝，實測能用。Edge、Brave 我沒試。</p>
+<p>文件裡還有一段「第一次使用要貼一次性配對碼」的流程，那是 1.35 才有的功能。我 12 月 10 日查 npm 和 GitHub，最新版都還是 1.33.0（11 月 27 日發布），所以這次沒看到配對碼。這件事後面講安全性時會再回來。</p>
+<h2 id="實測：同一個-GitHub-網址，兩邊的登入結果">實測：同一個 GitHub 網址，兩邊的登入結果</h2>
+<p>我讓 Claude Code 在 Browser MCP 和 Playwright MCP 各開一次 github.com，跑同一段 JavaScript 判斷有沒有登入：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// GitHub 登入後，頁面的 &lt;meta name=&quot;user-login&quot;&gt; 會帶帳號名稱</span></span><br><span class="line"><span class="comment">// 實際跑的版本另外查了 Sign in 連結、瀏覽器品牌和 WebMCP，這裡只留判斷登入的部分</span></span><br><span class="line">(<span class="function">() =&gt;</span> &#123;</span><br><span class="line">  <span class="keyword">const</span> meta = <span class="variable language_">document</span>.<span class="title function_">querySelector</span>(<span class="string">&#x27;meta[name=&quot;user-login&quot;]&#x27;</span>);</span><br><span class="line">  <span class="keyword">return</span> &#123; <span class="attr">loggedIn</span>: !!meta &amp;&amp; meta.<span class="property">content</span> !== <span class="string">&#x27;&#x27;</span> &#125;;</span><br><span class="line">&#125;)()</span><br></pre></td></tr></table></figure>
+<p>結果：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Browser MCP</th>
+<th>Playwright MCP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GitHub</td>
+<td>已登入</td>
+<td>沒登入，頁面上有 Sign in 連結</td>
+</tr>
+<tr>
+<td>瀏覽器</td>
+<td>我裝了擴充功能的 Cent Browser；工具回報 Chromium 150</td>
+<td>另一個瀏覽器；工具回報 Google Chrome 159</td>
+</tr>
+<tr>
+<td>視窗</td>
+<td>就是我平常用的視窗</td>
+<td>UA 不含 <code>HeadlessChrome</code>；README 說預設會開視窗</td>
+</tr>
+</tbody>
+</table>
+<p>Playwright MCP 的 README 說它預設開一個有畫面的瀏覽器，用它自己的持久設定檔，跟你日常的瀏覽器分開。之前在那個設定檔登入過，狀態會留著；要每次乾淨起跑，加 <code>--isolated</code>。想沿用日常的登入狀態，它也有 <code>--extension</code> 模式，裝 Playwright 的擴充功能接你現有的分頁。（README 說預設設定檔放在 <code>ms-playwright\mcp-&#123;channel&#125;-&#123;workspace-hash&#125;</code>，我在這台電腦上找不到這個資料夾；同一份 README 的選項表又寫沒指定時會建暫存資料夾。兩處說法我沒再追。）</p>
+<h2 id="實測：背景分頁和子代理分區">實測：背景分頁和子代理分區</h2>
+<p>Browser MCP 開新分頁時，預設放在背景，工具回傳 <code>&quot;active&quot;: false</code>。截圖也不必切過去：我在背景分頁開 example.com 再截圖，分頁留在背景，工具照樣存下 1624 × 691 CSS 像素的可視區畫面。</p>
+<p>要送按鍵、滑鼠滾輪或座標點擊，工具會提示先切到那個分頁。README 的說法是 Chrome 不把滑鼠和鍵盤事件送給看不見的分頁。</p>
+<p>同一個對話裡派好幾個子代理時，可以用 <code>browser_partition</code> 再切出一塊。我開了一個分區 <code>p1</code>，它拿到 9877 port 和自己的分頁群組：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>預設分區</th>
+<th>分區 p1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>session 名稱</td>
+<td>Claude 1</td>
+<td>Claude 2</td>
+</tr>
+<tr>
+<td>分頁群組顏色</td>
+<td>藍</td>
+<td>綠</td>
+</tr>
+<tr>
+<td><code>browser_list_tabs</code> 列出的</td>
+<td>只有 example.com</td>
+<td>只有 example.org</td>
+</tr>
+</tbody>
+</table>
+<p>兩邊的 <code>browser_list_tabs</code> 各自只列出自己開的分頁，關掉分區時，它回報分頁已關、port 已釋放。要注意兩個分區用的還是同一個瀏覽器設定檔，cookie 和登入狀態是共用的，我沒有測過兩套獨立登入。官方標的上限是一台電腦 20 個對話；每個伺服器最多 4 個分區，因為整台電腦的對話共用那段 port。我只測了兩個群組。</p>
+<p>Playwright MCP 預設模式下，同一個專案資料夾的兩個客戶端會搶同一個設定檔，後開的要加 <code>--isolated</code> 或指定別的 <code>--user-data-dir</code>。Agent360 的 README 說，Playwright 的 <code>--extension</code> 模式也會替每個客戶端分一個分頁群組，這個我沒測。</p>
+<h2 id="Claude-in-Chrome-會連到哪台電腦？">Claude in Chrome 會連到哪台電腦？</h2>
+<p>CIC 連的是登入同一個 claude.ai 帳號和組織、而且連得上的瀏覽器，不看你人在哪台電腦。我在 Windows 上讓 Claude Code 列出 CIC 目前連上的瀏覽器，清單只有一台（以下只留名稱、作業系統和連線狀態）：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">[</span><span class="punctuation">&#123;</span><span class="attr">&quot;name&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Browser 1&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;osPlatform&quot;</span><span class="punctuation">:</span> <span class="string">&quot;macOS&quot;</span><span class="punctuation">,</span> <span class="attr">&quot;isLocal&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span> <span class="attr">&quot;inUse&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">&#125;</span><span class="punctuation">]</span></span><br></pre></td></tr></table></figure>
+<p>這次清單裡沒有這台 Windows 上的瀏覽器，當時選不到 Cent Browser。那台 macOS 瀏覽器跟我另一台 Mac 對得上，不過清單只寫「Browser 1」和 macOS，單看它無法確認是哪一台；<code>isLocal</code> 也只是比對作業系統，工具說明自己說這是弱提示。<code>inUse</code> 是 true，代表這個 session 的瀏覽器動作會送到那台去。我沒有真的叫它開分頁。</p>
+<p>把 Claude Code 的官方文件拼起來是這樣：</p>
+<ul>
+<li>擴充功能要登入跟 Claude Code 同一個 claude.ai 帳號和組織，連線要經過 <code>bridge.claudeusercontent.com</code>。</li>
+<li>同時連上好幾台時，第一次動作前會請你選一台。選了之後就一直用那台，別的瀏覽器連上來也不換；要換，跑 <code>/chrome</code>。</li>
+<li>只連上一台時，不會問，直接用。</li>
+</ul>
+<p>我原本以為 CIC 是隨機挑一台登入 Claude 的瀏覽器。照文件看，它並沒有亂挑，只是那一台在不在你眼前，它不管。</p>
+<p>CIC 還有幾個前提：Claude Code 用 <code>claude --chrome</code> 啟動，之後用 <code>/chrome</code> 查連線或選瀏覽器；帳號要用 <code>/login</code> 登入 Anthropic 的付費方案（Pro、Max、Ultra、Team、Enterprise）。用 API key 或 <code>claude setup-token</code> 的 Claude Code 會直接關掉 Chrome 整合，WSL 也不支援。支援哪些瀏覽器，兩份官方文件說法不同：Claude Code 文件列了 Chrome、Edge，也說會在 Brave、Arc、Vivaldi、Opera 這類 Chromium 瀏覽器設定連線；Claude 說明中心的入門文章卻寫不支援其他 Chromium 瀏覽器。Cent Browser 兩邊都沒提。</p>
+<p>CIC 的強項是權限管控。動作前它會跳出「Claude in Chrome wants to」的授權提示，可以只放行某個網站到這個 session 結束；遇到登入頁或 CAPTCHA 會停下來請你處理。Team 和 Enterprise 的管理員還能設網站白名單、黑名單。</p>
+<p>Browser MCP 走的是另一條路：不用登入 Claude 帳號，只連 <code>127.0.0.1</code>，不會跑去另一台電腦。我這次用的時候沒看到任何逐站授權的提示。</p>
+<h2 id="Browser-MCP-安全嗎？裝之前先看四件事">Browser MCP 安全嗎？裝之前先看四件事</h2>
+<p>用自己的瀏覽器，風險也是自己的。下面四件事是我讀完 README 和 CHANGELOG 之後，認為裝之前要先知道的。</p>
+<h3 id="1-1-33-0-的本機連線沒有配對">1. 1.33.0 的本機連線沒有配對</h3>
+<p>1.30.0 曾經加過一版配對，1.30.1 撤掉了。CHANGELOG 撤掉那段寫的是：</p>
+<blockquote>
+<p>any program running as you on the same machine can connect to it</p>
+</blockquote>
+<p>照專案自己的版本紀錄，我把裝到的 1.33.0 當成沒有配對保護。同一個 Windows 帳號下的程式，可能冒充本機的伺服器，對你登入中的瀏覽器送出擴充功能支援的操作。這次我沒有實測冒充。</p>
+<p>1.35 補上配對：第一次在擴充功能裡貼一次性配對碼，之後每次連線雙方都要證明持有同一把金鑰。CHANGELOG 把 1.35.0 標成 12 月 3 日，README 的比較表也寫「latest release v1.35.0 (2026-12-03)」。可是我 12 月 10 日查，npm 最新版和 GitHub 最新的 tag 都還是 1.33.0，repo 裡 12 月 6 日的 commit 訊息還稱它是「1.35 候選版」。我在 Claude Code 裡呼叫 <code>browser_about</code>，伺服器和擴充功能回報的也都是 1.33.0。</p>
+<p>配對上線之後也有界線。README 寫，舊版擴充功能不能配對。在這台電腦首次完成配對之前，伺服器仍會服務舊版擴充功能，只在每個回應加警告；同一個 port 上若有新版擴充功能正等著配對，這段期間舊版就不會被服務。完成配對以後，以你身分執行的程式還是讀得到 <code>~/.browser-mcp/pairing</code> 裡的金鑰。配對擋得住同一台電腦上其他使用者帳號的程式，擋不住你自己已經在跑的惡意軟體。</p>
+<h3 id="2-latest-讓下次啟動可能跑到不同版本">2. <code>@latest</code> 讓下次啟動可能跑到不同版本</h3>
+<p>官網把 <code>@latest</code> 當成功能，說它讓伺服器每次執行都自動更新。npm 上的 <code>latest</code> 標籤由發布者決定，指到新版本之後，你下次啟動 Claude Code，伺服器就可能換成那一版。npm 上這個套件只有一位維護者。萬一那個帳號被盜、有人發了惡意版本，它拿到的是你登入中的瀏覽器。</p>
+<p>在意這點的話，可以把伺服器版本寫死：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 先移除原本的 @latest 設定，再用固定版本加回來</span></span><br><span class="line">claude mcp remove browser-mcp --scope user</span><br><span class="line">claude mcp add --scope user browser-mcp -- npx @agent360/browser-mcp@1.33.0</span><br></pre></td></tr></table></figure>
+<p>這只固定伺服器套件的版本，1.33.0 的連線一樣沒有配對。代價是更新要自己來，1.35 的配對也要你手動升級才拿得到。擴充功能那半邊，README 說商店版會自動更新，兩邊版本可能錯開；新版擴充功能配舊伺服器能不能用，這次我沒有驗證。</p>
+<h3 id="3-權限很大，我沒看到逐次確認">3. 權限很大，我沒看到逐次確認</h3>
+<p>擴充功能要的權限包括 <code>debugger</code>、<code>cookies</code>、<code>scripting</code> 和所有網站的存取權（<code>&lt;all_urls&gt;</code>）。官網自己寫「This is a lot of access」。用到 debugger 時，Chrome 會顯示擴充功能正在偵錯瀏覽器的橫幅。</p>
+<p>工具清單裡有讀寫 cookie、讀 localStorage、執行任意 JavaScript 的工具。cookie 工具有設限：只能讀這個 session 分頁開著的網站，其他網站會被拒絕。<code>browser_execute_script</code> 透過 debugger 在頁面裡執行，網站的 CSP 擋不住它，也讀得到 <code>document.cookie</code>。這次我在 Browser MCP 這一層沒看到逐次確認，我能依靠的是 Claude Code 自己的工具權限設定。</p>
+<p>資料會流到哪裡，要分三段看。README 說工具讀到的頁面內容和取出的敏感值，會回到你設定的 MCP 客戶端，Agent360 自己收不到。README 另一段也寫，工具回應交給 agent 之後，會再到 agent 用的模型服務。如果 Claude Code 把這些結果放進送往雲端模型的請求，資料就會離開本機。</p>
+<p>我自己最擔心的是提示詞注入。AI 讀網頁時，頁面內容可能藏著寫給 AI 的指令。在只登入測試帳號的設定檔裡中招，損失有限；換成登入了信箱、GitHub、雲端主控台的設定檔，能被動到的東西多很多。</p>
+<h3 id="4-它會教-AI-解-CAPTCHA">4. 它會教 AI 解 CAPTCHA</h3>
+<p>Browser MCP 有一個 <code>browser_solve_captcha</code> 工具。它的 MCP 伺服器還會在 Claude Code 啟動時附上一段給 AI 的使用說明，教它先點 reCAPTCHA 的勾選框；跳出圖片題，就截圖、自己判斷要點哪幾格；都不行才交給人。</p>
+<p>CAPTCHA 是網站拿來擋自動程式的，叫 AI 去解，就是繞過網站設的關卡。CIC 遇到 CAPTCHA 會停下來請你處理，我認為這才對。遇到 CAPTCHA，我會讓 Claude Code 停下來，自己切到那個分頁手動完成。<code>browser_ask_user</code> 可以在頁面上跳一張卡片提醒我接手；工具說明寫頁面看得到卡片裡的按鍵，所以我不在卡片裡輸入密碼或驗證碼。</p>
+<h2 id="WebMCP-是什麼？它跟上面三個不在同一層">WebMCP 是什麼？它跟上面三個不在同一層</h2>
+<p>WebMCP 是 W3C Web Machine Learning 社群小組在寫的網頁標準提案，Chrome 已經在實作。前面三個工具都從外面操作網頁：讀 DOM、截圖、點按鈕。WebMCP 方向相反，由網站自己把功能註冊成工具，告訴 AI 這裡能做什麼、參數長怎樣。</p>
+<p>依 Chrome 文件，網站用 JavaScript 呼叫 <code>document.modelContext.registerTool()</code> 註冊工具。Chrome 文件另外介紹了在 HTML 表單加標註的宣告式寫法，不過規格 repo 說這部分目前還不在規格裡。</p>
+<p>12 月 10 日查到的狀態：</p>
+<ul>
+<li>Chrome 從 149 版開放 origin trial，網站要報名才會啟用；開發者可以在 <code>chrome://flags/#enable-webmcp-testing</code> 打開來測。</li>
+<li>API 換過位置。<code>navigator.modelContext</code> 在 Chrome 150 標為棄用，152 移除，改用 <code>document.modelContext</code>。Chrome 文件給的相容寫法：</li>
+</ul>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 先找 document 上的新位置，找不到再試舊版的 navigator</span></span><br><span class="line"><span class="keyword">const</span> modelContext = <span class="variable language_">document</span>.<span class="property">modelContext</span> || navigator.<span class="property">modelContext</span>;</span><br></pre></td></tr></table></figure>
+<ul>
+<li>WebMCP 的 implementation-status 頁寫 Edge 150 也有 origin trial；Brave 預計 2027 年 1 月 5 日在 1.102.2 版的 Leo AI 對話裡支援。Firefox 和 Safari，這一頁只列出標準立場的討論串。</li>
+</ul>
+<p>我在兩個瀏覽器的 github.com 上檢查 <code>'modelContext' in document</code>，Cent Browser 和 Playwright 開的 Chrome 159 都回傳 <code>false</code>。這次只查了 <code>document</code>，沒查 <code>navigator</code>、旗標和網站的試用狀態。</p>
+<p>所以 WebMCP 跟 Browser MCP 這類工具不搶位置，它補的是網站那一端。規格 repo 也寫了：網站沒提供工具時，代理可以退回一般的瀏覽器自動化。Playwright MCP 已經先接上：它預設會讀頁面註冊的 WebMCP 工具，不要的話加 <code>--no-webmcp</code>。</p>
+<h2 id="Browser-MCP、Playwright-MCP、Claude-in-Chrome、WebMCP-怎麼選？">Browser MCP、Playwright MCP、Claude in Chrome、WebMCP 怎麼選？</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Browser MCP</th>
+<th>Playwright MCP</th>
+<th>Claude in Chrome</th>
+<th>WebMCP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>是什麼</td>
+<td>Chrome 擴充功能＋本機 MCP 伺服器</td>
+<td>微軟的 MCP 伺服器</td>
+<td>Anthropic 的 Chrome 擴充功能</td>
+<td>網頁標準提案，網站自己註冊工具</td>
+</tr>
+<tr>
+<td>操作哪個瀏覽器</td>
+<td>裝了擴充功能的 Chrome 設定檔</td>
+<td>預設另開一個；<code>--extension</code> 接你現有的分頁</td>
+<td>同一帳號、同一組織且已連線的瀏覽器，可能在另一台電腦；只有一台時直接用，多台且還沒選過時請你選</td>
+<td>支援它的瀏覽器，工具由網站提供</td>
+</tr>
+<tr>
+<td>登入狀態</td>
+<td>沿用那個設定檔</td>
+<td>預設用自己的持久設定檔，本次 GitHub 沒登入；<code>--extension</code> 沿用</td>
+<td>沿用</td>
+<td>跟著那個頁面</td>
+</tr>
+<tr>
+<td>需要帳號</td>
+<td>免註冊 Agent360 帳號</td>
+<td>不用</td>
+<td>claude.ai 付費方案，<code>/login</code> 登入</td>
+<td>不適用</td>
+</tr>
+<tr>
+<td>連線方式</td>
+<td><code>127.0.0.1</code> 的 9876–9895 port，1.33.0 沒配對</td>
+<td>伺服器自己啟動或接上瀏覽器</td>
+<td>native messaging 加 <code>bridge.claudeusercontent.com</code></td>
+<td>瀏覽器內建 API</td>
+</tr>
+<tr>
+<td>多個 session</td>
+<td>每個對話一個分頁群組，官方標最多 20 個</td>
+<td>預設共用設定檔會衝突，加 <code>--isolated</code> 或分開 <code>--user-data-dir</code>；<code>--extension</code> 也分群組</td>
+<td>每個 session 一個分頁群組</td>
+<td>不適用</td>
+</tr>
+<tr>
+<td>網站操作授權</td>
+<td>本次沒看到逐站授權</td>
+<td>本次未驗</td>
+<td>授權提示，可放行單一網站到 session 結束</td>
+<td>網站決定開放哪些工具</td>
+</tr>
+<tr>
+<td>版本（12/10）</td>
+<td>1.33.0，MIT</td>
+<td><code>@playwright/mcp</code> 0.0.86</td>
+<td>跟著 Claude Code 和擴充功能更新</td>
+<td>Chrome origin trial</td>
+</tr>
+</tbody>
+</table>
+<p>我目前的分法：</p>
+<ul>
+<li>要用登入狀態、在背景查資料、不想登入 Claude 帳號：Browser MCP，裝在只登入測試帳號的獨立設定檔。公司信箱、管理後台這類登入狀態，我不建議交給 1.33.0。</li>
+<li>寫測試、要能重跑：Playwright MCP。要每次乾淨起跑加 <code>--isolated</code>，沒有圖形桌面的 CI 再加 <code>--headless</code>。</li>
+<li>已經有 Claude 付費方案、想要逐站授權：CIC，要管理員管控就得是 Team 或 Enterprise。用之前先跑 <code>/chrome</code>，看它連的是哪一台。</li>
+<li>WebMCP 還在 origin trial。寫網站的人可以先開旗標試；用 AI 的人，要等網站註冊了工具、客戶端也支援才會碰到，Playwright MCP 已經支援。</li>
+</ul>
+<p>Browser MCP 官網自己的比較頁也很老實。它說幾乎所有情況都該用 Playwright MCP，也承認 Playwright MCP 的擴充功能模式同樣能接你登入中的瀏覽器。它強調的差別是中途問人：Agent360 在 11 月 22 日盤點 Playwright MCP 的 72 個工具，當時沒找到對應 <code>browser_ask_user</code> 的工具。11 月 15 日到 21 日那週的 npm 下載量，官網列的是 Playwright MCP 11,320,236 次、Browser MCP 623 次。</p>
+<h2 id="常見問題">常見問題</h2>
+<h3 id="Browser-MCP-要付費嗎？">Browser MCP 要付費嗎？</h3>
+<p>不用。官網 FAQ 寫 MIT 授權、不用帳號、沒有付費方案。</p>
+<h3 id="Browser-MCP-會把資料傳到雲端嗎？">Browser MCP 會把資料傳到雲端嗎？</h3>
+<p>擴充功能只連本機的伺服器，官方說 Agent360 不收遙測，也收不到你的資料。依 README，工具讀到的頁面內容會回到 Claude Code；如果 Claude Code 把這些結果放進送往雲端模型的請求，資料就會離開本機。</p>
+<h2 id="用了一天的感想">用了一天的感想</h2>
+<p>用了一天，我覺得 Browser MCP 比 CIC 和 Playwright 順手：不用另外在瀏覽器擴充功能裡登入 Claude 帳號、不搶分頁、開在我自己的瀏覽器裡。也正因為開在我自己的瀏覽器裡，有兩件事我會一直記著：1.33.0 沒配對的本機連線，和 <code>@latest</code>。等 1.35 的配對真的發到 npm 上，再來看要不要放心。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/MCP/">MCP</a></li><li><a href="/tags/Playwright/">Playwright</a></li><li><a href="/tags/%E7%80%8F%E8%A6%BD%E5%99%A8%E8%87%AA%E5%8B%95%E5%8C%96/">瀏覽器自動化</a></li><li><a href="/tags/WebMCP/">WebMCP</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/2de8e999/">https://kyosora.github.io/posts/2de8e999/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F2de8e999%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F2de8e999%2F&amp;text=Browser%20MCP%20%E5%AE%89%E8%A3%9D%E6%95%99%E5%AD%B8%EF%BC%9A%E8%AE%93%20Claude%20Code%20%E7%94%A8%E4%BD%A0%E7%9A%84%20Chrome" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F2de8e999%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/2de8e999/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/2de8e999/" data-title="Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/76150c61/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/6a9da963/">
+          <img src="/images/posts/legacy-6a9da963-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome DevTools MCP vs Claude in Chrome：兩種 AI 瀏覽器自動化方案，你該選哪個？</span>
+          <span class="related-date">2026-03-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/claude-mem-persistent-memory/">
+          <img src="/images/posts/legacy-claude-mem-persistent-memory-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 每次開新對話都在「失憶」？這個工具讓它記住你說過的每件事</span>
+          <span class="related-date">2026-02-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/awesome-claude-code/">
+          <img src="/images/posts/legacy-awesome-claude-code-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">你的 Claude Code 只用到了 20%？這份 25k Stars 的資源清單讓它變 5 倍強</span>
+          <span class="related-date">2026-02-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3c89a868/">
+          <img src="/images/posts/aspnet-session-lock-request-queue-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">API 單獨打 0.09 秒、從瀏覽器按要 20 秒：ASP.NET Session 鎖讓請求排隊</span>
+          <span class="related-date">2026-11-12</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/76150c61/">Claude 禁止開發密碼攻擊：密碼弱點拼到哪了？台灣網站換上後量子了嗎</a><time datetime="2026-12-09T10:20:00.000Z">2026-12-09</time></li>
+    
+      <li><a href="/posts/e19f3493/">Claude Code mod 實作：把 Mac 限定的 Spotify 歌詞列移植到 Windows</a><time datetime="2026-12-07T03:55:00.000Z">2026-12-07</time></li>
+    
+      <li><a href="/posts/60128597/">Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證</a><time datetime="2026-12-04T08:45:00.000Z">2026-12-04</time></li>
+    
+      <li><a href="/posts/bdbbf279/">SSH 私鑰誰讀得到？我在 Windows 家目錄發現 Codex 沙箱群組權限</a><time datetime="2026-12-03T08:55:00.000Z">2026-12-03</time></li>
+    
+      <li><a href="/posts/d2da59d7/">數學也能抽卡？Left to Solve 把 4.5 萬道開放題做成 AI Agent 的卡池</a><time datetime="2026-12-02T08:05:00.000Z">2026-12-02</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/2de8e999/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>
