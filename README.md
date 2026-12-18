@@ -4,10 +4,11 @@
 
 這個 repo 是 Hexo 的建置輸出，每次部署自動推上來；下面的文章清單也是部署時自動產生。
 
-共 260 篇，新的在前。
+共 261 篇，新的在前。
 
 ## 2026
 
+- 12-18 [ChatGPT Skydive 是什麼？AI 看著螢幕即時操作 Mac，快在哪、貴在哪](https://kyosora.github.io/posts/53b2e916/)
 - 12-16 [IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄](https://kyosora.github.io/posts/e56ad1a1/)
 - 12-16 [IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線](https://kyosora.github.io/posts/28917f6b/)
 - 12-11 [dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理](https://kyosora.github.io/posts/6d0f0daf/)
