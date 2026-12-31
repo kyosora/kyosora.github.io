@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起 | kyosora 筆記</title>
+<meta name="description" content="IIS 網站目錄多了一支 .ashx，怎麼判斷有沒有被執行過？我架測試站實測 .compiled 什麼時候會產生，連沒人請求過的檔案都有。附 PowerShell 查法和事件報告的判定範本。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ee8bd93e/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起">
+<meta property="og:description" content="IIS 網站目錄多了一支 .ashx，怎麼判斷有沒有被執行過？我架測試站實測 .compiled 什麼時候會產生，連沒人請求過的檔案都有。附 PowerShell 查法和事件報告的判定範本。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ee8bd93e/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/iis-webshell-executed-or-not-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/iis-webshell-executed-or-not-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-31T07:06:28.000Z">
+<meta property="article:modified_time" content="2026-12-31T07:06:28.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="IIS">
+<meta property="article:tag" content="SQL Server">
+<meta property="article:tag" content="ASP.NET">
+<meta property="article:tag" content="webshell">
+<meta property="article:tag" content="事件調查">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起","description":"IIS 網站目錄多了一支 .ashx，怎麼判斷有沒有被執行過？我架測試站實測 .compiled 什麼時候會產生，連沒人請求過的檔案都有。附 PowerShell 查法和事件報告的判定範本。","url":"https://kyosora.github.io/posts/ee8bd93e/","mainEntityOfPage":"https://kyosora.github.io/posts/ee8bd93e/","image":"https://kyosora.github.io/images/posts/iis-webshell-executed-or-not-cover.webp","datePublished":"2026-12-31T07:06:28.000Z","dateModified":"2026-12-31T07:06:28.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"IIS, SQL Server, ASP.NET, webshell, 事件調查"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起","item":"https://kyosora.github.io/posts/ee8bd93e/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/iis-webshell-executed-or-not-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-31T07:06:28.000Z">2026-12-31</time></span>
+        
+        <span>約 9 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#compiled-%E6%98%AF%E4%BB%80%E9%BA%BC%EF%BC%9F%E5%8E%BB%E5%93%AA%E8%A3%A1%E6%89%BE%EF%BC%9F"><span class="toc-text">.compiled 是什麼？去哪裡找？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%89-compiled%EF%BC%8C%E5%B0%B1%E4%BB%A3%E8%A1%A8%E6%9C%89%E4%BA%BA%E5%9F%B7%E8%A1%8C%E9%81%8E%E5%97%8E%EF%BC%9F"><span class="toc-text">有 .compiled，就代表有人執行過嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B2%92%E6%9C%89-compiled%EF%BC%8C%E5%B0%B1%E4%BB%A3%E8%A1%A8%E6%B2%92%E8%B7%91%E9%81%8E%E5%97%8E%EF%BC%9F"><span class="toc-text">沒有 .compiled，就代表沒跑過嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E4%B8%8D%E8%83%BD%E5%8F%AA%E7%9C%8B-IIS-%E7%9A%84%E7%8B%80%E6%85%8B%E7%A2%BC%EF%BC%9F"><span class="toc-text">為什麼不能只看 IIS 的狀態碼？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E7%9C%8B-xp-cmdshell-%E7%9A%84%E6%8C%87%E4%BB%A4%E8%B5%B0%E5%88%B0%E5%93%AA%E4%B8%80%E6%AD%A5%EF%BC%9F"><span class="toc-text">怎麼看 xp_cmdshell 的指令走到哪一步？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#webshell-%E6%B2%92%E8%B7%91%E8%B5%B7%E4%BE%86%EF%BC%8C%E5%B0%B1%E6%B2%92%E4%BA%8B%E4%BA%86%E5%97%8E%EF%BC%9F"><span class="toc-text">webshell 沒跑起來，就沒事了嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8B%E4%BB%B6%E5%A0%B1%E5%91%8A%E7%9A%84%E5%88%A4%E5%AE%9A%E5%8F%AF%E4%BB%A5%E6%80%8E%E9%BA%BC%E5%AF%AB%EF%BC%9F"><span class="toc-text">事件報告的判定可以怎麼寫？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>網站目錄裡多了一支不認識的 <code>.ashx</code>，主管問你：「所以它有沒有跑起來？」</p>
+<p>這題比想像中難答。常見的教學會叫你去看 <code>Temporary ASP.NET Files</code>，有 <code>.compiled</code> 就是執行過。我架了一個測試站來驗，結果有兩支從頭到尾沒人請求過的檔案，也都有 <code>.compiled</code>。</p>
+<p>所以先把「成功」拆成四個問題：指令有沒有執行、檔案有沒有寫進去、ASP.NET 有沒有編譯、程式碼有沒有跑起來。每一個都要找自己的證據，不能拿前一個去推下一個。<code>.compiled</code> 只能回答第三個，要回答第四個，得再跟 IIS log 和它留下的東西對起來。</p>
+<p>這篇講的是跑在 .NET Framework 上的傳統 ASP.NET，ASP.NET Core 不適用。文中的測試都是在我自己的電腦上，用 IIS Express 和無害的檔案跑的。</p>
+<h2 id="compiled-是什麼？去哪裡找？">.compiled 是什麼？去哪裡找？</h2>
+<p>它是 ASP.NET 動態編譯留下的紀錄。第一次用到某個 <code>.aspx</code> 或 <code>.ashx</code> 時，ASP.NET 會把它編譯成 DLL，並在 <code>Temporary ASP.NET Files</code> 底下留一個 <code>&lt;檔名&gt;.&lt;雜湊&gt;.compiled</code>，內容是一份小小的 XML：</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">preserve</span> <span class="attr">resultType</span>=<span class="string">&quot;3&quot;</span> <span class="attr">virtualPath</span>=<span class="string">&quot;/t.aspx&quot;</span> <span class="attr">hash</span>=<span class="string">&quot;19dc735df&quot;</span> <span class="attr">filehash</span>=<span class="string">&quot;2c01d8479d2&quot;</span></span></span><br><span class="line"><span class="tag">          <span class="attr">flags</span>=<span class="string">&quot;110000&quot;</span> <span class="attr">assembly</span>=<span class="string">&quot;App_Web_zucnblta&quot;</span> <span class="attr">type</span>=<span class="string">&quot;ASP.t_aspx&quot;</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">filedeps</span>&gt;</span></span><br><span class="line">        <span class="tag">&lt;<span class="name">filedep</span> <span class="attr">name</span>=<span class="string">&quot;/t.aspx&quot;</span> /&gt;</span></span><br><span class="line">    <span class="tag">&lt;/<span class="name">filedeps</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">preserve</span>&gt;</span></span><br></pre></td></tr></table></figure>
+<p><code>virtualPath</code> 是這份編譯結果對應的路徑，<code>assembly</code> 是編譯出來的組件名稱。用 PowerShell 一次列出來：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 32 位元的應用程式集區放在 Framework，不在 Framework64，兩邊都要看</span></span><br><span class="line"><span class="variable">$roots</span> = <span class="string">&quot;<span class="variable">$env:windir</span>\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files&quot;</span>,</span><br><span class="line">         <span class="string">&quot;<span class="variable">$env:windir</span>\Microsoft.NET\Framework\v4.0.30319\Temporary ASP.NET Files&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">Get-ChildItem</span> <span class="variable">$roots</span> <span class="literal">-Recurse</span> <span class="literal">-Filter</span> *.compiled <span class="literal">-ErrorAction</span> SilentlyContinue <span class="literal">-ErrorVariable</span> bad |</span><br><span class="line">  <span class="built_in">Where-Object</span> &#123; <span class="variable">$_</span>.Name <span class="operator">-match</span> <span class="string">&#x27;\.(ashx|aspx|asmx)\.[0-9a-f]+\.compiled$&#x27;</span> &#125; |</span><br><span class="line">  <span class="built_in">Sort-Object</span> CreationTimeUtc |</span><br><span class="line">  <span class="built_in">Select-Object</span> CreationTimeUtc, <span class="selector-tag">@</span>&#123; n = <span class="string">&#x27;virtualPath&#x27;</span>; e = &#123; ([<span class="built_in">xml</span>](<span class="built_in">Get-Content</span> <span class="literal">-LiteralPath</span> <span class="variable">$_</span>.FullName <span class="literal">-Raw</span>)).preserve.virtualPath &#125; &#125;, FullName |</span><br><span class="line">  <span class="built_in">Format-List</span></span><br><span class="line"></span><br><span class="line"><span class="string">&quot;讀不到的位置：<span class="variable">$</span>(<span class="variable">$bad</span>.Count) 個&quot;</span>; <span class="variable">$bad</span> | <span class="built_in">ForEach-Object</span> &#123; <span class="variable">$_</span>.TargetObject &#125;   <span class="comment"># 沒掃到不等於不存在</span></span><br></pre></td></tr></table></figure>
+<p>用系統管理員開，不然有些站台的資料夾讀不到。想用 IIS Express 自己試的話，檔案會在 <code>%TEMP%\Temporary ASP.NET Files</code>。這段只掃 .NET Framework 4.x 的預設位置，<code>web.config</code> 的 <code>&lt;compilation tempDirectory=&quot;...&quot;&gt;</code> 有改過的話，要去那個路徑找。</p>
+<p>時間我特別用 <code>CreationTimeUtc</code>。IIS 的 W3C log 記的是 UTC，檔案總管看到的是台灣時間，直接對會差 8 小時。</p>
+<h2 id="有-compiled，就代表有人執行過嗎？">有 .compiled，就代表有人執行過嗎？</h2>
+<p>不代表。它只證明「編譯成功過」，連有沒有人請求過都不能保證。</p>
+<p>我在測試站放了六個檔案，只請求其中四個：</p>
+<table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>有沒有請求</th>
+<th>回應</th>
+<th>有沒有 <code>.compiled</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ok.ashx</code></td>
+<td>有</td>
+<td>200，內容是 <code>OK</code></td>
+<td>有</td>
+</tr>
+<tr>
+<td><code>broken.ashx</code>（故意少一個大括號）</td>
+<td>有</td>
+<td>500，<code>CS1513</code></td>
+<td>沒有</td>
+</tr>
+<tr>
+<td><code>batch/a.aspx</code></td>
+<td>有</td>
+<td>200</td>
+<td>有</td>
+</tr>
+<tr>
+<td><code>batch/b.aspx</code></td>
+<td>沒有</td>
+<td>—</td>
+<td>有</td>
+</tr>
+<tr>
+<td><code>batch/c.ashx</code></td>
+<td>有</td>
+<td>200，內容是 <code>OK</code></td>
+<td>有</td>
+</tr>
+<tr>
+<td><code>batch/d.ashx</code></td>
+<td>沒有</td>
+<td>—</td>
+<td>有</td>
+</tr>
+</tbody>
+</table>
+<p><code>b.aspx</code> 和 <code>d.ashx</code> 我從頭到尾沒碰過。為了確認是誰觸發的，我另外開一個新站，目錄裡放兩支 <code>.aspx</code>、兩支 <code>.ashx</code>，整個站只請求其中一支 <code>.aspx</code> 一次。結果四個檔都有 <code>.compiled</code>，建立時間落在同一秒。這是 ASP.NET 預設的批次編譯，請求一支，同一個目錄的其他檔案會一起編。</p>
+<p>所以一支可疑的 <code>.ashx</code> 有 <code>.compiled</code>，可能只是有人開了隔壁的正常頁面。部署前就先編譯好的網站，也會有這種檔。</p>
+<p>我會先看三件事：IIS log 有人請求過那個路徑、狀態碼是 200、時間跟 <code>.compiled</code> 對得上。三件都成立，報告上寫「很可能有執行」。要寫成「確認執行」，還得找到它留下的東西，例如它才會回的內容、它寫出來的檔案，或它啟動的程序。</p>
+<h2 id="沒有-compiled，就代表沒跑過嗎？">沒有 .compiled，就代表沒跑過嗎？</h2>
+<p>也不能只憑這一點。暫存目錄可能被清掉，有權限的攻擊者也可以自己刪。要再去找編譯錯誤，通常在應用程式自己的錯誤紀錄裡。像上面的 <code>broken.ashx</code>，錯誤是這樣：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">CS1513: 必須是 &#125;</span><br></pre></td></tr></table></figure>
+<p>英文版的系統會寫 <code>CS1513: &#125; expected</code>。</p>
+<p>如果錯誤紀錄裡有網址，能對到 IIS log 的同一次請求，就能判斷這次請求卡在編譯階段。只有時間和檔名吻合，就寫「很可能」，因為別的請求也可能觸發編譯。檔案如果是一行一行寫進去的，中途可能有好幾個版本，前後的請求都要一筆一筆對。</p>
+<p>卡在編譯叫運氣好，不叫有防住。</p>
+<h2 id="為什麼不能只看-IIS-的狀態碼？">為什麼不能只看 IIS 的狀態碼？</h2>
+<p>因為 200 和 302 都可能騙人。</p>
+<p>很多舊系統出錯時，會用 302 導到錯誤頁，看起來像正常跳轉。也有網站把不存在的路徑一律回 200，附上首頁內容。先用一個確定不存在的檔名去看這個網站平常怎麼回，再來判讀才有意義。</p>
+<p>應用程式的 log 也一樣。注入如果是用堆疊查詢，前面一句正常的 SELECT，後面接一段別的指令，第一句有結果，後面那段出錯時應用程式不一定會報。log 如果只記了送出的 SQL，就不能拿來證明每一句都執行成功。</p>
+<h2 id="怎麼看-xp-cmdshell-的指令走到哪一步？">怎麼看 xp_cmdshell 的指令走到哪一步？</h2>
+<p>如果檔案是透過 SQL Server 的 <code>xp_cmdshell</code> 寫進來的，看輸出重導向的目標檔。cmd 處理 <code>&gt;</code> 的時候，會先建立或清空目標檔，才去跑前面的指令，所以指令失敗也可能留下一個 0 byte 的檔案。</p>
+<p>我在 Windows 11 上試了三種：</p>
+<table>
+<thead>
+<tr>
+<th>指令</th>
+<th>結果</th>
+<th>留下的檔案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nosuchcmd x&gt;a.txt</code></td>
+<td>找不到指令</td>
+<td><code>a.txt</code>，0 byte</td>
+</tr>
+<tr>
+<td><code>dir Z:\nope&gt;b.txt</code></td>
+<td>找不到路徑</td>
+<td><code>b.txt</code>，0 byte</td>
+</tr>
+<tr>
+<td><code>echo &lt;%@ x %&gt; &gt;d.txt</code></td>
+<td>語法錯誤</td>
+<td>沒有檔案</td>
+</tr>
+</tbody>
+</table>
+<p>所以路徑和時間都吻合的空檔，表示 cmd 很可能處理到了重導向這一步。指令有沒有成功，要再看輸出內容或錯誤訊息。先確認那個空檔不是本來就在的。連檔案都沒有，先確認三件事：實際的輸出路徑、執行帳號有沒有寫入權限、檔案有沒有被清掉。都排除了，才往「根本沒送到 cmd」的方向查。</p>
+<p>第三列的 <code>&lt;</code> 和 <code>&gt;</code> 沒有跳脫，被 cmd 當成重導向符號解析，最後變成語法錯誤，連輸出檔都沒建立。</p>
+<p>端點防護也可能把指令擋下來，這要去防毒的管理主控台確認。沒確認之前，報告上寫「疑似」就好。</p>
+<h2 id="webshell-沒跑起來，就沒事了嗎？">webshell 沒跑起來，就沒事了嗎？</h2>
+<p>不一定。能把 <code>.ashx</code> 寫進網站目錄的人，也能把別的檔案放進去，再直接用網址拿走。IIS 對 <code>.zip</code>、<code>.txt</code> 這類靜態檔，預設就是照送，不需要任何程式碼執行。</p>
+<p>所以查 IIS log 不要只搜 <code>.ashx</code>、<code>.aspx</code>，這幾種也要看：</p>
+<ul>
+<li>網站目錄裡不該出現的 <code>.zip</code>、<code>.7z</code>、<code>.bak</code>、<code>.txt</code>，狀態碼是 200。</li>
+<li><code>sc-bytes</code>（送出的位元組數）特別大的請求。這個欄位要在 IIS 的記錄設定裡勾選才有。</li>
+<li>檔名很像、間隔很短、大小很小的 <code>.txt</code>，可能是把指令的輸出存成檔案再讀回去。</li>
+</ul>
+<p><code>sc-bytes</code> 要拿去跟檔案的實際大小比。送出量遠小於檔案，可能沒有下載完，也可能是分段下載或有壓縮；原檔已經不在，就沒辦法比，報告要照實寫「無法確認」。</p>
+<h2 id="事件報告的判定可以怎麼寫？">事件報告的判定可以怎麼寫？</h2>
+<p>一個問題一列，寫判定，也寫依據。下面這份可以直接拿去填：</p>
+<table>
+<thead>
+<tr>
+<th>問題</th>
+<th>判定（擇一）</th>
+<th>依據要寫什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>指令有沒有在主機上執行</td>
+<td>確認／很可能／無法確認</td>
+<td>輸出檔的路徑、時間、內容</td>
+</tr>
+<tr>
+<td>檔案有沒有寫進網站目錄</td>
+<td>確認／無法確認</td>
+<td>檔案雜湊、建立時間、擁有者</td>
+</tr>
+<tr>
+<td>有沒有編譯成功</td>
+<td>有／失敗／無法確認</td>
+<td><code>.compiled</code> 的時間，或編譯錯誤原文</td>
+</tr>
+<tr>
+<td>程式碼有沒有跑起來</td>
+<td>確認／很可能／沒有找到證據</td>
+<td>請求紀錄，加上它留下的東西</td>
+</tr>
+<tr>
+<td>資料有沒有外流</td>
+<td>確認／高度疑似／沒有找到證據</td>
+<td>請求紀錄、<code>sc-bytes</code>、原檔大小</td>
+</tr>
+<tr>
+<td>端點防護有沒有擋</td>
+<td>有／沒有／無法確認</td>
+<td>防毒主控台的紀錄</td>
+</tr>
+</tbody>
+</table>
+<p>「沒有找到證據」和「沒有發生」是兩句話，不要寫混。</p>
+<p>修補不能只刪掉那支檔案，至少要做這幾件：</p>
+<ol>
+<li>補掉寫入的入口。是 SQL 注入就改成參數化查詢，是上傳功能就限制副檔名和存放位置。</li>
+<li>用不到 <code>xp_cmdshell</code> 就關掉，網站用的資料庫帳號不要給 sysadmin。</li>
+<li>拿掉不必要的寫入權限，包括 SQL Server 的服務帳號和 <code>xp_cmdshell</code> 的 Proxy 帳號。</li>
+<li>只要網站目錄可能被讀走，<code>web.config</code> 裡的連線字串和金鑰就當成已經外洩，全部換掉。</li>
+<li>開啟程序建立稽核（事件 4688），另外啟用命令列記錄。下次至少能直接查到哪些程序被啟動、帶了什麼參數。</li>
+</ol>
+<h2 id="常見問題">常見問題</h2>
+<p><strong>Q：PHP 或傳統 ASP 的 webshell 也能這樣看嗎？</strong><br>
+不行。<code>.compiled</code> 是傳統 ASP.NET 的編譯痕跡，PHP 和傳統 ASP 沒有這套機制，要看 IIS log 和它們自己的紀錄。</p>
+<p><strong>Q：調查時可以直接打開那個 .ashx 的網址，看它會不會動嗎？</strong><br>
+不要。你可能親手觸發它，還會在 IIS log 和編譯暫存目錄留下自己的痕跡。連同一個目錄的正常頁面也先別開，照上面的測試，那樣也可能替它產生 <code>.compiled</code>。</p>
+<p><strong>Q：蒐證時最容易漏掉什麼？</strong><br>
+防毒的事件記錄，它不在 Windows 的 Security 記錄裡。還有編譯暫存目錄，一重新部署就可能變掉。先保全這些，記下原始路徑、時間和雜湊值再查，一般的複製會改掉建立時間。</p>
+<p>寫這篇之前，我也以為有 <code>.compiled</code> 就等於有人打過那個網址。架一個測試站跑一次就知道不是。下次要在報告上寫「有」之前，我會先問自己，這個痕跡還有沒有別的原因會產生。</p>
+<p>延伸閱讀：<a href="/posts/28917f6b/">從 VHDX 還原入侵時間線</a>、<a href="/posts/e56ad1a1/">Windows 主機的巡檢</a>、<a href="/posts/ccd08425/">主機變動的監控做法</a>。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/SQL-Server/">SQL Server</a></li><li><a href="/tags/ASP-NET/">ASP.NET</a></li><li><a href="/tags/webshell/">webshell</a></li><li><a href="/tags/%E4%BA%8B%E4%BB%B6%E8%AA%BF%E6%9F%A5/">事件調查</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ee8bd93e/">https://kyosora.github.io/posts/ee8bd93e/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fee8bd93e%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fee8bd93e%2F&amp;text=webshell%20%E5%AF%AB%E9%80%B2%20IIS%20%E4%BA%86%EF%BC%8C%E6%9C%89%E6%B2%92%E6%9C%89%E8%B7%91%E8%B5%B7%E4%BE%86%EF%BC%9F%E5%BE%9E%20ASP.NET%20%E7%9A%84%20.compiled%20%E6%9F%A5%E8%B5%B7" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fee8bd93e%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ee8bd93e/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ee8bd93e/" data-title="webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/bb32f6da/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ba1ac67a/">
+          <img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3c89a868/">
+          <img src="/images/posts/aspnet-session-lock-request-queue-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">API 單獨打 0.09 秒、從瀏覽器按要 20 秒：ASP.NET Session 鎖讓請求排隊</span>
+          <span class="related-date">2026-11-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ccd08425/">
+          <img src="/images/posts/iis-host-change-monitoring-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</span>
+          <span class="related-date">2026-12-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/e56ad1a1/">
+          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/28917f6b/">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</a><time datetime="2026-12-16T08:30:00.000Z">2026-12-16</time></li>
+    
+      <li><a href="/posts/6d0f0daf/">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</a><time datetime="2026-12-11T04:00:00.000Z">2026-12-11</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ee8bd93e/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

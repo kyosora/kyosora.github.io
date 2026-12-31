@@ -4,10 +4,11 @@
 
 這個 repo 是 Hexo 的建置輸出，每次部署自動推上來；下面的文章清單也是部署時自動產生。
 
-共 265 篇，新的在前。
+共 266 篇，新的在前。
 
 ## 2026
 
+- 12-31 [webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起](https://kyosora.github.io/posts/ee8bd93e/)
 - 12-31 [Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它](https://kyosora.github.io/posts/bb32f6da/)
 - 12-31 [SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線](https://kyosora.github.io/posts/ba1ac67a/)
 - 12-31 [2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題](https://kyosora.github.io/posts/a55ea09d/)
