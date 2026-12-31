@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳 | kyosora 筆記</title>
+<meta name="description" content="Claude Code 動態工作流讓主代理當場寫 JavaScript 派出一群子代理，每個拿乾淨的 context 做聚焦任務，避開智慧惰性與目標漂移。攤開實戰腳本講 parallel 與 pipeline 怎麼選，並實算一次跑下來燒多少 token。">
+<link rel="canonical" href="https://kyosora.github.io/posts/9fcf0a9d/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳">
+<meta property="og:description" content="Claude Code 動態工作流讓主代理當場寫 JavaScript 派出一群子代理，每個拿乾淨的 context 做聚焦任務，避開智慧惰性與目標漂移。攤開實戰腳本講 parallel 與 pipeline 怎麼選，並實算一次跑下來燒多少 token。">
+<meta property="og:url" content="https://kyosora.github.io/posts/9fcf0a9d/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/dynamic-workflows-fanout-tutorial-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/dynamic-workflows-fanout-tutorial-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-03T07:03:45.000Z">
+<meta property="article:modified_time" content="2026-06-18T09:48:08.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="動態工作流">
+<meta property="article:tag" content="多代理協作">
+<meta property="article:tag" content="JavaScript">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳","description":"Claude Code 動態工作流讓主代理當場寫 JavaScript 派出一群子代理，每個拿乾淨的 context 做聚焦任務，避開智慧惰性與目標漂移。攤開實戰腳本講 parallel 與 pipeline 怎麼選，並實算一次跑下來燒多少 token。","url":"https://kyosora.github.io/posts/9fcf0a9d/","mainEntityOfPage":"https://kyosora.github.io/posts/9fcf0a9d/","image":"https://kyosora.github.io/images/posts/dynamic-workflows-fanout-tutorial-cover.webp","datePublished":"2026-06-03T07:03:45.000Z","dateModified":"2026-06-18T09:48:08.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Claude Code, 動態工作流, 多代理協作, JavaScript"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳","item":"https://kyosora.github.io/posts/9fcf0a9d/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/dynamic-workflows-fanout-tutorial-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-03T07:03:45.000Z">2026-06-03</time></span>
+        
+        <span>約 8 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E4%B8%8D%E6%98%AF%E3%80%8C%E9%96%8B%E6%9B%B4%E5%A4%9A%E5%88%86%E9%A0%81%E3%80%8D%E9%82%A3%E9%BA%BC%E7%B0%A1%E5%96%AE"><span class="toc-text">為什麼不是「開更多分頁」那麼簡單</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E5%B0%B1%E4%BA%94%E5%80%8B%E5%87%BD%E6%95%B8"><span class="toc-text">核心就五個函數</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%8A%8A-script-%E6%94%A4%E9%96%8B"><span class="toc-text">把 script 攤開</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A8%AD%E8%A8%88%E6%B1%BA%E7%AD%96%E4%B8%80%EF%BC%9Aparallel-%E9%82%84%E6%98%AF-pipeline"><span class="toc-text">設計決策一：parallel 還是 pipeline</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A8%AD%E8%A8%88%E6%B1%BA%E7%AD%96%E4%BA%8C%EF%BC%9Aschema-%E6%8A%8A%E6%95%A3%E6%96%87%E8%AE%8A%E7%89%A9%E4%BB%B6"><span class="toc-text">設計決策二：schema 把散文變物件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%91%E4%B8%80%E6%AC%A1%E5%A4%9A%E5%B0%91%E9%8C%A2"><span class="toc-text">跑一次多少錢</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%80%BC%E4%B8%8D%E5%80%BC%E5%BE%97%E7%94%A8"><span class="toc-text">值不值得用</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>Claude Code 最近多了一個功能叫動態工作流（dynamic workflows）：讓主代理在執行時，當場寫一支 JavaScript，生成並協調一群子代理——每個子代理有自己獨立的 context window 和一個聚焦的小目標。</p>
+<p>我前幾天用它做了件很實際的雜活：評估四個候選部落格選題，看哪個跟我既有文章庫重複、哪個值得寫。這篇把那支 script 整個攤開，講三件事——怎麼寫、<code>parallel</code> 和 <code>pipeline</code> 怎麼選、跑一次燒多少 token。</p>
+<h2 id="為什麼不是「開更多分頁」那麼簡單">為什麼不是「開更多分頁」那麼簡單</h2>
+<p>你可能會想，並行做事，開幾個對話視窗不就好了？</p>
+<p>差別在 context。Claude Code 過去是「一個對話、一條 context」，所有東西擠在同一個上下文視窗。長任務這個模式有三個老毛病，官方發布時直接點名：智慧惰性（做到一半宣布完工）、自我偏好偏差（驗證自己的產出時護短）、目標漂移（對話太長、尤其壓縮過後忘了最初目標）。</p>
+<p>動態工作流的解法不是把單一 context 養得更肥，而是把活切開：每個子代理拿一塊乾淨的上下文，做一件聚焦的事，彼此不互相汙染。並行只是順帶的好處，真正的價值是這個隔離。</p>
+<h2 id="核心就五個函數">核心就五個函數</h2>
+<p>整個 API 你先記五個就能動：</p>
+<ul>
+<li><code>agent(prompt, opts)</code>：派一個子代理，回傳它的最終輸出。<code>opts</code> 裡給 <code>schema</code>，它就被強制用結構化格式回傳。</li>
+<li><code>parallel(thunks)</code>：一批任務同時跑，<strong>全部跑完才往下走</strong>。這是一道柵欄（barrier）。</li>
+<li><code>pipeline(items, ...stages)</code>：每個項目各自流過所有階段，項目之間不設柵欄——A 還在第一階段，B 可能已經到第三階段。</li>
+<li><code>phase(title)</code>：把進度分組顯示，純粹方便你看跑到哪。</li>
+<li><code>schema</code>：不是函數，是你丟給 <code>agent</code> 的一個 JSON Schema，決定它回什麼結構。</li>
+</ul>
+<p>兩個一定要知道的限制，都寫在官方文件裡：<code>meta</code> 區塊必須是純字面值（不能放變數或函數呼叫）；腳本裡不能用 <code>Date.now()</code> 和 <code>Math.random()</code>（它們會破壞工作流的可重播性，直接呼叫會丟錯）。</p>
+<h2 id="把-script-攤開">把 script 攤開</h2>
+<p>先是宣告區。<code>meta</code> 在最前面，名字、描述、階段，全是死的字面值。<code>CANDIDATES</code> 是我在 <code>meta</code> 下方宣告的靜態陣列，每筆長這樣：<code>&#123; topic: '主題名', keywords: '查重用的關鍵字' &#125;</code>，四個選題四筆，沒有特別的魔法。</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> meta = &#123;</span><br><span class="line">  <span class="attr">name</span>: <span class="string">&#x27;ai-topic-gap-scan&#x27;</span>,</span><br><span class="line">  <span class="attr">description</span>: <span class="string">&#x27;評估 4 個候選 AI 開發工具選題對文章庫的缺口與讀者價值&#x27;</span>,</span><br><span class="line">  <span class="attr">phases</span>: [</span><br><span class="line">    &#123; <span class="attr">title</span>: <span class="string">&#x27;Evaluate&#x27;</span>, <span class="attr">detail</span>: <span class="string">&#x27;每個候選主題派一個 agent：grep 文章庫查重複 + 評估讀者價值&#x27;</span> &#125;,</span><br><span class="line">    &#123; <span class="attr">title</span>: <span class="string">&#x27;Synthesize&#x27;</span>, <span class="attr">detail</span>: <span class="string">&#x27;綜合 4 份評估，排序出最該寫的選題缺口&#x27;</span> &#125;,</span><br><span class="line">  ],</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>接著定 schema。這是整支 script 我覺得最關鍵的一塊——它決定子代理回給我的是一個能直接用的物件，而不是一段要我自己 parse 的中文：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">EVAL_SCHEMA</span> = &#123;</span><br><span class="line">  <span class="attr">type</span>: <span class="string">&#x27;object&#x27;</span>,</span><br><span class="line">  <span class="attr">properties</span>: &#123;</span><br><span class="line">    <span class="attr">topic</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">coveredInVault</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;boolean&#x27;</span>, <span class="attr">description</span>: <span class="string">&#x27;文章庫是否已有實質重複的文章&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">closestExistingPost</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span>, <span class="attr">description</span>: <span class="string">&#x27;庫裡最接近的既有文章檔名，沒有填 &quot;無&quot;&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">valueForReaders</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;integer&#x27;</span>, <span class="attr">minimum</span>: <span class="number">1</span>, <span class="attr">maximum</span>: <span class="number">10</span> &#125;,</span><br><span class="line">    <span class="attr">angle</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span>, <span class="attr">description</span>: <span class="string">&#x27;若要寫，最佳切入角度（一句話）&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">reason</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span>, <span class="attr">description</span>: <span class="string">&#x27;評分理由，2-3 句&#x27;</span> &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="attr">required</span>: [<span class="string">&#x27;topic&#x27;</span>, <span class="string">&#x27;coveredInVault&#x27;</span>, <span class="string">&#x27;closestExistingPost&#x27;</span>, <span class="string">&#x27;valueForReaders&#x27;</span>, <span class="string">&#x27;angle&#x27;</span>, <span class="string">&#x27;reason&#x27;</span>],</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>然後是主體——散出去四個子代理並行評估：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="title function_">phase</span>(<span class="string">&#x27;Evaluate&#x27;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> evals = <span class="keyword">await</span> <span class="title function_">parallel</span>(</span><br><span class="line">  <span class="variable constant_">CANDIDATES</span>.<span class="title function_">map</span>(<span class="function">(<span class="params">c</span>) =&gt;</span> <span class="function">() =&gt;</span></span><br><span class="line">    <span class="title function_">agent</span>(</span><br><span class="line">      <span class="string">`你是技術部落格的選題編輯。評估「<span class="subst">$&#123;c.topic&#125;</span>」值不值得寫成新文章。\n`</span> +</span><br><span class="line">        <span class="string">`步驟：用 Glob 列出文章庫檔名、用 Grep 查關鍵字「<span class="subst">$&#123;c.keywords&#125;</span>」、`</span> +</span><br><span class="line">        <span class="string">`判斷是否實質重複、給 1-10 的讀者價值分、給一句切入角度。`</span>,</span><br><span class="line">      &#123; <span class="attr">label</span>: <span class="string">`eval:<span class="subst">$&#123;c.topic.slice(<span class="number">0</span>, <span class="number">16</span>)&#125;</span>`</span>, <span class="attr">phase</span>: <span class="string">&#x27;Evaluate&#x27;</span>, <span class="attr">schema</span>: <span class="variable constant_">EVAL_SCHEMA</span> &#125;</span><br><span class="line">    )</span><br><span class="line">  )</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> valid = evals.<span class="title function_">filter</span>(<span class="title class_">Boolean</span>)</span><br></pre></td></tr></table></figure>
+<p>注意 <code>CANDIDATES.map(... () =&gt; agent(...))</code>——<code>parallel</code> 收的是一陣列「拿來就能呼叫的函數」（thunk），不是已經啟動的 Promise。這個細節錯了會變成全部序列跑，並行就沒了。</p>
+<p>最後收齊四份評估，丟給一個綜合代理排序：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="title function_">phase</span>(<span class="string">&#x27;Synthesize&#x27;</span>)</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> synthesis = <span class="keyword">await</span> <span class="title function_">agent</span>(</span><br><span class="line">  <span class="string">`以下是 4 份評估 JSON：\n<span class="subst">$&#123;<span class="built_in">JSON</span>.stringify(valid, <span class="literal">null</span>, <span class="number">2</span>)&#125;</span>\n`</span> +</span><br><span class="line">    <span class="string">`請從「最該寫」到「最不該寫」排序，並指出文章庫最大的缺口。`</span>,</span><br><span class="line">  &#123; <span class="attr">label</span>: <span class="string">&#x27;synthesize&#x27;</span>, <span class="attr">phase</span>: <span class="string">&#x27;Synthesize&#x27;</span>, <span class="attr">schema</span>: <span class="variable constant_">SYNTH_SCHEMA</span> &#125;</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">return</span> &#123; <span class="attr">evals</span>: valid, synthesis &#125;</span><br></pre></td></tr></table></figure>
+<p><code>SYNTH_SCHEMA</code> 我就不整段貼了，重點是它要求一個 <code>ranking</code> 陣列（每筆含 <code>topic</code> 和 <code>writeNow</code> 布林）加一個 <code>vaultGap</code> 字串——同樣靠 schema 把「主編的判斷」框成結構化資料。</p>
+<h2 id="設計決策一：parallel-還是-pipeline">設計決策一：parallel 還是 pipeline</h2>
+<p>這是寫 workflow 最先要決定的事，我一開始也猶豫。</p>
+<p>官方文件的預設建議是 <code>pipeline</code>，因為它不設柵欄、整體更快——項目 A 走完第一階段就能直接進第二階段，不用等 B。大多數多階段的活都該用它。</p>
+<p>但我這個案子用了 <code>parallel</code>，因為綜合那一步<strong>必須等四份評估全部到齊</strong>才能排序。少一份，排出來的東西就是殘缺的。這正是少數真的需要 barrier 的場景：下游要的是「全部結果的總和」，而不是「單一項目流過管線」。</p>
+<p>一句話判準：如果你的下一步只需要單一項目的前一步結果，用 <code>pipeline</code>；如果它需要前一階段<strong>所有</strong>項目的結果，才用 <code>parallel</code> 這道柵欄。</p>
+<h2 id="設計決策二：schema-把散文變物件">設計決策二：schema 把散文變物件</h2>
+<p>沒有 schema，子代理回你一段話，你還得自己從裡面挖出「價值幾分、重不重複」。給了 schema，驗證在工具呼叫那一層就做掉——格式不對它自己重試，回到你手上已經是乾淨的物件，可以直接 <code>valid.filter(e =&gt; e.valueForReaders &gt;= 7)</code> 這樣用。</p>
+<p>舉個實際的——這是其中一個子代理回來的東西，原封不動（<code>reason</code> 我截短了）：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;topic&quot;</span><span class="punctuation">:</span> <span class="string">&quot;Claude Code Dynamic Workflows（動態工作流）&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;coveredInVault&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;closestExistingPost&quot;</span><span class="punctuation">:</span> <span class="string">&quot;多個AI-agent並行改程式碼互相覆蓋的隔離原則.md&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;valueForReaders&quot;</span><span class="punctuation">:</span> <span class="number">7</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;angle&quot;</span><span class="punctuation">:</span> <span class="string">&quot;用『靜態 plan-then-execute vs 動態 runtime 即興派發』的對照切入&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;reason&quot;</span><span class="punctuation">:</span> <span class="string">&quot;文章庫在多代理這塊已經很厚，但沒有一篇正面講 runtime 即興編排，最接近那篇談的是並行派發的失敗模式，屬於沾到邊而非實質重複。&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p>你看到的不是一段「我覺得這題還行因為⋯⋯」的散文，而是欄位齊全、型別正確的物件——<code>valueForReaders</code> 真的是個 7 不是字串，<code>coveredInVault</code> 真的是個布林。把判斷框成 schema，下游的 <code>filter</code>、<code>sort</code> 才接得住。</p>
+<p>那個 <code>evals.filter(Boolean)</code> 也不是裝飾。依 runtime 規格，子代理中途被略過、或它自己出錯時會回傳 <code>null</code>，過濾掉才不會把 <code>null</code> 餵進下一步。我這次五個全活，但生產環境你得假設它會掉。</p>
+<h2 id="跑一次多少錢">跑一次多少錢</h2>
+<p>講完怎麼寫，講代價。這趟的真實數字：</p>
+<table>
+<thead>
+<tr>
+<th>指標</th>
+<th>數字</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>子代理數</td>
+<td>5（4 評估 + 1 綜合）</td>
+</tr>
+<tr>
+<td>工具呼叫</td>
+<td>31 次</td>
+</tr>
+<tr>
+<td>耗時</td>
+<td>133 秒</td>
+</tr>
+<tr>
+<td>token</td>
+<td>375,328</td>
+</tr>
+</tbody>
+</table>
+<p>兩分鐘換一份選題排序，代價 37 萬 token。這不便宜——而且要講清楚，37 萬是 token 量，不是帳單金額；你實際付多少，看你的訂閱方案、以及子代理跑在哪個模型上。官方自己也講白了：「大多數傳統 coding 任務不需要五個審稿員。」</p>
+<p>所以我的判準是這樣：</p>
+<ul>
+<li><strong>該用</strong>：深度研究、跨檔案大遷移、根因調查、大規模去重——這些單一 context 撐不住、會惰性或漂移的活。</li>
+<li><strong>不該用</strong>：單檔編輯、你心裡已經有答案、或一個子代理就能搞定的事。</li>
+</ul>
+<p>補一個跟隔離有關的點：如果你的子代理會並行改同一批檔案，記得讓它們各跑一個 worktree（<code>agent(prompt, &#123; isolation: 'worktree' &#125;)</code>），否則它們會互相蓋掉對方的修改。並行很爽，但前提是任務之間真的不共享狀態。</p>
+<h2 id="值不值得用">值不值得用</h2>
+<p>動態工作流不難寫，難的是判斷什麼時候值得動用它。五個函數、一個 schema，半小時就能跑起來；但 37 萬 token 的帳單會逼你誠實面對「這活到底要不要五個腦袋」。</p>
+<p>最後說個題外話。我用這支 workflow 取材時，還順手踩了一個關於我自己的坑——我一度咬定其中一個子代理在幻覺，寫成文章、還過了兩輪 AI 審稿，最後翻開 transcript 才發現它老老實實做了查證，幻覺的是我。那是<a href="/posts/ac250f0e/">另一篇文章</a>了。</p>
+<p>工具值得學。只是學會之後，別像我一樣，只看它最終吐了什麼就下結論。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/%E5%8B%95%E6%85%8B%E5%B7%A5%E4%BD%9C%E6%B5%81/">動態工作流</a></li><li><a href="/tags/%E5%A4%9A%E4%BB%A3%E7%90%86%E5%8D%94%E4%BD%9C/">多代理協作</a></li><li><a href="/tags/JavaScript/">JavaScript</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/9fcf0a9d/">https://kyosora.github.io/posts/9fcf0a9d/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F9fcf0a9d%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F9fcf0a9d%2F&amp;text=Claude%20Code%20%E5%8B%95%E6%85%8B%E5%B7%A5%E4%BD%9C%E6%B5%81%E5%AF%A6%E6%88%B0%EF%BC%9A%E7%94%A8%E4%B8%80%E6%94%AF%20JavaScript%20%E6%B4%BE%E4%B8%80%E7%BE%A4%E5%AD%90%E4%BB%A3%E7%90%86%EF%BC%8C%E9%A0%86%E4%BE%BF%E7%AE%97%E4%BA%86%E7%AD%86%20token%20%E5%B8%B3" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F9fcf0a9d%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/9fcf0a9d/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/9fcf0a9d/" data-title="Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/ac250f0e/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/563aaa0d/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/8ccc0170/">
+          <img src="/images/posts/parallel-subagents-isolation-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我同時派三個 AI agent 改程式碼，它們互相蓋掉了對方的修改</span>
+          <span class="related-date">2026-06-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/563aaa0d/">
+          <img src="/images/posts/workflow-schema-fabrication-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名</span>
+          <span class="related-date">2026-06-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ac250f0e/">
+          <img src="/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿</span>
+          <span class="related-date">2026-06-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ca4cfc4b/">
+          <img src="/images/posts/fable5-one-shot-harness-for-weak-models-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度</span>
+          <span class="related-date">2026-07-07</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/9fcf0a9d/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

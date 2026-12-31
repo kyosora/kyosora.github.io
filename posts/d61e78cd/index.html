@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>為什麼你應該使用Docker？ | kyosora 筆記</title>
+<meta name="description" content="還在被「在我的機器上可以跑」困擾？盤點 Docker 帶來的好處：一致的開發環境、秒級部署與可移植性、資源效率、隔離安全、簡化微服務與 CI/CD，到雲端遷移支援，給開發者、系統管理員與 DevOps 一個開始用容器的理由。">
+<link rel="canonical" href="https://kyosora.github.io/posts/d61e78cd/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="為什麼你應該使用Docker？">
+<meta property="og:description" content="還在被「在我的機器上可以跑」困擾？盤點 Docker 帶來的好處：一致的開發環境、秒級部署與可移植性、資源效率、隔離安全、簡化微服務與 CI/CD，到雲端遷移支援，給開發者、系統管理員與 DevOps 一個開始用容器的理由。">
+<meta property="og:url" content="https://kyosora.github.io/posts/d61e78cd/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-d61e78cd-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-d61e78cd-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-07-14T09:50:09.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="職涯與反思">
+<meta property="article:tag" content="Docker">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"為什麼你應該使用Docker？","description":"還在被「在我的機器上可以跑」困擾？盤點 Docker 帶來的好處：一致的開發環境、秒級部署與可移植性、資源效率、隔離安全、簡化微服務與 CI/CD，到雲端遷移支援，給開發者、系統管理員與 DevOps 一個開始用容器的理由。","url":"https://kyosora.github.io/posts/d61e78cd/","mainEntityOfPage":"https://kyosora.github.io/posts/d61e78cd/","image":"https://kyosora.github.io/images/posts/legacy-d61e78cd-cover.webp","datePublished":"2024-07-14T09:50:09.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"職涯與反思","keywords":"Docker"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"職涯與反思","item":"https://kyosora.github.io/categories/%E8%81%B7%E6%B6%AF%E8%88%87%E5%8F%8D%E6%80%9D/"},{"@type":"ListItem","position":3,"name":"為什麼你應該使用Docker？","item":"https://kyosora.github.io/posts/d61e78cd/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-d61e78cd-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%81%B7%E6%B6%AF%E8%88%87%E5%8F%8D%E6%80%9D/">職涯與反思</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">為什麼你應該使用Docker？</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-07-14T09:50:09.000Z">2024-07-14</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%B8%80%E8%87%B4%E7%9A%84%E9%96%8B%E7%99%BC%E7%92%B0%E5%A2%83"><span class="toc-text">1. 一致的開發環境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E6%8F%90%E9%AB%98%E9%83%A8%E7%BD%B2%E6%95%88%E7%8E%87"><span class="toc-text">2. 提高部署效率</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%B3%87%E6%BA%90%E6%95%88%E7%8E%87"><span class="toc-text">3. 資源效率</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E9%9A%94%E9%9B%A2%E6%80%A7%E5%92%8C%E5%AE%89%E5%85%A8%E6%80%A7"><span class="toc-text">4. 隔離性和安全性</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%BE%AE%E6%9C%8D%E5%8B%99%E6%9E%B6%E6%A7%8B%E7%9A%84%E5%A5%BD%E6%90%AD%E6%AA%94"><span class="toc-text">5. 微服務架構的好搭檔</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-CI-CD-%E6%B5%81%E7%A8%8B%E6%9B%B4%E5%8F%AF%E9%9D%A0"><span class="toc-text">6. CI&#x2F;CD 流程更可靠</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E9%9B%B2%E7%AB%AF%E9%81%B7%E7%A7%BB%E5%92%8C%E6%B7%B7%E5%90%88%E9%9B%B2"><span class="toc-text">7. 雲端遷移和混合雲</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B5%90%E8%AB%96"><span class="toc-text">結論</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>Docker 現在幾乎是開發環境的標準配備。無論你是開發者、系統管理員，還是 DevOps 工程師，花時間理解它帶來的好處都值得。這篇文章整理了幾個最實際的理由，說明為什麼要把 Docker 加進你的工作流程。</p>
+<h2 id="1-一致的開發環境">1. 一致的開發環境</h2>
+<p>Docker 最直接的好處是讓所有人在同一個環境裡工作，不管跑的是 Windows、macOS 還是 Linux。</p>
+<ul>
+<li><strong>消除「在我的機器上可以跑」的問題：</strong> Docker 容器把應用程式和它的所有相依套件一起封裝，確保在任何地方都以相同方式執行。</li>
+<li><strong>加速新人上手：</strong> 新加入的成員不需要花幾個小時自己對齊環境設定，拉下映像檔就能動工。</li>
+<li><strong>環境版本化：</strong> 不同專案需要不同版本的 runtime 或工具，切換起來不會互相干擾。</li>
+</ul>
+<h2 id="2-提高部署效率">2. 提高部署效率</h2>
+<p>從開發到生產的遷移，過去有一大塊時間耗在環境差異上。容器化之後這個問題幾乎消失。</p>
+<ul>
+<li><strong>快速部署：</strong> Docker 映像檔可以在幾秒內啟動，大幅壓縮部署等待時間。</li>
+<li><strong>可移植性：</strong> 容器可以在任何支援 Docker 的系統上執行，不需要擔心底層基礎架構的差異。</li>
+<li><strong>擴展性：</strong> 搭配 Docker Swarm 或 Kubernetes，水平擴展不需要重新設計應用程式。</li>
+</ul>
+<h2 id="3-資源效率">3. 資源效率</h2>
+<p>比起傳統虛擬機，Docker 容器輕量很多，同樣的硬體能跑更多服務。</p>
+<ul>
+<li><strong>共享作業系統核心：</strong> 多個容器共用同一個 kernel，省去了每台 VM 各自維護完整 OS 的開銷。</li>
+<li><strong>快速啟動：</strong> 容器通常在幾百毫秒內就起來了，比傳統虛擬機快一到兩個數量級。</li>
+<li><strong>高密度部署：</strong> 同一台主機上可以同時跑更多容器，硬體利用率明顯提升。</li>
+</ul>
+<h2 id="4-隔離性和安全性">4. 隔離性和安全性</h2>
+<p>Docker 讓每個服務跑在自己的沙箱裡，出問題的範圍比較好控制。</p>
+<ul>
+<li><strong>應用程式隔離：</strong> 容器之間互相看不到彼此的 process，一個服務掛了不會直接拖垮其他的。</li>
+<li><strong>資源限制：</strong> 可以替每個容器設定 CPU 和記憶體上限，防止單一容器把整台主機的資源吃光。</li>
+<li><strong>版本管理：</strong> 不同版本的映像檔都有紀錄，出問題時要回退到上一版並不麻煩。</li>
+</ul>
+<h2 id="5-微服務架構的好搭檔">5. 微服務架構的好搭檔</h2>
+<p>微服務的核心是讓每個服務獨立存活，Docker 的容器模型天生就符合這個需求。</p>
+<ul>
+<li><strong>服務獨立性：</strong> 每個微服務跑在自己的容器裡，部署、重啟、擴展都互不干擾。</li>
+<li><strong>快速迭代：</strong> 只需要重新建置並部署改動的那個服務，不用動到整個系統。</li>
+<li><strong>技術多樣性：</strong> 不同服務可以用不同的語言或技術棧，只要容器介面一致就好。</li>
+</ul>
+<h2 id="6-CI-CD-流程更可靠">6. CI/CD 流程更可靠</h2>
+<p>Docker 和 GitHub Actions、GitLab CI、Jenkins 這類工具配合得很好，讓自動化測試與部署少了很多意外。</p>
+<ul>
+<li><strong>一致的測試環境：</strong> 測試跑在和生產環境相同的容器映像檔上，「測試過了但 prod 掛了」的情況少很多。</li>
+<li><strong>快速建置與部署：</strong> 容器化的應用程式可以在 CI pipeline 裡快速建置、測試、推送。</li>
+<li><strong>容易回退：</strong> 新版本出問題，切回上一個穩定映像檔不需要太多手動操作。</li>
+</ul>
+<h2 id="7-雲端遷移和混合雲">7. 雲端遷移和混合雲</h2>
+<p>要把服務搬到雲上，或在不同雲端平台之間移動，容器化讓這件事的摩擦力小很多。</p>
+<ul>
+<li><strong>雲端無關性：</strong> 同一個容器映像檔可以在 AWS、GCP、Azure 或自架主機上執行，不需要為每個平台重新調整。</li>
+<li><strong>混合雲：</strong> 本地機房和公有雲之間的遷移，容器的一致性讓這條路比較走得通。</li>
+<li><strong>避免被單一供應商綁死：</strong> 應用程式容器化之後，換平台的成本比直接跑在原生服務上低。</li>
+</ul>
+<h2 id="結論">結論</h2>
+<p>上面這七點，幾乎每一點都指向同一個核心：Docker 讓「環境」這件事從不可控變成可以版本化、可以複製、可以移動。這對個人開發者和團隊都有實質意義。</p>
+<p>如果你還沒用過，從本地開發環境開始試，感受一下把環境寫成 <code>Dockerfile</code> 之後的差異，比讀再多文章都直接。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Docker/">Docker</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/d61e78cd/">https://kyosora.github.io/posts/d61e78cd/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fd61e78cd%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fd61e78cd%2F&amp;text=%E7%82%BA%E4%BB%80%E9%BA%BC%E4%BD%A0%E6%87%89%E8%A9%B2%E4%BD%BF%E7%94%A8Docker%EF%BC%9F" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fd61e78cd%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/d61e78cd/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/d61e78cd/" data-title="為什麼你應該使用Docker？" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/8ee0d3bc/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">從Newtonsoft.Json遷移到System.Text.Json的經驗分享</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/ce7143a6/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">深入解析:使用Python構建全面的市場風險監測工具</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/8b13da19/">
+          <img src="/images/posts/legacy-8b13da19-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Docker 容器化進階：自動化部署與 CI/CD 實戰指南</span>
+          <span class="related-date">2024-08-22</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/645f2b01/">
+          <img src="/images/posts/legacy-645f2b01-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">curl 能下載、Node.js 卻 fetch failed——在 WSL2 + Docker 裡修好 OpenClaw Telegram Bot 圖片上傳的全過程</span>
+          <span class="related-date">2026-03-11</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/52f9695d/">
+          <img src="/images/posts/legacy-52f9695d-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">用兩個 AI 建立自動化工作流：讓龍蝦當 PM，Claude Code 當工人</span>
+          <span class="related-date">2026-03-11</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6c8ddd0c/">
+          <img src="/images/posts/legacy-6c8ddd0c-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Vue3 + .NET 10 + SQL Server 的 Docker Compose 實戰</span>
+          <span class="related-date">2024-08-20</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/d61e78cd/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

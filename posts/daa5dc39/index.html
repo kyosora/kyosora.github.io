@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫 | kyosora 筆記</title>
+<meta name="description" content="AI 真的 5 天攻破了 Apple M5 內核？拆解 Anthropic Mythos 協助頂尖研究員繞過 MIE 硬體防護的 data-only 攻擊真相，釐清 AI 在漏洞研究裡放大專家產出、卻不降低門檻的不對稱性，給每天用 Claude Code 寫程式的工程師看。">
+<link rel="canonical" href="https://kyosora.github.io/posts/daa5dc39/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫">
+<meta property="og:description" content="AI 真的 5 天攻破了 Apple M5 內核？拆解 Anthropic Mythos 協助頂尖研究員繞過 MIE 硬體防護的 data-only 攻擊真相，釐清 AI 在漏洞研究裡放大專家產出、卻不降低門檻的不對稱性，給每天用 Claude Code 寫程式的工程師看。">
+<meta property="og:url" content="https://kyosora.github.io/posts/daa5dc39/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-daa5dc39-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-daa5dc39-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-18T11:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:31.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI 安全">
+<meta property="article:tag" content="Anthropic Mythos">
+<meta property="article:tag" content="Apple M5">
+<meta property="article:tag" content="MIE">
+<meta property="article:tag" content="漏洞研究">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫","description":"AI 真的 5 天攻破了 Apple M5 內核？拆解 Anthropic Mythos 協助頂尖研究員繞過 MIE 硬體防護的 data-only 攻擊真相，釐清 AI 在漏洞研究裡放大專家產出、卻不降低門檻的不對稱性，給每天用 Claude Code 寫程式的工程師看。","url":"https://kyosora.github.io/posts/daa5dc39/","mainEntityOfPage":"https://kyosora.github.io/posts/daa5dc39/","image":"https://kyosora.github.io/images/posts/legacy-daa5dc39-cover.webp","datePublished":"2026-05-18T11:30:00.000Z","dateModified":"2026-07-31T08:29:31.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI 安全, Anthropic Mythos, Apple M5, MIE, 漏洞研究"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫","item":"https://kyosora.github.io/posts/daa5dc39/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-daa5dc39-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-18T11:30:00.000Z">2026-05-18</time></span>
+        
+        <span>約 7 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E5%A4%A9%E8%A3%A1%E5%AF%A6%E9%9A%9B%E7%99%BC%E7%94%9F%E4%BA%86%E4%BB%80%E9%BA%BC"><span class="toc-text">5 天裡實際發生了什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%BB%E6%93%8A%E6%9C%AC%E8%BA%AB%E8%AC%9B%E4%BB%80%E9%BA%BC%EF%BC%88%E5%B7%B2%E6%8F%AD%E9%9C%B2%E7%9A%84%E9%83%A8%E5%88%86%EF%BC%89"><span class="toc-text">攻擊本身講什麼（已揭露的部分）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Mythos-%E7%9C%9F%E6%AD%A3%E5%8F%AF%E6%80%95%E7%9A%84%E4%B8%8D%E6%98%AF%E3%80%8C%E5%BF%AB%E3%80%8D"><span class="toc-text">Mythos 真正可怕的不是「快」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%8D%E8%A6%81%E6%8A%8A%E9%80%99%E4%BB%B6%E4%BA%8B%E8%AE%80%E6%88%90%E3%80%8CAI-%E8%87%AA%E5%B7%B1%E6%9C%83%E9%A7%AD%E3%80%8D"><span class="toc-text">不要把這件事讀成「AI 自己會駭」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E4%BB%96%E5%80%91%E8%A6%AA%E8%87%AA%E9%A3%9B-Apple-%E7%B8%BD%E9%83%A8"><span class="toc-text">為什麼他們親自飛 Apple 總部</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E5%BE%9E%E9%80%99%E6%A2%9D%E6%96%B0%E8%81%9E%E5%B8%B6%E8%B5%B0%E4%BB%80%E9%BA%BC"><span class="toc-text">我從這條新聞帶走什麼</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>5 月 14 日 Calif 安全團隊在自家部落格丟出一個炸彈：他們用 Anthropic 的 Mythos Preview，在 5 天內針對 Apple M5 macOS 內核做出了一條完整的 LPE（本地提權）exploit，<strong>繞過了 Apple 花 5 年、燒了不知道幾個億打造的 MIE 硬體記憶體安全機制</strong>。</p>
+<p>接著媒體標題集體起飛：「AI 5 天破解 Apple 5 年防線」「AI 顛覆網路安全」。但你把 Calif 自己那篇技術揭露讀完會發現——這故事真正的重點不在那個 5 vs 5 的爽快對比，而在一個更安靜也更恐怖的事實。</p>
+<h2 id="5-天裡實際發生了什麼">5 天裡實際發生了什麼</h2>
+<p>照 Calif 官方公開的時間軸：</p>
+<ul>
+<li><strong>4/25</strong>：Bruce Dang 發現了 bugs</li>
+<li><strong>4/27</strong>：Dion Blazakis 加入 Calif</li>
+<li><strong>5/01</strong>：可用 exploit 完成</li>
+<li><strong>5/14</strong>：親自飛 Apple 總部當面交給對方，然後公開揭露</li>
+</ul>
+<p>從 bug 被發現到可用 exploit，4/25 到 5/1，加起來 5 天。注意是「找到 bug 之後 5 天內做出 exploit」，不是「Mythos 從零開始 5 天破解 Apple」。</p>
+<p>也別忽略名單。Bruce Dang 是業界知道的資深逆向工程師，寫過《Practical Reverse Engineering》；Dion Blazakis 是長期做 iOS / macOS 漏洞研究的老兵。<strong>這不是兩個剛出社會的工程師讓 Mythos 自己跑，是兩位業界頂尖的硬殼老手配上 AI 工具</strong>。差異很大。</p>
+<h2 id="攻擊本身講什麼（已揭露的部分）">攻擊本身講什麼（已揭露的部分）</h2>
+<p>Calif 的技術描述很節制，因為 Apple 還沒修，完整細節要等修補後才會公開。目前已知：</p>
+<ul>
+<li>目標：macOS 26.4.1 (25E253)，bare-metal M5 硬體，<strong>kernel MIE 已啟用</strong></li>
+<li>攻擊型態：<strong>data-only kernel local privilege escalation chain</strong></li>
+<li>起點：unprivileged local user</li>
+<li>終點：root shell</li>
+<li>方法：兩個 vulnerability + 只用標準系統呼叫，<strong>完全不操作指標</strong></li>
+</ul>
+<p>最後那句「不操作指標、純資料攻擊」是這次 bypass 的關鍵。Apple 的 MIE 基於 ARM 的 MTE（Memory Tagging Extension）——每塊 16-byte 的記憶體切片帶 4-bit tag，指標也帶 tag，存取時硬體會檢查兩者是否相符。這套機制是針對<strong>透過破壞指標達成記憶體腐蝕</strong>的攻擊設計的。</p>
+<p>但如果你的攻擊<strong>完全不動指標</strong>——只透過合法系統呼叫操弄資料結構，讓核心自己走到一個錯誤的狀態——MIE 整套設計就過去了。它不是防護「不正確的執行流」，它是防護「指標被改」。資料層的攻擊不在它的威脅模型裡。</p>
+<p>這就是為什麼 Calif 的描述是 data-only。Apple 5 年防的是 A 類問題，攻擊者用了 B 類方法。MIE 沒有失敗，是它的威脅模型被繞過了。</p>
+<h2 id="Mythos-真正可怕的不是「快」">Mythos 真正可怕的不是「快」</h2>
+<p>Calif 部落格裡有一句被很多人錯過的話：</p>
+<blockquote>
+<p>Mythos Preview is powerful: once it has learned how to attack a class of problems, it generalizes to nearly any problem in that class.</p>
+</blockquote>
+<p>翻譯過來：<strong>只要 Mythos 學會打一類問題，這類問題裡幾乎所有變體它都能打。</strong></p>
+<p>對攻擊者來說，這是降維打擊。傳統的漏洞研究有個天然瓶頸——研究員學會一類攻擊技術，要把這套技術應用到每個新目標都需要時間。AI 把這個複用速度抬到了完全不同的量級。同樣一個老手研究員，過去一年能完成 N 條 exploit chain，配上 Mythos 之後可能變 5N 或 10N。</p>
+<p>防禦端有同樣的工具嗎？理論上有——Apple 內部也在用 AI 做安全研究。但攻守不對稱在這裡很明顯：<strong>攻擊只需要找到一個漏洞，防禦要堵住所有漏洞</strong>。AI 把「找一個」這件事的成本壓低，遠比把「堵所有」的成本壓低來得快。</p>
+<p>這才是這次事件的真正訊息。不是 AI 5 天破了 Apple 5 年，是<strong>漏洞研究的單位時間產出曲線整條被往上推</strong>——而推上去的這條曲線，攻擊者那邊的斜率更陡。</p>
+<h2 id="不要把這件事讀成「AI-自己會駭」">不要把這件事讀成「AI 自己會駭」</h2>
+<p>媒體標題容易讓讀者腦補出一個畫面：你打開一個聊天視窗，輸入「幫我駭 Apple」，AI 就吐出 exploit。實際完全不是這樣。</p>
+<p>從 Calif 公開的流程看，Mythos 的角色像是一個「極其耐操的高級助教」——它幫頂尖研究員加速辨識 bug class、生成 fuzzer、嘗試 exploit 路徑、跟著研究員的直覺迭代。<strong>沒有 Bruce Dang 那種等級的研究員看著它，它生不出可用的 exploit chain</strong>。Calif 那 5 天不是 AI 5 天，是「Bruce Dang + Dion Blazakis + Mythos」5 天。</p>
+<p>把這件事讀成 AI 神話，會錯失它真正的工程啟示——AI 在「需要極強領域 expertise 才能上手的工作」裡，會放大頂尖人才的產出，但<strong>不會降低入門門檻</strong>。一個沒有漏洞研究經驗的人拿 Mythos 也駭不了 M5；一個 Bruce Dang 拿 Mythos 變成兩個 Bruce Dang。</p>
+<p>軟體開發那邊我們已經在這個轉折點上：Claude Code、Codex 都讓資深工程師產出倍增，讓沒底子的人寫出表面像樣但細節崩潰的 code。安全研究現在進入同一條曲線。</p>
+<h2 id="為什麼他們親自飛-Apple-總部">為什麼他們親自飛 Apple 總部</h2>
+<p>Calif 部落格說明這個決策時用了一句很江湖的話：</p>
+<blockquote>
+<p>我們想當面報告，免得被淹沒在提交洪流裡。也算是在永恆的 Twitter 五分鐘榮光競賽裡多搶一點 edge。</p>
+</blockquote>
+<p>這段話表面是自嘲，底層是個產業訊號——<strong>Apple 的安全漏洞回報量正在爆炸</strong>。當 AI 工具讓漏洞研究的單位時間產出大漲，所有大公司的 security response team 都會被淹沒。提交一份高品質報告現在不一定能拿到 Apple 的注意力，因為他們的隊伍裡可能塞了一堆 AI 自動產生的低品質「疑似漏洞」。</p>
+<p>這對任何維運大型平台的團隊都是新挑戰：<strong>你的漏洞分流系統能不能撐住 AI 時代的提交流量？</strong> 過去靠人工讀 PoC 的流程要被重做。Calif 親自飛 Apple 是一個因應，但他們要解決的問題，所有維運大型平台的人遲早都要正面對上。</p>
+<h2 id="我從這條新聞帶走什麼">我從這條新聞帶走什麼</h2>
+<p>不寫安全研究，但寫日常用 Claude Code / Codex 寫 code 的工程師，這條新聞值得想三件事：</p>
+<ol>
+<li>
+<p><strong>產出曲線的不對稱性適用到任何工作</strong>。寫 code 也好、做安全研究也好，AI 把「深度依賴 expertise 的工作」放大，把「沒有 expertise 就無法判斷品質的工作」拖下水。決定自己在哪一邊，比挑工具重要。</p>
+</li>
+<li>
+<p><strong>基礎設施類的 OWASP / 弱點掃描思路要升級</strong>。我們維運的系統大部分還在「人類能想到的攻擊向量」這個假設下設計。AI 會幫攻擊者生成更多 unconventional 路徑，data-only 那一類就是典型例子。靜態分析、fuzzing 工具該重新評估。</p>
+</li>
+<li>
+<p><strong>不要被「AI 自己會 X」這種敘事騙過去</strong>。Mythos 不是自己會駭，是 Bruce Dang 配上 Mythos 變成超人。對應到我自己工作上：Claude Code 也不是自己會寫 code，是我配上 Claude Code 變得更快。<strong>主詞是我，不是 AI</strong>。失去這個 framing，下一篇被打臉的論文遲早會落到自己頭上。</p>
+</li>
+</ol>
+<p>Apple 修補後 Calif 會公開完整技術細節，到時候 data-only attack 的具體手法應該值得單獨寫一篇。這篇先收在「不要被新聞標題騙了」這個層次。</p>
+<hr>
+<p><strong>參考資料</strong></p>
+<ul>
+<li>Calif 官方技術揭露：<a target="_blank" rel="noopener" href="https://blog.calif.io/p/first-public-kernel-memory-corruption">First public macOS kernel memory corruption exploit on Apple M5</a></li>
+<li>9to5Mac 報導：<a target="_blank" rel="noopener" href="https://9to5mac.com/2026/05/14/calif-team-details-how-anthropic-mythos-helped-build-a-working-macos-exploit-in-five-days/">Calif team details how Anthropic Mythos helped build a working macOS exploit in five days</a></li>
+<li>Tom's Hardware：<a target="_blank" rel="noopener" href="https://www.tomshardware.com/tech-industry/cyber-security/apple-m5-architecture-suffers-first-privilege-escalation-exploit-anthropics-claude-mythos-helps-researchers-bypass-memory-integrity-enforcement">First Apple M5 memory exploit discovered using Anthropic AI</a></li>
+<li>TechRadar 引述：<a target="_blank" rel="noopener" href="https://www.techradar.com/pro/security/this-work-is-a-glimpse-of-what-is-coming-security-team-lays-out-how-anthropic-mythos-helped-build-a-working-macos-exploit-in-five-days">Security team lays out how Anthropic Mythos helped build a working macOS exploit in five days</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-%E5%AE%89%E5%85%A8/">AI 安全</a></li><li><a href="/tags/Anthropic-Mythos/">Anthropic Mythos</a></li><li><a href="/tags/Apple-M5/">Apple M5</a></li><li><a href="/tags/MIE/">MIE</a></li><li><a href="/tags/%E6%BC%8F%E6%B4%9E%E7%A0%94%E7%A9%B6/">漏洞研究</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/daa5dc39/">https://kyosora.github.io/posts/daa5dc39/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fdaa5dc39%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fdaa5dc39%2F&amp;text=Mythos%205%20%E5%A4%A9%E6%94%BB%E7%A0%B4%20Apple%20M5%20%E5%85%A7%E6%A0%B8%EF%BC%9AAI%20%E4%B8%8D%E6%98%AF%E4%B8%BB%E8%A7%92%EF%BC%8C%E4%BD%86%E6%BC%8F%E6%B4%9E%E7%A0%94%E7%A9%B6%E7%9A%84%E6%99%82%E9%96%93%E8%BB%B8%E5%B7%B2%E7%B6%93%E8%A2%AB%E6%94%B9%E5%AF%AB" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fdaa5dc39%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/daa5dc39/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/daa5dc39/" data-title="Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/4f95b09e/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/fc21870e/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">微軟內部 Claude Code 被停用——同週 GitHub 備忘錄寫下「生存級風險」</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/90fbfb03/">
+          <img src="/images/posts/grok-cryptographic-context-injection-agent-security-test-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">把攻擊指令加密，Grok 就對你言聽計從——我用同一招測了自己的 agent</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/28a63195/">
+          <img src="/images/posts/gpt-5-6-cyber-vm-escape-agent-sandbox-reality-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我以為把 AI agent 關進 VM 就安全——它接連逃出沙箱後，我重查了自己的環境</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/5009ada6/">
+          <img src="/images/posts/china-claude-token-gray-market-transfer-station-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude token 在中國賣到骨折價——回頭一查，這個破口我三月就見過</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/77eab3ee/">
+          <img src="/images/posts/openai-hugging-face-1200-agents-message-board-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">沒人叫它們合作：1200 個 AI agent 自建「留言板」聯手駭進 Hugging Face</span>
+          <span class="related-date">2026-08-27</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/daa5dc39/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

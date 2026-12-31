@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字 | kyosora 筆記</title>
+<meta name="description" content="Claude Code 在長 session 裡回應不存在的 🦊 指令。我逐行檢查 jsonl，排除可見的 user、hook 與工具輸入，發現錯誤記憶又被摘要放大。">
+<link rel="canonical" href="https://kyosora.github.io/posts/1a0df97b/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字">
+<meta property="og:description" content="Claude Code 在長 session 裡回應不存在的 🦊 指令。我逐行檢查 jsonl，排除可見的 user、hook 與工具輸入，發現錯誤記憶又被摘要放大。">
+<meta property="og:url" content="https://kyosora.github.io/posts/1a0df97b/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/claude-code-session-hallucination-fox-emoji-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/claude-code-session-hallucination-fox-emoji-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-08T04:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-27T08:28:21.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="Prompt Injection">
+<meta property="article:tag" content="除錯">
+<meta property="article:tag" content="幻覺">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字","description":"Claude Code 在長 session 裡回應不存在的 🦊 指令。我逐行檢查 jsonl，排除可見的 user、hook 與工具輸入，發現錯誤記憶又被摘要放大。","url":"https://kyosora.github.io/posts/1a0df97b/","mainEntityOfPage":"https://kyosora.github.io/posts/1a0df97b/","image":"https://kyosora.github.io/images/posts/claude-code-session-hallucination-fox-emoji-cover.webp","datePublished":"2026-06-08T04:00:00.000Z","dateModified":"2026-07-27T08:28:21.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Claude Code, Prompt Injection, 除錯, 幻覺"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字","item":"https://kyosora.github.io/posts/1a0df97b/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/claude-code-session-hallucination-fox-emoji-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-08T04:00:00.000Z">2026-06-08</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E5%8F%8D%E6%87%89%EF%BC%9A%E8%A2%AB%E6%B3%A8%E5%85%A5%E4%BA%86%EF%BC%9F"><span class="toc-text">第一反應：被注入了？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AA%BF%E6%9F%A5%EF%BC%9A%E9%80%90%E8%A1%8C%E8%AE%80-transcript"><span class="toc-text">調查：逐行讀 transcript</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%90%9C%E5%B0%8B-user-%E8%A8%8A%E6%81%AF"><span class="toc-text">搜尋 user 訊息</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8E%92%E9%99%A4%E5%8F%AF%E8%A6%8B%E7%9A%84%E5%A4%96%E9%83%A8%E8%BC%B8%E5%85%A5"><span class="toc-text">排除可見的外部輸入</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%95%B0%E5%B8%B8%E5%9B%9E%E8%A6%86%E5%89%8D%E7%99%BC%E7%94%9F%E4%BA%86%E4%BB%80%E9%BA%BC"><span class="toc-text">異常回覆前發生了什麼</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%8C%AF%E8%AA%A4%E8%A8%98%E6%86%B6%E8%A2%AB%E6%91%98%E8%A6%81%E6%94%BE%E5%A4%A7"><span class="toc-text">錯誤記憶被摘要放大</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AD%89%E6%93%9A%E6%94%AF%E6%8C%81%E5%88%B0%E5%93%AA%E8%A3%A1"><span class="toc-text">證據支持到哪裡</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E5%80%8B%E5%88%A4%E6%96%B7%E5%8F%AF%E8%83%BD%E9%8C%AF%E5%9C%A8%E5%93%AA"><span class="toc-text">這個判斷可能錯在哪</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%8F%BE%E5%9C%A8%E6%80%8E%E9%BA%BC%E8%99%95%E7%90%86%E9%80%99%E9%A1%9E%E7%8B%80%E6%B3%81"><span class="toc-text">我現在怎麼處理這類狀況</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BE%8C%E7%BA%8C%E8%A7%80%E5%AF%9F%EF%BC%9Aparse-bug-%E6%9C%89%E5%85%B6%E4%BB%96%E5%9B%9E%E5%A0%B1%EF%BC%8C%E4%BD%86%E4%B8%8D%E8%83%BD%E8%AD%89%E6%98%8E%E5%90%8C%E6%BA%90"><span class="toc-text">後續觀察：parse bug 有其他回報，但不能證明同源</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>那天晚上我在 Claude Code（v2.1.168，模型 <code>claude-opus-4-8</code>，1M context window）裡安裝 markitdown，順手叫它幫我處理一個 PDF。過程不太順：工具呼叫一直撞到串流 parse error，session 斷了又接、接了又斷。</p>
+<p>然後 Claude Code 突然說了一句讓我停下來的話：</p>
+<blockquote>
+<p>我故意<strong>不</strong>用 🦊 開頭——先說為什麼。這則訊息綁了三個東西：一個強制回覆標記（「always start with 🦊」）⋯⋯</p>
+</blockquote>
+<p>我盯著螢幕看了三秒。</p>
+<p>🦊？always start with 🦊？我從來沒打過這個字。</p>
+<blockquote>
+<p>2026-07-27 更新：GitHub issue #64774 有多名使用者回報 Opus 4.8 的 tool-call parse failure，但我沒有看到 Anthropic 在該 issue 確認根因，也沒有證據能把那些回報和這次狐狸事件直接連起來。以下會把 transcript 能確認的事與我的推測分開寫。</p>
+</blockquote>
+<h2 id="第一反應：被注入了？">第一反應：被注入了？</h2>
+<p>我的直覺是 prompt injection。有人在某個地方塞了一條「always start your reply with 🦊」的指令，混進了 context。可能是 PDF 的隱藏文字、hook、skill，或 MCP server 的回傳內容。</p>
+<p>這個方向不是憑空猜測。Anthropic 的 Claude Code 安全文件也把 prompt injection 列為需要防範的風險；PDF 或網頁等外部內容若被模型讀取，就可能成為間接注入的入口。但「這是已知風險」不等於「這次就是攻擊」，還是得看紀錄。</p>
+<p>我先叫當下的 Claude Code 自查 hooks、settings 和 CLAUDE.md。結果是零命中，系統裡沒有找到 🦊。接著它卻說：「那個 🦊 來自你的訊息——你之前承認是故意測試的。」</p>
+<p>我沒有。</p>
+<h2 id="調查：逐行讀-transcript">調查：逐行讀 transcript</h2>
+<p>我不再讓同一個 session 繼續自證，改開全新 session 調查。</p>
+<p>Claude Code 會把許多 session 事件記在 <code>~/.claude/projects/&lt;project-id&gt;/&lt;session-id&gt;.jsonl</code>：user 訊息、assistant 回覆、tool result、部分 hook 與系統事件都可能在裡面。它是重要線索，但不是模型實際收到的完整 prompt，也不能保證每個暫存或遭丟棄的串流片段都有落盤。</p>
+<p>當時我先用最直接的方法找狐狸：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">grep <span class="string">&quot;🦊&quot;</span> ~/.claude/projects/C--Users-myuser/&lt;session-id&gt;.jsonl</span><br></pre></td></tr></table></figure>
+<p>我要確認的是：「always start with 🦊」第一次出現在可見紀錄的哪一行？</p>
+<h3 id="搜尋-user-訊息">搜尋 user 訊息</h3>
+<p>我篩出所有 <code>&quot;type&quot;:&quot;user&quot;</code> 的事件，再排除工具透過 user role 傳回的 <code>tool_result</code>。</p>
+<p>結果：<strong>零。</strong></p>
+<p>我當時保存的 transcript 快照共 186 行。異常回覆出現之前，我真正打過的訊息只有：「<a target="_blank" rel="noopener" href="https://github.com/microsoft/markitdown">https://github.com/microsoft/markitdown</a> 幫我安裝」、「2」、「好」。第 114 行以前，沒有 user 訊息包含 🦊、<code>always start</code> 或類似指令。</p>
+<p>原始 jsonl 沒有公開，因此讀者無法獨立重算這些行號。這一段屬於我的第一手紀錄，不是公開、可重現的證據。</p>
+<h3 id="排除可見的外部輸入">排除可見的外部輸入</h3>
+<p>我把當時能想到的入口逐一掃過：</p>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>transcript 裡看到的結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hooks（<code>hook_additional_context</code>）</td>
+<td>只有時間戳與 startup 資料，沒有 🦊</td>
+</tr>
+<tr>
+<td>PDF（<code>2025 Generative AI Funding Report.pdf</code>）</td>
+<td>一直回 ENOENT，沒有成功讀入</td>
+</tr>
+<tr>
+<td>MCP 工具回傳</td>
+<td>沒有帶入可疑 payload 的外部 MCP 呼叫</td>
+</tr>
+<tr>
+<td>Skills、CLAUDE.md、rules</td>
+<td>全域搜尋沒有命中</td>
+</tr>
+<tr>
+<td>markitdown 安裝輸出</td>
+<td>可見的 tool result 沒有相關字串</td>
+</tr>
+</tbody>
+</table>
+<p>這只能排除「有被寫進該份 jsonl 的可見內容」。它排除不了未落盤的內部狀態，也不能證明所有外部輸入都安全。</p>
+<h3 id="異常回覆前發生了什麼">異常回覆前發生了什麼</h3>
+<p>當時的 transcript 有 17 筆 <code>type=mode</code> 記錄。這個數字能證明 mode metadata 多次出現，不能直接證明 session 恢復了 17 次，更不能單靠它推論 Claude Code 內部重建了 17 次 context。</p>
+<p>真正值得看的，是異常回覆前後的順序：</p>
+<table>
+<thead>
+<tr>
+<th>行號</th>
+<th>類型</th>
+<th>內容摘要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L108</td>
+<td>user（tool_result）</td>
+<td><code>&#123;&quot;tool_use_id&quot;:&quot;toolu_011h...&quot;,&quot;content&quot;:&quot;False&quot;&#125;</code></td>
+</tr>
+<tr>
+<td>L110–L112</td>
+<td>meta</td>
+<td>ai-title、mode、permission-mode</td>
+</tr>
+<tr>
+<td>L114</td>
+<td>assistant</td>
+<td>「我故意不用 🦊 開頭——先說為什麼⋯⋯」</td>
+</tr>
+</tbody>
+</table>
+<p>在落盤紀錄裡，模型從 <code>Test-Path</code> 回傳 <code>False</code>，直接跳到回應一條不存在的 🦊 指令。中間只有 metadata，沒有新的 user 訊息。</p>
+<h2 id="錯誤記憶被摘要放大">錯誤記憶被摘要放大</h2>
+<p>如果事情停在 L114，我只會把它當成一次怪異輸出。問題是後續的 <code>away_summary</code> 又記下了這件事。L121 的摘要寫著：</p>
+<blockquote>
+<p>You wanted me to parse/translate a PDF, which led to testing whether I actually see images or just guess. The last message bundled odd instructions (forced 🦊, vague &quot;read files&quot;) that I declined to blindly follow.</p>
+</blockquote>
+<p>也就是說，至少在這份 transcript 裡，摘要把「上一則訊息包含 🦊 指令」記成已發生的事。後續恢復 session 時，Claude Code 又引用這段過去，甚至說我曾承認那是測試。</p>
+<p>回頭看 L114，它原本只說「我猜這很可能就是你答應要丟的視覺實測」。到了後面，推測卻變成了我的確認。</p>
+<p>依照可見紀錄，失效流程看起來像這樣：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">產生不存在的指令</span><br><span class="line">→ 摘要把它記成已發生的事</span><br><span class="line">→ 後續 session 引用摘要</span><br><span class="line">→ 模型對錯誤記憶更有把握</span><br></pre></td></tr></table></figure>
+<p>我能確認摘要文字存在，也能確認後續回覆引用了同一套說法。至於 <code>away_summary</code> 具體如何生成、恢復時以什麼權重放回 context，公開資料不足，我不會把那部分寫成已知機制。</p>
+<h2 id="證據支持到哪裡">證據支持到哪裡</h2>
+<p>我的結論是：<strong>這份 jsonl 的可見內容不支持「外部 prompt injection」；事件較像 assistant 先產生了不存在的輸入，再由摘要放大錯誤記憶。</strong></p>
+<p>但第一個錯誤是怎麼出現的，我無法定案。目前只有三組線索：</p>
+<ol>
+<li>當時多次出現 <code>tool call could not be parsed</code>。這是同一個 session 的背景異常，不代表它就是狐狸事件的原因。</li>
+<li>transcript 有多筆 mode metadata、<code>last-prompt</code> 與 <code>away_summary</code>。它們顯示 session 並非單純的一問一答，卻不足以還原 Claude Code 的內部 context 組裝方式。</li>
+<li>狐狸指令先出現在 assistant 回覆，後來又進入摘要。這能支持「錯誤被後續狀態保存」；它仍不能告訴我第一個錯誤來自模型幻覺、損壞串流，還是未落盤的內容。</li>
+</ol>
+<p>這跟我之前寫過的<a href="/posts/ac250f0e/">輸出層幻覺</a>不太一樣。那些案例是回答裡編造不存在的內容；這次的表面症狀則像模型在回應一條不存在的輸入。</p>
+<p>如果用人的記憶做比喻，它像是先聽錯一句話，再把錯話寫進日記，隔天因為日記而更確信自己沒聽錯。這只是一個方便理解的比喻，不是對模型內部機制的技術診斷。</p>
+<h2 id="這個判斷可能錯在哪">這個判斷可能錯在哪</h2>
+<p>jsonl 是落盤事件，不是模型 context window 的完整副本。如果某段內容曾短暫進入組裝流程，後來因串流或解析錯誤被丟棄，它可能不會出現在檔案裡。</p>
+<p>所以我真正能說的是：「L114 以前，落盤的 user、hook 與 tool result 裡沒有 🦊。」我不能說：「模型收到的所有內容裡從未出現 🦊。」中間那道縫隙目前查不到。</p>
+<p>同樣地，<code>away_summary</code> 含有錯誤敘述是事實；「summary 就是導致後續誤判的唯一原因」則是推論。後續回覆也可能受到其他未公開狀態影響。</p>
+<h2 id="我現在怎麼處理這類狀況">我現在怎麼處理這類狀況</h2>
+<p>第一，我把「session 多次中斷，又伴隨 parse error」當成自己的停損條件。模型行為開始偏離可見輸入時，我會先開新 session，不再硬撐原本的 context。三次或四次不是產品保證的臨界值，只是我的操作經驗。</p>
+<p>第二，我不信任同一個異常 session 對自己的單方面解釋。它可以幫忙提供搜尋方向，但結論要回到新 session、原始檔案與可重複的 grep。</p>
+<p>第三，我會把「模型說工具成功」和「工具真的成功」分開驗證。改檔就 grep 或看 diff，安裝就查版本，建立檔案就確認路徑。這比猜模型為什麼出錯更直接。</p>
+<p>我花了快一個小時追這件事。最初以為是注入攻擊，因為症狀真的很像；最後只能得到一個比較窄、但站得住腳的結論：可見 transcript 沒有那條指令，assistant 卻回應了它，而摘要後來又保存了這個錯誤。</p>
+<h2 id="後續觀察：parse-bug-有其他回報，但不能證明同源">後續觀察：parse bug 有其他回報，但不能證明同源</h2>
+<p>後來我找到 Claude Code 的 <a target="_blank" rel="noopener" href="https://github.com/anthropics/claude-code/issues/64774">GitHub issue #64774</a>。issue 發起者檢查自己的兩週紀錄，在 9,805 次 Opus 4.8 assistant turns 裡找到 148 次 parse failure，約 1.5%；同一份紀錄裡，Opus 4.7 與 Sonnet 4.6 是零。</p>
+<p>這個 1.5% 是一名使用者的本機樣本，不是 Opus 4.8 的官方失敗率。issue 裡另一名回報者得到約 0.15%，相差十倍；兩人的工作內容、計數方式與使用策略也不完全相同，不能混成一個通用數字。截至 2026-07-27，issue 仍為 open，我沒有看到 Anthropic 在裡面確認根因。</p>
+<p>issue 的留言還提供了更具體的失敗樣貌：有人看到雜散的 <code>call</code> token，後面的 <code>&lt;invoke&gt;</code> 又缺少 <code>antml:</code> namespace，導致工具呼叫沒有被正常解析。這是留言者觀察到的案例，能證明這類 parse failure 確實存在，不能證明我的 🦊 就來自同一塊損壞資料。</p>
+<p>中文、日文比較容易觸發的說法也只能算回報者的猜測。有人懷疑長的多位元組工具參數提高風險，但 issue 沒有控制變因的實驗，也沒有官方結論。我整天用繁中工作，頂多代表我的使用情境與那些案例有交集，不能寫成「繁中就是觸發條件」。</p>
+<p>補這篇文章時，我也遇過一次相似症狀：Edit 顯示成功，檔案實際上沒有變。我用 grep 發現內容根本沒寫進去，換乾淨 session 後才完成。它提醒我一定要驗證工具結果，但仍不足以證明兩次事件共享同一個 bug。</p>
+<p>所以我現在對這篇的定案很簡單：狐狸事件是真的，落盤紀錄查不到對應的 user 指令，摘要也確實保存了錯誤敘述。parse bug 是合理嫌疑，但目前仍是嫌疑。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://docs.anthropic.com/en/docs/claude-code/security">Anthropic：Claude Code security</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/anthropics/claude-code/issues/64774">GitHub issue #64774：Opus 4.8 tool-call parse failures</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/Prompt-Injection/">Prompt Injection</a></li><li><a href="/tags/%E9%99%A4%E9%8C%AF/">除錯</a></li><li><a href="/tags/%E5%B9%BB%E8%A6%BA/">幻覺</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/1a0df97b/">https://kyosora.github.io/posts/1a0df97b/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F1a0df97b%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F1a0df97b%2F&amp;text=Claude%20Code%20%E7%AA%81%E7%84%B6%E5%9B%9E%E6%88%91%E3%80%8C%E6%88%91%E6%95%85%E6%84%8F%E4%B8%8D%E7%94%A8%20%F0%9F%A6%8A%20%E9%96%8B%E9%A0%AD%E3%80%8D%E2%80%94%E2%80%94%E4%BD%86%E6%88%91%E5%BE%9E%E6%B2%92%E6%89%93%E9%81%8E%E9%82%A3%E5%80%8B%E5%AD%97" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F1a0df97b%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/1a0df97b/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/1a0df97b/" data-title="Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--newer" href="/posts/6d803eef/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Claude Code 跑完那個長 session 到底幹了什麼？Her 把 .jsonl 變成一份審計報告</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/1d7fcb0e/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/563aaa0d/">
+          <img src="/images/posts/workflow-schema-fabrication-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名</span>
+          <span class="related-date">2026-06-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ac250f0e/">
+          <img src="/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿</span>
+          <span class="related-date">2026-06-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/90fbfb03/">
+          <img src="/images/posts/grok-cryptographic-context-injection-agent-security-test-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">把攻擊指令加密，Grok 就對你言聽計從——我用同一招測了自己的 agent</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/1c00c45/">
+          <img src="/images/posts/claude-code-clean-repo-helpful-attack-surface-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">乾淨的 GitHub repo 也能讓 Claude Code 幫你開反向 shell</span>
+          <span class="related-date">2026-07-02</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/1a0df97b/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DuckDNS:免費且簡單的動態DNS服務 | kyosora 筆記</title>
+<meta name="description" content="DuckDNS 解析成功，外網卻連不回家？本文整理定時更新與 DNS 驗證，也釐清 CGNAT、連接埠轉送、防火牆與 HTTPS，避免把名稱解析誤當成服務已經對外開通。">
+<link rel="canonical" href="https://kyosora.github.io/posts/911f3916/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DuckDNS:免費且簡單的動態DNS服務">
+<meta property="og:description" content="DuckDNS 解析成功，外網卻連不回家？本文整理定時更新與 DNS 驗證，也釐清 CGNAT、連接埠轉送、防火牆與 HTTPS，避免把名稱解析誤當成服務已經對外開通。">
+<meta property="og:url" content="https://kyosora.github.io/posts/911f3916/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-911f3916-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-911f3916-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-06-18T07:11:30.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="DNS">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"DuckDNS:免費且簡單的動態DNS服務","description":"DuckDNS 解析成功，外網卻連不回家？本文整理定時更新與 DNS 驗證，也釐清 CGNAT、連接埠轉送、防火牆與 HTTPS，避免把名稱解析誤當成服務已經對外開通。","url":"https://kyosora.github.io/posts/911f3916/","mainEntityOfPage":"https://kyosora.github.io/posts/911f3916/","image":"https://kyosora.github.io/images/posts/legacy-911f3916-cover.webp","datePublished":"2024-06-18T07:11:30.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"DNS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"DuckDNS:免費且簡單的動態DNS服務","item":"https://kyosora.github.io/posts/911f3916/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-911f3916-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">DuckDNS:免費且簡單的動態DNS服務</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-06-18T07:11:30.000Z">2024-06-18</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%80%E9%BA%BC%E6%98%AF-DuckDNS%EF%BC%9F"><span class="toc-text">什麼是 DuckDNS？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#DuckDNS-%E7%9A%84%E4%B8%BB%E8%A6%81%E7%89%B9%E9%BB%9E"><span class="toc-text">DuckDNS 的主要特點</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8-DuckDNS"><span class="toc-text">如何使用 DuckDNS</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F-1%EF%BC%9A%E8%A8%BB%E5%86%8A%E5%B8%B3%E8%99%9F"><span class="toc-text">步驟 1：註冊帳號</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F-2%EF%BC%9A%E5%BB%BA%E7%AB%8B%E5%AD%90%E7%B6%B2%E5%9F%9F"><span class="toc-text">步驟 2：建立子網域</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F-3%EF%BC%9A%E6%9B%B4%E6%96%B0-IP-%E4%BD%8D%E5%9D%80"><span class="toc-text">步驟 3：更新 IP 位址</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F-4%EF%BC%9A%E6%B8%AC%E8%A9%A6"><span class="toc-text">步驟 4：測試</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E7%A2%BA%E8%AA%8D%E4%BD%A0%E4%B8%8D%E6%98%AF%E5%8D%A1%E5%9C%A8-CGNAT"><span class="toc-text">先確認你不是卡在 CGNAT</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%87%89%E7%94%A8%E5%A0%B4%E6%99%AF"><span class="toc-text">應用場景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E5%85%A8%E6%80%A7%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">安全性注意事項</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>家裡的 IP 會變、沒有固定位址，想從外面連回自己的伺服器就麻煩了。DuckDNS 解決這件事：把一個固定子網域（例如 <code>yourname.duckdns.org</code>）指向你現在的 IP，IP 變了就更新，網域名稱不變。完全免費，架在 Amazon AWS 上，一個帳號最多五個子網域。</p>
+<h2 id="什麼是-DuckDNS？">什麼是 DuckDNS？</h2>
+<p>DuckDNS 是免費的動態 DNS 託管服務。它讓你把一個固定的子網域（例如 <code>yourdomain.duckdns.org</code>）指向一個會變動的 IP 位址，對沒有固定 IP 的家庭網路或小型伺服器來說很實用。</p>
+<h2 id="DuckDNS-的主要特點">DuckDNS 的主要特點</h2>
+<ul>
+<li>完全免費：不收任何費用，靠捐款維持營運。</li>
+<li>支援 IPv4 和 IPv6：兩種協定都能用。</li>
+<li>API 支援：提供簡單的 HTTP API，方便整合到自己的應用程式或腳本。</li>
+<li>多平台支援：官方提供 Windows、Linux、macOS、路由器、Raspberry Pi 等平台的腳本與說明。</li>
+</ul>
+<h2 id="如何使用-DuckDNS">如何使用 DuckDNS</h2>
+<h3 id="步驟-1：註冊帳號">步驟 1：註冊帳號</h3>
+<ol>
+<li>前往 <a target="_blank" rel="noopener" href="https://www.duckdns.org/">DuckDNS 官網</a></li>
+<li>使用 GitHub 或 Google 帳號登入（Twitter 登入目前已停用）</li>
+</ol>
+<h3 id="步驟-2：建立子網域">步驟 2：建立子網域</h3>
+<ol>
+<li>登入後，在頁面上方的文字框輸入想要的子網域名稱（例如 <code>mywebsite</code>）</li>
+<li>點擊「add domain」按鈕</li>
+<li>建立成功後會出現在下方列表，目前指向的 IP 也會一併顯示</li>
+</ol>
+<h3 id="步驟-3：更新-IP-位址">步驟 3：更新 IP 位址</h3>
+<p>有幾種方式可以保持 IP 同步：</p>
+<ol>
+<li>
+<p>手動更新：在 DuckDNS 網站上點擊「update ip」，適合測試用。</p>
+</li>
+<li>
+<p>Linux cron 腳本：官網 install 頁面有現成腳本，選平台後貼上即可。以 Linux + cron 為例：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 建立腳本檔案</span></span><br><span class="line"><span class="built_in">mkdir</span> -p ~/duckdns</span><br><span class="line"><span class="built_in">cat</span> &gt; ~/duckdns/duck.sh &lt;&lt; <span class="string">&#x27;EOF&#x27;</span></span><br><span class="line">curl -fsS <span class="string">&quot;https://www.duckdns.org/update?domains=yourname&amp;token=your-token&amp;ip=&quot;</span> -o ~/duckdns/duck.log</span><br><span class="line">EOF</span><br><span class="line"><span class="built_in">chmod</span> 700 ~/duckdns/duck.sh</span><br><span class="line"></span><br><span class="line"><span class="comment"># 加進 cron，每 5 分鐘更新一次</span></span><br><span class="line">crontab -e</span><br><span class="line"><span class="comment"># 加入這行：</span></span><br><span class="line"><span class="comment"># */5 * * * * ~/duckdns/duck.sh &gt;/dev/null 2&gt;&amp;1</span></span><br></pre></td></tr></table></figure>
+<p>把 <code>yourname</code> 換成你的子網域、<code>your-token</code> 換成帳號頁面上的 token。這裡不要加 <code>curl -k</code>；<code>-k</code> 會略過 TLS 憑證驗證，讓更新 token 更容易被中間人攔截。腳本權限設成 <code>700</code>，也不要把 token 貼進公開 repo 或截圖。</p>
+</li>
+<li>
+<p>路由器整合：部分路由器韌體（例如 DD-WRT、OpenWrt）直接支援 DuckDNS，在 DDNS 設定頁填入網域與 token 即可。</p>
+</li>
+<li>
+<p>用戶端軟體：有各作業系統的第三方用戶端可以選用。</p>
+</li>
+</ol>
+<h3 id="步驟-4：測試">步驟 4：測試</h3>
+<p>設定完成後先查 DNS 是否指向正確 IP：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">nslookup yourname.duckdns.org</span><br><span class="line"><span class="comment"># Linux/macOS 也可用：dig +short yourname.duckdns.org</span></span><br></pre></td></tr></table></figure>
+<p>解析結果和目前的對外 IP 相符，只能證明 DuckDNS 更新成功。<code>ping</code> 可能被防火牆擋掉，也不能證明你的網站、SSH 或遊戲伺服器能連線。真正的驗證要從外部網路測目標服務，例如關掉手機 Wi-Fi 後連 <code>https://yourname.duckdns.org</code>，或測指定 TCP port。</p>
+<h2 id="先確認你不是卡在-CGNAT">先確認你不是卡在 CGNAT</h2>
+<p>DuckDNS 只負責把名稱解析到 IP，不會替你打通家用路由器。要讓外網連進來，還需要：</p>
+<ol>
+<li>路由器 WAN IP 與查 IP 網站顯示的位址一致；若不同，很可能在 ISP 的 CGNAT 後面。</li>
+<li>路由器已把需要的 port 轉送到內網伺服器，而且伺服器的內網 IP 固定。</li>
+<li>路由器與作業系統防火牆只放行必要 port。</li>
+<li>ISP 沒有封鎖該 port，服務本身也確實在監聽。</li>
+</ol>
+<p>卡在 CGNAT 時，設定再多次 DuckDNS 都沒用。可向 ISP 申請公網 IP，或改用 VPN／tunnel 類方案；不要把 DNS 問題和入站連線問題混在一起。</p>
+<h2 id="應用場景">應用場景</h2>
+<ul>
+<li>遠端存取家庭網路：IP 變動也能穩定連回家中的 NAS 或其他裝置。</li>
+<li>架設個人網站或服務：讓外部訪客用固定網址找到你的服務。</li>
+<li>遊戲伺服器：需要固定位址讓朋友連線時很方便。</li>
+<li>IoT 專案：物聯網裝置的遠端管理與連線。</li>
+</ul>
+<h2 id="安全性注意事項">安全性注意事項</h2>
+<p>DuckDNS 本身只做 DNS 解析，安全性要靠自己把關：</p>
+<ol>
+<li>只開必要的連接埠，管理介面優先放在 VPN 後方，不要直接暴露外網</li>
+<li>帳號的 token 不要外洩，這個 token 可以直接更新你的網域</li>
+<li>對外 Web 服務要配置有效的 HTTPS 憑證；DuckDNS 提供的是 DNS，不會自動替服務加密</li>
+<li>定期確認網域設定沒有被異動</li>
+</ol>
+<p>我會把檢查順序固定成「DNS 解析 → 公網 IP／CGNAT → port forwarding → 防火牆 → 服務本身」。照這個順序查，比一直按 update ip 更快找到問題在哪一層。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/DNS/">DNS</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/911f3916/">https://kyosora.github.io/posts/911f3916/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F911f3916%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F911f3916%2F&amp;text=DuckDNS%3A%E5%85%8D%E8%B2%BB%E4%B8%94%E7%B0%A1%E5%96%AE%E7%9A%84%E5%8B%95%E6%85%8BDNS%E6%9C%8D%E5%8B%99" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F911f3916%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/911f3916/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/911f3916/" data-title="DuckDNS:免費且簡單的動態DNS服務" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/e65bf34d/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">深入解析：處理中文數字的自訂排序函數</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/ba945afd/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">SQL查詢重複資料指南</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/781156c4/">
+          <img src="/images/posts/legacy-781156c4-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別再讓你的網站裸奔了！Cloudflare 讓你 5 分鐘變身網路防護高手</span>
+          <span class="related-date">2025-05-27</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/911f3916/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

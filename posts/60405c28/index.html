@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>當 Siri 終於有了大腦：Apple 與 Google 聯手打造的三層 AI 架構解析 | kyosora 筆記</title>
+<meta name="description" content="Siri 終於要從智障助理畢業，iOS 26.4 改用 Google Gemini，22 億台裝置即將更新。從開發者視角拆解裝置端、Private Cloud Compute 到 Gemini 雲端的三層漸進式架構，說明任務如何依複雜度分流、隱私怎麼把關，以及對你的 App 有何影響。">
+<link rel="canonical" href="https://kyosora.github.io/posts/60405c28/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="當 Siri 終於有了大腦：Apple 與 Google 聯手打造的三層 AI 架構解析">
+<meta property="og:description" content="Siri 終於要從智障助理畢業，iOS 26.4 改用 Google Gemini，22 億台裝置即將更新。從開發者視角拆解裝置端、Private Cloud Compute 到 Gemini 雲端的三層漸進式架構，說明任務如何依複雜度分流、隱私怎麼把關，以及對你的 App 有何影響。">
+<meta property="og:url" content="https://kyosora.github.io/posts/60405c28/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-60405c28-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-60405c28-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-03-08T18:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Gemini">
+<meta property="article:tag" content="Apple">
+<meta property="article:tag" content="Siri">
+<meta property="article:tag" content="AI架構">
+<meta property="article:tag" content="隱私">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"當 Siri 終於有了大腦：Apple 與 Google 聯手打造的三層 AI 架構解析","description":"Siri 終於要從智障助理畢業，iOS 26.4 改用 Google Gemini，22 億台裝置即將更新。從開發者視角拆解裝置端、Private Cloud Compute 到 Gemini 雲端的三層漸進式架構，說明任務如何依複雜度分流、隱私怎麼把關，以及對你的 App 有何影響。","url":"https://kyosora.github.io/posts/60405c28/","mainEntityOfPage":"https://kyosora.github.io/posts/60405c28/","image":"https://kyosora.github.io/images/posts/legacy-60405c28-cover.webp","datePublished":"2026-03-08T18:30:00.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Gemini, Apple, Siri, AI架構, 隱私"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"當 Siri 終於有了大腦：Apple 與 Google 聯手打造的三層 AI 架構解析","item":"https://kyosora.github.io/posts/60405c28/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-60405c28-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">當 Siri 終於有了大腦：Apple 與 Google 聯手打造的三層 AI 架構解析</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-03-08T18:30:00.000Z">2026-03-09</time></span>
+        
+        <span>約 7 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E5%B1%A4%E8%99%95%E7%90%86%E6%9E%B6%E6%A7%8B%EF%BC%9A%E8%A9%B2%E5%9C%A8%E5%93%AA%E7%AE%97%E5%B0%B1%E5%9C%A8%E5%93%AA%E7%AE%97"><span class="toc-text">三層處理架構：該在哪算就在哪算</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%96%8B%E7%99%BC%E8%80%85%E8%A9%B2%E7%9F%A5%E9%81%93%E7%9A%84%E4%BA%8B"><span class="toc-text">開發者該知道的事</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%81%E5%84%84%E7%BE%8E%E5%85%83%E7%9A%84%E5%90%88%E4%BD%9C%EF%BC%9A%E7%82%BA%E4%BB%80%E9%BA%BC%E6%98%AF-Google%EF%BC%9F"><span class="toc-text">十億美元的合作：為什麼是 Google？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#AI-%E5%8A%A9%E7%90%86%E5%B8%82%E5%A0%B4%E7%9A%84%E9%87%8D%E6%96%B0%E6%B4%97%E7%89%8C"><span class="toc-text">AI 助理市場的重新洗牌</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9A%B1%E7%A7%81-vs-%E8%83%BD%E5%8A%9B%E7%9A%84%E5%B9%B3%E8%A1%A1"><span class="toc-text">隱私 vs 能力的平衡</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%9A%84%E8%A7%80%E5%AF%9F"><span class="toc-text">我的觀察</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>等了快十年，Siri 終於要從「智障助理」畢業了。</p>
+<p>Apple 在 iOS 26.4 中重新打造了 Siri，背後用的是 Google 的 Gemini 模型。這不是小改版——是整個架構砍掉重練。22 億台 Apple 裝置將在三月底收到更新，這是史上最大規模的 AI 助理部署。</p>
+<p>身為開發者，我最關心的不是行銷話術，而是三個問題：架構怎麼設計的？隱私怎麼處理？對我們的 App 有什麼影響？</p>
+<h2 id="三層處理架構：該在哪算就在哪算">三層處理架構：該在哪算就在哪算</h2>
+<p>新 Siri 的核心設計是一個三層漸進式架構。不是所有請求都丟給雲端，而是根據任務複雜度，動態決定在哪一層處理。</p>
+<p><strong>第一層：裝置端處理（On-Device）</strong></p>
+<p>簡單任務直接在手機上跑。設鬧鐘、開 App、查天氣——這些不需要網路請求，回應速度在毫秒等級。Apple 在 A17/M 系列晶片上跑的本地模型處理這些綽綽有餘。</p>
+<p>隱私上最安全，因為資料根本不離開裝置。</p>
+<p><strong>第二層：Apple Private Cloud Compute</strong></p>
+<p>本地模型搞不定的中等複雜度任務，送到 Apple 自己的私有雲。這層用的是 Apple 自研的模型，跑在 Apple Silicon 伺服器上。</p>
+<p>重點是 Apple 在這層做了幾件事：</p>
+<ul>
+<li>伺服器上的程式碼經過獨立安全稽核</li>
+<li>處理完的資料不會被保留</li>
+<li>Apple 自己也無法存取使用者的請求內容</li>
+</ul>
+<p>這不是新概念——Apple 從 2024 年 WWDC 就開始講 Private Cloud Compute。但到 iOS 26.4 才真正大規模啟用。</p>
+<p><strong>第三層：Google Gemini</strong></p>
+<p>真正需要深度推理的任務才會到這層。多步驟規劃（「幫我規劃下週的東京行程，考慮天氣和預算」）、即時網路資訊整合、複雜分析——這些需要 Gemini 的完整推理能力。</p>
+<p>Apple 在使用者和 Google 之間扮演「隱私代理人」的角色。送到 Gemini 的請求會經過匿名化處理：Google 看不到使用者的身份、裝置資訊、或原始個人資料。Apple 確保 Gemini 只拿到完成任務所需的最少資訊。</p>
+<p>Tim Cook 在一月的聲明講得很直白：「我們不會改變隱私規則。即使與 Google 合作，底層技術仍掌握在 Apple 手中，不在 Google 手中。」</p>
+<h2 id="開發者該知道的事">開發者該知道的事</h2>
+<p>如果你的 App 有 SiriKit 整合，iOS 26.4 帶來了一個值得注意的變化：<code>processingTier</code> callback。</p>
+<p>你的 intent handler 現在會收到一個回調，告訴你使用者的請求是在哪一層被處理的。這代表什麼？</p>
+<p>你可以根據處理層級調整 App 的行為。如果是本地處理，回應可以更即時。如果走到了 Gemini 層，你知道使用者的請求更複雜，可以提供更豐富的回應選項。</p>
+<p>更實際的影響是 Siri 的「螢幕感知」（On-Screen Awareness）能力。新 Siri 能讀取當前畫面的內容。使用者在 Safari 看到一家餐廳，可以直接叫 Siri 訂位——不需要複製名稱或地址。收到一封機票確認信，Siri 能自動加到日曆並設定出發提醒。</p>
+<p>對 App 開發者來說，這代表使用者與你的 App 互動的方式可能改變。過去使用者需要主動開啟你的 App、找到功能、手動操作。現在 Siri 可以從任何畫面觸發你的 App 功能，前提是你有實作對應的 intent。</p>
+<p>如果你還沒認真看過 App Intents framework，現在該看了。</p>
+<h2 id="十億美元的合作：為什麼是-Google？">十億美元的合作：為什麼是 Google？</h2>
+<p>Apple 沒有選 OpenAI，沒有自己從頭練模型，而是選了 Google。</p>
+<p>原因很現實。Google 的 Gemini 在多模態理解上有優勢——它能同時處理文字、圖片、程式碼、語音。Apple 需要的不只是聊天機器人能力，而是一個能理解「螢幕上有什麼」的模型。</p>
+<p>據報導，這筆合作金額超過 10 億美元。但對 Google 來說，這筆錢買到的是 22 億台裝置的推理流量——即使匿名化處理，這些請求的分佈模式本身就有巨大的數據價值。</p>
+<p>對 Apple 來說，這解決了一個根本問題：他們在大型語言模型的訓練上落後了。與其花三年追趕，不如用架構設計來化解差距。本地處理 + 隱私代理的設計，讓 Apple 在用別人的模型的同時，仍然控制了使用者體驗和資料流。</p>
+<p>這個架構決策很有意思。Apple 把 AI 能力當作「水電」——需要的時候接上就好，重點是自己控制管線和閥門。</p>
+<h2 id="AI-助理市場的重新洗牌">AI 助理市場的重新洗牌</h2>
+<p>放在 2026 年三月的時間點來看，AI 助理市場正在經歷劇烈重組。</p>
+<p>根據最新數據，ChatGPT 在美國的每日活躍用戶佔比從去年八月的 57% 降到今年二月的 42%。Gemini 從 13% 翻倍到 25%。Claude 因為五角大廈事件衝上 App Store 第一名。</p>
+<p>現在加上 Siri 的 22 億裝置部署，市場格局會再次改變。</p>
+<p>我認為最大的影響不在「誰的模型比較強」，而在「AI 助理在哪裡」。</p>
+<p>ChatGPT 和 Claude 需要使用者主動開啟 App 或網頁。Siri 嵌在作業系統裡，使用者只要喊一聲或長按按鈕就能觸發。Gemini 透過 Android 有類似的系統級整合。</p>
+<p>對一般使用者來說，最方便的 AI 助理會贏。不是最聰明的，是隨手可得的。</p>
+<p>這對我們開發者的啟示是什麼？別再把 AI 功能當作獨立的 feature 來做。把它當作介面的一部分——使用者不需要「去用 AI」，AI 應該在使用者需要的時候自然出現。</p>
+<h2 id="隱私-vs-能力的平衡">隱私 vs 能力的平衡</h2>
+<p>Apple 的三層架構是一個務實的妥協。</p>
+<p>純粹的隱私派會說：「為什麼要把任何資料送出裝置？」純粹的能力派會說：「為什麼不全部用最強的模型？」</p>
+<p>Apple 的答案是：看情況。</p>
+<p>能在本地做的就在本地做。需要更多能力的，用自己可控的雲端。真正需要頂級推理的，用合作夥伴的模型，但把隱私防護做在中間。</p>
+<p>這個「漸進式信任」的設計，我覺得會成為 AI 應用架構的參考模式。不是所有場景都需要最強的模型，也不是所有場景都能接受資料外流。根據實際需求，動態選擇處理層級——這比「全上雲」或「全在本地」都更實際。</p>
+<h2 id="我的觀察">我的觀察</h2>
+<p>iOS 26.4 的 Siri 更新不只是 Apple 的產品升級。它反映了 AI 產業正在從「誰的模型最大」轉向「怎麼把 AI 塞進使用者的日常」。</p>
+<p>幾個值得持續關注的點：</p>
+<p><strong>螢幕感知的邊界在哪？</strong> Siri 能讀取螢幕內容，這對隱私敏感的場景（例如銀行 App、醫療資訊）怎麼處理？Apple 目前的做法是讓開發者標記哪些畫面不允許 Siri 讀取。但執行面會不會出問題？</p>
+<p><strong>Gemini 的服務等級協議？</strong> 當 22 億裝置同時上線，Google 端的推理延遲和可用性會不會成為瓶頸？如果 Gemini 當機，Siri 的體驗會降級到什麼程度？</p>
+<p><strong>競爭者的反應。</strong> OpenAI 在手機端的佈局相對弱。微軟有 Copilot 整合到 Windows，但在行動端缺乏系統級入口。接下來半年的競爭會很精彩。</p>
+<p>作為開發者，我建議先做兩件事：一，確認你的 App 有實作 App Intents，這是讓 Siri 理解你的 App 能做什麼的入口。二，測試螢幕感知功能和你的 App 的互動——確認敏感資訊不會被 Siri 意外讀取。</p>
+<p>Siri 從蠢了十年到一夜之間變聰明，聽起來像是奇蹟。但看了架構設計，更像是 Apple 終於想通了一件事：不需要什麼都自己做，只要控制住介面和資料流就好。</p>
+<p>這個思路，值得所有在做 AI 產品的人想想。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Gemini/">Gemini</a></li><li><a href="/tags/Apple/">Apple</a></li><li><a href="/tags/Siri/">Siri</a></li><li><a href="/tags/AI%E6%9E%B6%E6%A7%8B/">AI架構</a></li><li><a href="/tags/%E9%9A%B1%E7%A7%81/">隱私</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/60405c28/">https://kyosora.github.io/posts/60405c28/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F60405c28%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F60405c28%2F&amp;text=%E7%95%B6%20Siri%20%E7%B5%82%E6%96%BC%E6%9C%89%E4%BA%86%E5%A4%A7%E8%85%A6%EF%BC%9AApple%20%E8%88%87%20Google%20%E8%81%AF%E6%89%8B%E6%89%93%E9%80%A0%E7%9A%84%E4%B8%89%E5%B1%A4%20AI%20%E6%9E%B6%E6%A7%8B%E8%A7%A3%E6%9E%90" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F60405c28%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/60405c28/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/60405c28/" data-title="當 Siri 終於有了大腦：Apple 與 Google 聯手打造的三層 AI 架構解析" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/4b08e7bb/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">當AI公司對五角大廈說不：Anthropic被封殺卻逆襲App Store的荒謬劇</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/33e4604/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Xcode 終於讓 AI Agent 進場了：兩分鐘做出一個 App 的背後意味著什麼</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/69899638/">
+          <img src="/images/posts/legacy-69899638-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Apple花10億選Google不選Claude：Siri重生背後的AI權力遊戲</span>
+          <span class="related-date">2026-03-10</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/33e4604/">
+          <img src="/images/posts/legacy-33e4604-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Xcode 終於讓 AI Agent 進場了：兩分鐘做出一個 App 的背後意味著什麼</span>
+          <span class="related-date">2026-03-09</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ae04c230/">
+          <img src="/images/posts/june-2026-ai-model-war-preview-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？</span>
+          <span class="related-date">2026-05-27</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/d2eaf73a/">
+          <img src="/images/posts/legacy-d2eaf73a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">三月AI模型大亂鬥：GPT-5.4、Gemini 3.1 Pro、Claude Opus 4.6 到底誰贏了</span>
+          <span class="related-date">2026-03-08</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/60405c28/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

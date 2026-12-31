@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽 | kyosora 筆記</title>
+<meta name="description" content="Ollama 預設把模型全塞 C 槽，下載一多系統碟就爆。手把手帶你把 .ollama 模型檔搬到 D 槽：關閉程序、複製檔案、設定 OLLAMA_MODELS 環境變數到驗證可用，並附常見問題排解與搬移注意事項，一次幫 C 槽釋放空間。">
+<link rel="canonical" href="https://kyosora.github.io/posts/c750d8d3/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽">
+<meta property="og:description" content="Ollama 預設把模型全塞 C 槽，下載一多系統碟就爆。手把手帶你把 .ollama 模型檔搬到 D 槽：關閉程序、複製檔案、設定 OLLAMA_MODELS 環境變數到驗證可用，並附常見問題排解與搬移注意事項，一次幫 C 槽釋放空間。">
+<meta property="og:url" content="https://kyosora.github.io/posts/c750d8d3/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-c750d8d3-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-c750d8d3-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-12-11T04:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI模型">
+<meta property="article:tag" content="Ollama">
+<meta property="article:tag" content="系統設定">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽","description":"Ollama 預設把模型全塞 C 槽，下載一多系統碟就爆。手把手帶你把 .ollama 模型檔搬到 D 槽：關閉程序、複製檔案、設定 OLLAMA_MODELS 環境變數到驗證可用，並附常見問題排解與搬移注意事項，一次幫 C 槽釋放空間。","url":"https://kyosora.github.io/posts/c750d8d3/","mainEntityOfPage":"https://kyosora.github.io/posts/c750d8d3/","image":"https://kyosora.github.io/images/posts/legacy-c750d8d3-cover.webp","datePublished":"2024-12-11T04:00:00.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI模型, Ollama, 系統設定"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽","item":"https://kyosora.github.io/posts/c750d8d3/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-c750d8d3-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-12-11T04:00:00.000Z">2024-12-11</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E8%A6%81%E7%A7%BB%E5%8B%95-Ollama-%E6%A8%A1%E5%9E%8B%EF%BC%9F"><span class="toc-text">為什麼要移動 Ollama 模型？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A7%BB%E5%8B%95%E5%89%8D%E7%9A%84%E6%BA%96%E5%82%99%E5%B7%A5%E4%BD%9C"><span class="toc-text">移動前的準備工作</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A9%B3%E7%B4%B0%E7%A7%BB%E5%8B%95%E6%AD%A5%E9%A9%9F"><span class="toc-text">詳細移動步驟</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%B8%80%EF%BC%9A%E5%BB%BA%E7%AB%8B%E6%96%B0%E7%9A%84%E5%AD%98%E6%94%BE%E4%BD%8D%E7%BD%AE"><span class="toc-text">步驟一：建立新的存放位置</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%BA%8C%EF%BC%9A%E7%A7%BB%E5%8B%95%E7%8F%BE%E6%9C%89%E6%A8%A1%E5%9E%8B"><span class="toc-text">步驟二：移動現有模型</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%B8%89%EF%BC%9A%E8%A8%AD%E5%AE%9A%E7%92%B0%E5%A2%83%E8%AE%8A%E6%95%B8"><span class="toc-text">步驟三：設定環境變數</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E5%9B%9B%EF%BC%9A%E9%A9%97%E8%AD%89%E8%A8%AD%E5%AE%9A"><span class="toc-text">步驟四：驗證設定</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%BA%94%EF%BC%9A%E7%A2%BA%E8%AA%8D%E7%84%A1%E8%AA%A4%E5%BE%8C%E5%88%AA%E9%99%A4-C-%E6%A7%BD%E8%88%8A%E8%B3%87%E6%96%99"><span class="toc-text">步驟五：確認無誤後刪除 C 槽舊資料</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C%E8%A7%A3%E7%AD%94"><span class="toc-text">常見問題解答</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Q1%EF%BC%9A%E7%A7%BB%E5%8B%95%E5%BE%8C%E6%A8%A1%E5%9E%8B%E7%84%A1%E6%B3%95%E4%BD%BF%E7%94%A8%E6%80%8E%E9%BA%BC%E8%BE%A6%EF%BC%9F"><span class="toc-text">Q1：移動後模型無法使用怎麼辦？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Q2%EF%BC%9A%E8%A6%81%E5%A6%82%E4%BD%95%E7%A2%BA%E8%AA%8D%E7%A7%BB%E5%8B%95%E6%88%90%E5%8A%9F%EF%BC%9F"><span class="toc-text">Q2：要如何確認移動成功？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Q3%EF%BC%9A%E7%A7%BB%E5%8B%95%E9%81%8E%E7%A8%8B%E4%B8%AD%E5%8F%AF%E4%BB%A5%E5%8F%96%E6%B6%88%E5%97%8E%EF%BC%9F"><span class="toc-text">Q3：移動過程中可以取消嗎？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%BA%90"><span class="toc-text">參考資源</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="為什麼要移動-Ollama-模型？">為什麼要移動 Ollama 模型？</h2>
+<p>Ollama 預設把所有模型檔案丟在 C 槽，下載幾個大模型之後系統碟就開始告急。本教學帶你把模型搬到 D 槽，並在確認搬移成功後刪掉 C 槽的舊資料，真正把空間釋出來。</p>
+<h2 id="移動前的準備工作">移動前的準備工作</h2>
+<ol>
+<li>確認 D 槽有足夠空間</li>
+<li>在右下角系統匣對 Ollama 圖示按右鍵選「Quit Ollama」，確認背景程序完全停止（直接關視窗不夠，背景程序還在跑）</li>
+<li>若有自訂 Modelfile 或用 <code>ollama create</code> 建立的本地模型，先把 Modelfile 另存備份；官方預建模型可隨時用 <code>ollama pull</code> 重下，不需額外備份</li>
+</ol>
+<h2 id="詳細移動步驟">詳細移動步驟</h2>
+<h3 id="步驟一：建立新的存放位置">步驟一：建立新的存放位置</h3>
+<ol>
+<li>在 D 槽建立新的資料夾：</li>
+</ol>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">mkdir</span> D:\Ollama\models</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p>注意這裡多建了一層 <code>models</code>。Ollama 真正的模型檔放在 <code>.ollama\models</code> 底下（裡面有 <code>blobs\</code> 和 <code>manifests\</code> 兩個子資料夾），稍後的環境變數要對準這一層，否則 Ollama 會在錯誤的路徑找不到模型。</p>
+</blockquote>
+<h3 id="步驟二：移動現有模型">步驟二：移動現有模型</h3>
+<ol>
+<li>打開檔案總管，預設模型位置在：</li>
+</ol>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">C:\Users\[使用者名稱]\.ollama\models</span><br></pre></td></tr></table></figure>
+<ol start="2">
+<li>建議用 <code>robocopy</code> 複製。<code>/Z</code> 可斷點續傳；<code>/R:3 /W:5</code> 是失敗重試三次、每次等五秒；<code>/COPY:DAT</code> 只複製資料本體、屬性和時間戳，略過 ACL，一般使用者執行不會遇到權限問題：</li>
+</ol>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">robocopy &quot;C:\Users\[使用者名稱]\.ollama\models&quot; &quot;D:\Ollama\models&quot; /E /<span class="built_in">COPY</span>:DAT /Z /R:<span class="number">3</span> /W:<span class="number">5</span></span><br></pre></td></tr></table></figure>
+<p>複製完成後，<code>D:\Ollama\models</code> 底下應該要有 <code>blobs\</code> 和 <code>manifests\</code>，路徑長這樣：<code>D:\Ollama\models\blobs</code>、<code>D:\Ollama\models\manifests</code>。佔最多空間的是 <code>blobs\</code>，模型權重都在那裡。</p>
+<p><code>.ollama</code> 目錄底下還有 <code>id_ed25519</code>、<code>id_ed25519.pub</code>、<code>history</code> 這些檔案，那是金鑰和執行紀錄，不是模型，不用搬。</p>
+<h3 id="步驟三：設定環境變數">步驟三：設定環境變數</h3>
+<ol>
+<li>按下 Windows + R</li>
+<li>輸入 <code>sysdm.cpl</code> 開啟系統內容</li>
+<li>切換到「進階」頁籤</li>
+<li>點選「環境變數」</li>
+<li>在「使用者變數」區域中新增（Ollama 官方文件就是建議改使用者變數）：
+<ul>
+<li>變數名稱：<code>OLLAMA_MODELS</code></li>
+<li>變數值：<code>D:\Ollama\models</code></li>
+</ul>
+</li>
+</ol>
+<p>變數值一定要指到 <code>models</code> 這一層，不是 <code>D:\Ollama</code>。Ollama 會直接把這個路徑當成存放 <code>blobs\</code> 和 <code>manifests\</code> 的目錄；如果填成 <code>D:\Ollama</code>，它會去找 <code>D:\Ollama\blobs</code>，結果就是 <code>ollama list</code> 一片空白。</p>
+<h3 id="步驟四：驗證設定">步驟四：驗證設定</h3>
+<ol>
+<li>環境變數改完後，在右下角系統匣對 Ollama 圖示按右鍵選「Quit Ollama」，再從開始選單重新開啟，新的環境變數才會被讀到。不放心就直接重開機。</li>
+<li>執行以下指令確認模型可以正常使用：</li>
+</ol>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ollama list</span><br></pre></td></tr></table></figure>
+<p>如果清單列出搬移前的那些模型，就代表 <code>OLLAMA_MODELS</code> 已經指對地方了。</p>
+<h3 id="步驟五：確認無誤後刪除-C-槽舊資料">步驟五：確認無誤後刪除 C 槽舊資料</h3>
+<p><code>ollama list</code> 能正常列出模型之後，才刪除 C 槽的舊資料夾：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">rmdir</span> /S /Q &quot;C:\Users\[使用者名稱]\.ollama\models&quot;</span><br></pre></td></tr></table></figure>
+<p>這一步才是 C 槽真正釋出空間的關鍵——很多人搬完就以為結束，沒刪舊資料，C 槽一點都沒少。</p>
+<h2 id="常見問題解答">常見問題解答</h2>
+<h3 id="Q1：移動後模型無法使用怎麼辦？">Q1：移動後模型無法使用怎麼辦？</h3>
+<p>先確認 <code>OLLAMA_MODELS</code> 是否正確設定為 <code>D:\Ollama\models</code>（不是上一層 <code>D:\Ollama</code>）。確認無誤後若還是不行，直接重開機讓環境變數確實生效。</p>
+<h3 id="Q2：要如何確認移動成功？">Q2：要如何確認移動成功？</h3>
+<p>比對 <code>D:\Ollama\models</code> 和原本 <code>C:\Users\[使用者名稱]\.ollama\models</code> 兩個資料夾的大小，應該要相近（主要看 <code>blobs\</code> 那一包）。不要拿整個 <code>.ollama</code> 來比，因為裡面還夾著金鑰和執行紀錄這些非模型檔案，比起來反而對不上。最直接的驗證還是跑一次 <code>ollama list</code>，能列出模型就代表成功。</p>
+<h3 id="Q3：移動過程中可以取消嗎？">Q3：移動過程中可以取消嗎？</h3>
+<p>環境變數改完之前都可以取消，回頭繼續就好。最怕的是複製到一半取消：<code>blobs\</code> 裡的模型檔可能只複製了部分，<code>ollama list</code> 雖然列得出來，但跑模型時會報錯。遇到這種情況，把 <code>D:\Ollama\models\blobs\</code> 清空，重新用 <code>robocopy</code> 跑一次（指令有 <code>/R:3</code> 重試參數），或是直接 <code>ollama pull &lt;模型名稱&gt;</code> 重新下載也行。</p>
+<h2 id="注意事項">注意事項</h2>
+<ul>
+<li>移動過程中請勿關機或重新啟動電腦</li>
+<li>確保有足夠的磁碟空間</li>
+<li>大模型動輒 4–8 GB，搬移前先備份自訂 Modelfile，省去萬一出錯重下的時間</li>
+</ul>
+<h2 id="參考資源">參考資源</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/ollama/ollama">Ollama 官方文件</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/ollama/ollama/blob/main/docs/configuration.md">Ollama 環境變數設定說明</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI%E6%A8%A1%E5%9E%8B/">AI模型</a></li><li><a href="/tags/Ollama/">Ollama</a></li><li><a href="/tags/%E7%B3%BB%E7%B5%B1%E8%A8%AD%E5%AE%9A/">系統設定</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/c750d8d3/">https://kyosora.github.io/posts/c750d8d3/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc750d8d3%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc750d8d3%2F&amp;text=%E8%A7%A3%E6%B1%BA%20C%20%E6%A7%BD%E7%88%86%E7%82%B8%E5%8D%B1%E6%A9%9F%EF%BC%81%E6%8A%8A%20Ollama%20%E6%A8%A1%E5%9E%8B%E6%AA%94%E6%A1%88%E6%90%AC%E5%88%B0%20D%20%E6%A7%BD" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc750d8d3%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/c750d8d3/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/c750d8d3/" data-title="解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/db2127fd/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">別急著關掉 TLS 1.2：升級 TLS 1.3 前該懂的 Windows 相容性真相</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/bb6e2f7f/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">在本機免費運行 AI 大模型的開源神器 Ollama</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ae04c230/">
+          <img src="/images/posts/june-2026-ai-model-war-preview-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？</span>
+          <span class="related-date">2026-05-27</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/bb6e2f7f/">
+          <img src="/images/posts/legacy-bb6e2f7f-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">在本機免費運行 AI 大模型的開源神器 Ollama</span>
+          <span class="related-date">2024-12-11</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/c750d8d3/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

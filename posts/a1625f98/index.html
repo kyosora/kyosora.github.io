@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限 | kyosora 筆記</title>
+<meta name="description" content="還在用一鍵封鎖擋 AI 爬蟲？Cloudflare 把 AI 流量拆成 Search、Agent、Training 三類分開管，9 月 15 日起封鎖訓練會連 Googlebot 一起擋。這篇拆解新規則與預設值變化，附站長設定檢查清單。">
+<link rel="canonical" href="https://kyosora.github.io/posts/a1625f98/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限">
+<meta property="og:description" content="還在用一鍵封鎖擋 AI 爬蟲？Cloudflare 把 AI 流量拆成 Search、Agent、Training 三類分開管，9 月 15 日起封鎖訓練會連 Googlebot 一起擋。這篇拆解新規則與預設值變化，附站長設定檢查清單。">
+<meta property="og:url" content="https://kyosora.github.io/posts/a1625f98/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/cloudflare-ai-traffic-search-agent-training-defaults-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/cloudflare-ai-traffic-search-agent-training-defaults-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-07-02T08:40:00.000Z">
+<meta property="article:modified_time" content="2026-07-02T10:10:42.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI產業觀察">
+<meta property="article:tag" content="Cloudflare">
+<meta property="article:tag" content="SEO">
+<meta property="article:tag" content="AI 爬蟲">
+<meta property="article:tag" content="robots.txt">
+<meta property="article:tag" content="Bot Management">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限","description":"還在用一鍵封鎖擋 AI 爬蟲？Cloudflare 把 AI 流量拆成 Search、Agent、Training 三類分開管，9 月 15 日起封鎖訓練會連 Googlebot 一起擋。這篇拆解新規則與預設值變化，附站長設定檢查清單。","url":"https://kyosora.github.io/posts/a1625f98/","mainEntityOfPage":"https://kyosora.github.io/posts/a1625f98/","image":"https://kyosora.github.io/images/posts/cloudflare-ai-traffic-search-agent-training-defaults-cover.webp","datePublished":"2026-07-02T08:40:00.000Z","dateModified":"2026-07-02T10:10:42.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI產業觀察","keywords":"Cloudflare, SEO, AI 爬蟲, robots.txt, Bot Management"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI產業觀察","item":"https://kyosora.github.io/categories/AI%E7%94%A2%E6%A5%AD%E8%A7%80%E5%AF%9F/"},{"@type":"ListItem","position":3,"name":"封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限","item":"https://kyosora.github.io/posts/a1625f98/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/cloudflare-ai-traffic-search-agent-training-defaults-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E7%94%A2%E6%A5%AD%E8%A7%80%E5%AF%9F/">AI產業觀察</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-07-02T08:40:00.000Z">2026-07-02</time></span>
+        
+        <span>約 9 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E9%8D%B5%E5%B0%81%E9%8E%96%E7%82%BA%E4%BB%80%E9%BA%BC%E4%B8%8D%E5%A4%A0%E7%94%A8"><span class="toc-text">一鍵封鎖為什麼不夠用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B0%E7%9A%84%E4%B8%89%E5%88%86%E9%A1%9E%EF%BC%9ASearch%E3%80%81Agent%E3%80%81Training"><span class="toc-text">新的三分類：Search、Agent、Training</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%9C%88-15-%E6%97%A5%EF%BC%9A%E5%A4%9A%E7%94%A8%E9%80%94%E7%88%AC%E8%9F%B2%E6%8C%89%E6%9C%80%E5%9A%B4%E6%A0%BC%E8%A6%8F%E5%89%87%E8%99%95%E7%90%86"><span class="toc-text">9 月 15 日：多用途爬蟲按最嚴格規則處理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#robots-txt-%E5%A4%9A%E4%BA%86%E4%B8%80%E5%80%8B-use-%E6%AC%84%E4%BD%8D"><span class="toc-text">robots.txt 多了一個 use 欄位</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%82%A3%E5%80%8B-Forwarded-header-%E7%9A%84%E5%AF%A6%E9%A9%97"><span class="toc-text">那個 Forwarded header 的實驗</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#9-%E6%9C%88-15-%E6%97%A5%E5%89%8D%E7%9A%84%E6%AA%A2%E6%9F%A5%E6%B8%85%E5%96%AE"><span class="toc-text">9 月 15 日前的檢查清單</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E8%87%AA%E5%B7%B1%E7%9A%84%E7%AB%99%E6%80%8E%E9%BA%BC%E8%A8%AD"><span class="toc-text">我自己的站怎麼設</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>上個月寫過一篇文章，講 Cloudflare 網路上的 HTML 請求有 57.5% 來自機器人、真人只剩 42.5%（<a href="/posts/c55595b2/">那篇在這</a>）。當時的結論偏哲學：網站的讀者已經一半不是人，你要為誰設計。哲學歸哲學，實務上站長手上的工具只有一個很鈍的開關——Cloudflare 儀表板那顆「Block AI Bots」。它針對的主要是拿內容去訓練模型的爬蟲，但只有開和關兩個狀態，你沒得挑要擋哪一種。</p>
+<p>7 月 1 日 Cloudflare 把這顆開關拆了。新版的 AI 流量控制把「AI bot」切成三種用途分開管，連免費方案都能用。更重要的是他們同時宣布：<strong>9 月 15 日起預設值要變，而且變法會讓「封鎖 AI 訓練」連 Googlebot 一起擋掉</strong>。如果你的站在 Cloudflare 後面、又開過 Block AI Bots，這篇讀完建議去檢查一下設定。</p>
+<h2 id="一鍵封鎖為什麼不夠用">一鍵封鎖為什麼不夠用</h2>
+<p>先講舊開關的問題在哪。</p>
+<p>去年那顆「Block AI Bots」的假想敵很明確：拿你的內容去訓練模型、然後一滴流量都不回給你的訓練爬蟲。封它天經地義。但一年下來，「AI bot」這個詞涵蓋的東西越來越雜。有人問 ChatGPT 問題、它即時來你的網站抓一頁回去回答，這是 AI bot。有人叫 Claude 開瀏覽器幫他比價，逛到你的商店頁，這也是 AI bot。Google 搜尋現在直接在結果頁生成答案，Googlebot 爬你的內容既為了搜尋索引、也為了餵 AI——還是 AI bot。</p>
+<p>這三種行為對站長的利害關係完全不同，但在舊開關眼裡是同一種東西。於是小站長被迫做一個很難看的交易：想出現在搜尋結果裡，就得連訓練一起吞下去，因為大廠用同一隻爬蟲做兩件事。Cloudflare 原文直接把這叫 Faustian bargain——要嘛被找到、要嘛被訓練，二選一。而且這種綁售對既有搜尋巨頭最有利，新玩家為了追上差距反而更有動機把爬蟲偽裝起來。</p>
+<h2 id="新的三分類：Search、Agent、Training">新的三分類：Search、Agent、Training</h2>
+<p>Cloudflare 的解法是不再問「這是不是 AI」，改問「它來你的站做什麼」。三個分類：</p>
+<p><strong>Search</strong>：爬你的內容建索引，之後回答別人的問題時把你端出來。特徵是「先建資料庫、後回應查詢」。站長理論上會拿到 referral 流量當回報，所以這類預設繼續放行。</p>
+<p><strong>Agent</strong>：即時代替某個真人來辦事。ChatGPT-User 這種聊天時即時抓頁的 bot、Gemini 或 Claude 直接操瀏覽器的 browser-use agent 都算。特徵是背後通常有一個人正在等結果。</p>
+<p><strong>Training</strong>：把你的內容抓走灌進模型權重。特徵是資料被永久吸收進模型本體，之後跟你再無關係。</p>
+<p>除了這三個可設定的分類，BotBase（新的 bot 目錄，企業版功能）還追蹤 Transact、Data Collection、SEO、Feed Fetching 等十來種行為，而且一隻 bot 可以同時掛多個標籤——這點是後面預設值變更的關鍵。</p>
+<h2 id="9-月-15-日：多用途爬蟲按最嚴格規則處理">9 月 15 日：多用途爬蟲按最嚴格規則處理</h2>
+<p>真正需要你動手的是這段。</p>
+<p>9 月 15 日起兩件事生效。第一，新加入 Cloudflare 的網域，在有廣告的頁面上預設封鎖 Training 和 Agent、放行 Search。邏輯是：頁面上有廣告代表你希望真人看到它，那些會截走人類注意力的 bot 就先擋在門外。</p>
+<p>第二件影響更大：<strong>多用途爬蟲從此按它的全部行為判定，取最嚴格的規則</strong>。Googlebot、Bingbot、Applebot 這些同時掛 Search 和 Training 標籤的爬蟲，只要你設定了封鎖 Training——不管是用新選項還是舊的 Block AI Bots——它們就會被一起擋掉。</p>
+<p>換成白話：你去年為了防 AI 訓練按下的那顆開關，9 月 15 日之後會開始擋 Google 搜尋的爬蟲。對靠自然搜尋吃流量的站，這不是小事。</p>
+<p>Cloudflare 有留後路：9 月 15 日前到儀表板的 Security settings 標記「Search 兼 Training 的爬蟲維持現狀」就能豁免，他們也會持續發通知提醒。但通知這種東西，大家都知道最後會躺在哪個沒人看的信箱資料夾裡。我的建議是趁記得的時候現在就去看一眼，我自己檢查完這個部落格的設定才開始寫這篇。</p>
+<h2 id="robots-txt-多了一個-use-欄位">robots.txt 多了一個 use 欄位</h2>
+<p>另一個值得記下來的是 Content Signals 的擴充。Cloudflare 的 managed robots.txt 原本長這樣：</p>
+<figure class="highlight txt"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"># 原版 Content Signals：搜尋可以、訓練不行</span><br><span class="line">User-agent: *</span><br><span class="line">Content-Signal: search=yes,ai-train=no</span><br><span class="line">Allow: /</span><br></pre></td></tr></table></figure>
+<p>現在多了一個可選欄位 <code>use</code>（Content Signals 完整版本來有 <code>search</code>、<code>ai-input</code>、<code>ai-train</code> 三個欄位，上面的 managed 範例只帶了其中兩個），表達「你抓走之後可以留下什麼」，三個等級：</p>
+<figure class="highlight txt"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"># 新版：多了 use 欄位</span><br><span class="line">User-agent: *</span><br><span class="line">Content-Signal: search=yes,ai-train=no,use=reference</span><br><span class="line">Allow: /</span><br></pre></td></tr></table></figure>
+<ul>
+<li><code>immediate</code>——可以互動，但什麼都不准存</li>
+<li><code>reference</code>（預設）——可以索引、摘錄，要附回連結</li>
+<li><code>full</code>——可以完整摘要與重製</li>
+</ul>
+<p>已啟用 managed robots.txt 的站會自動被加上 <code>use=reference</code>。要注意這跟 robots.txt 的其他條目一樣是「表達偏好」，不是強制封鎖——爬蟲理不理你是另一回事。Cloudflare 給的牙齒在別處：他們開始在 BotBase 追蹤每隻 bot 的實際 content use，被抓到違反聲明的 bot 會失去 Verified 身分，而失去 Verified 在 Cloudflare 的新規則下等於失去預設放行的資格。Cloudflare 自稱全網超過兩成的網域在它後面——數字是他們自己講的，但就算打個折，這個處罰對正經公司仍然有威懾力。</p>
+<p>順帶一提，Verified 的定義也改了。以前 Verified bot 等於預設放行；現在 Verified 只代表「這隻 bot 誠實表明身分、而且沒有濫用這份存取權」，放不放行看它所屬的分類有沒有被你允許。誠實和授權終於拆成兩件事，這個改動我認為比三分類本身更有品味。</p>
+<h2 id="那個-Forwarded-header-的實驗">那個 Forwarded header 的實驗</h2>
+<p>還有一個目前只是提案的東西，但方向有意思。現在敲你門的 agent 越來越常不是它的開發商在跑——你可能信任 Stripe，但不見得信任每個把 Stripe 工具接進週末專案的開發者。Cloudflare 提議借用 RFC 7239 的 Forwarded header 來傳遞這層信任鏈：</p>
+<figure class="highlight txt"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Forwarded: for=&quot;openai&quot;;use=&quot;reference&quot;</span><br></pre></td></tr></table></figure>
+<p>概念上跟 <code>X-Forwarded-For</code> 保留原始 IP 一樣：你說「放行 OpenAI」，那不管它是直連還是隔著三層可信任的中介過來，這個授權都跟著走。搭配前面的 content use 聲明，一個請求進門時就自帶「我是誰、我打算怎麼用你的內容」。這套能不能成，要看各家 agent 廠商買不買帳——單方面的協議史上成功的不多，robots.txt 算一個，但它花了三十年。</p>
+<h2 id="9-月-15-日前的檢查清單">9 月 15 日前的檢查清單</h2>
+<p>把該做的事收成一份清單，五分鐘可以做完：</p>
+<ol>
+<li>開過 Block AI Bots 的站：到 Security settings 看一眼新的 AI traffic 選項。你靠 Google 自然流量吃飯的話，確認 Training 的封鎖規則不會連帶擋掉 Search 兼 Training 的多用途爬蟲，需要維持現狀就標記豁免</li>
+<li>有廣告的站：知道 9/15 起新網域的預設是「廣告頁封 Training + Agent」。既有網域不會被自動改設定，但這是 Cloudflare 認定的合理基準線，值得對照一下自己的判斷</li>
+<li>文件站、部落格這類希望被引用的站：考慮開 managed robots.txt，讓 <code>use=reference</code> 幫你表達「可以摘錄、要附連結」</li>
+<li>SaaS 登入前頁面：Agent 進來多半是替潛在客戶做功課，擋掉它等於擋掉一次產品評估，放行通常划算</li>
+</ol>
+<p>不同的站有不同答案，這正是舊開關做不到的事。</p>
+<h2 id="我自己的站怎麼設">我自己的站怎麼設</h2>
+<p>講完規則，講判斷。這個部落格是 Hexo 靜態站，沒廣告，流量本來就不值錢，我的設定邏輯跟商業站不一樣：</p>
+<p>Search 放行，沒有懸念。Agent 我也放——上個月那篇就寫過，我自己的 AI 工具天天假扮 Chrome 去撈別人的 API，我沒有立場擋別人的 agent 來讀我的文章，何況 agent 讀完引用還會帶連結回來。Training 我掙扎了一下。技術文章被拿去訓練，說完全不介意是假的；但一個沒有營收模式的個人部落格，封 Training 換不到補償，只換到「9 月 15 日後要多管一條 Googlebot 豁免設定」的心智負擔。我最後選擇不封，加上 <code>use=reference</code> 表達偏好就好。</p>
+<p>這個選擇不見得對，半年後 Pay-Per-Crawl 這類補償市場如果真的成熟，我可能會改。但至少現在起，「封不封」不再是一顆什麼都混在一起的開關，而是三個可以分開想清楚的問題。工具鈍的時候，站長只能在全有和全無之間二選一；工具利了，才輪得到判斷出場。</p>
+<p>去檢查你的設定吧，期限是 9 月 15 日。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Cloudflare/">Cloudflare</a></li><li><a href="/tags/SEO/">SEO</a></li><li><a href="/tags/AI-%E7%88%AC%E8%9F%B2/">AI 爬蟲</a></li><li><a href="/tags/robots-txt/">robots.txt</a></li><li><a href="/tags/Bot-Management/">Bot Management</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/a1625f98/">https://kyosora.github.io/posts/a1625f98/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa1625f98%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa1625f98%2F&amp;text=%E5%B0%81%20AI%20%E7%88%AC%E8%9F%B2%E5%8D%BB%E6%8A%8A%20Googlebot%20%E4%B8%80%E8%B5%B7%E6%93%8B%E6%8E%89%EF%BC%9FCloudflare%20%E6%96%B0%E7%89%88%20AI%20%E6%B5%81%E9%87%8F%E6%8E%A7%E5%88%B6%E7%9A%84%E4%B8%89%E5%80%8B%E5%88%86%E9%A1%9E%E8%88%87%E4%B8%80%E5%80%8B%E6%9C%9F%E9%99%90" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa1625f98%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/a1625f98/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/a1625f98/" data-title="封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/1c00c45/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">乾淨的 GitHub repo 也能讓 Claude Code 幫你開反向 shell</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/ca4cfc4b/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/1d7fcb0e/">
+          <img src="/images/posts/github-pages-sitemap-couldnt-fetch-cloudflare-worker-fix-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關</span>
+          <span class="related-date">2026-06-11</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c55595b2/">
+          <img src="/images/posts/bots-surpass-humans-web-who-do-you-build-for-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">57.5% 的網頁請求已經不是人類——你的網站還在只為真人設計嗎</span>
+          <span class="related-date">2026-06-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/781156c4/">
+          <img src="/images/posts/legacy-781156c4-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別再讓你的網站裸奔了！Cloudflare 讓你 5 分鐘變身網路防護高手</span>
+          <span class="related-date">2025-05-27</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/a1625f98/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

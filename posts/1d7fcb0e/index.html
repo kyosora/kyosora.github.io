@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關 | kyosora 筆記</title>
+<meta name="description" content="GitHub Pages 部落格的 sitemap 在 Search Console 一直顯示無法擷取？我修 robots.txt、清重複 URL、換檔名全試過，三個月後才發現問題出在讀取路徑。這篇是完整排查紀錄。">
+<link rel="canonical" href="https://kyosora.github.io/posts/1d7fcb0e/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關">
+<meta property="og:description" content="GitHub Pages 部落格的 sitemap 在 Search Console 一直顯示無法擷取？我修 robots.txt、清重複 URL、換檔名全試過，三個月後才發現問題出在讀取路徑。這篇是完整排查紀錄。">
+<meta property="og:url" content="https://kyosora.github.io/posts/1d7fcb0e/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/github-pages-sitemap-couldnt-fetch-cloudflare-worker-fix-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/github-pages-sitemap-couldnt-fetch-cloudflare-worker-fix-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-11T13:30:00.000Z">
+<meta property="article:modified_time" content="2026-06-18T09:40:04.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="系統與維運">
+<meta property="article:tag" content="Hexo">
+<meta property="article:tag" content="Cloudflare">
+<meta property="article:tag" content="Google Search Console">
+<meta property="article:tag" content="GitHub Pages">
+<meta property="article:tag" content="SEO">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關","description":"GitHub Pages 部落格的 sitemap 在 Search Console 一直顯示無法擷取？我修 robots.txt、清重複 URL、換檔名全試過，三個月後才發現問題出在讀取路徑。這篇是完整排查紀錄。","url":"https://kyosora.github.io/posts/1d7fcb0e/","mainEntityOfPage":"https://kyosora.github.io/posts/1d7fcb0e/","image":"https://kyosora.github.io/images/posts/github-pages-sitemap-couldnt-fetch-cloudflare-worker-fix-cover.webp","datePublished":"2026-06-11T13:30:00.000Z","dateModified":"2026-06-18T09:40:04.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"系統與維運","keywords":"Hexo, Cloudflare, Google Search Console, GitHub Pages, SEO"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"系統與維運","item":"https://kyosora.github.io/categories/%E7%B3%BB%E7%B5%B1%E8%88%87%E7%B6%AD%E9%81%8B/"},{"@type":"ListItem","position":3,"name":"Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關","item":"https://kyosora.github.io/posts/1d7fcb0e/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/github-pages-sitemap-couldnt-fetch-cloudflare-worker-fix-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%B3%BB%E7%B5%B1%E8%88%87%E7%B6%AD%E9%81%8B/">系統與維運</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-11T13:30:00.000Z">2026-06-11</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%E9%95%B7%E4%BB%80%E9%BA%BC%E6%A8%A3"><span class="toc-text">問題長什麼樣</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E8%BC%AA%EF%BC%9Arobots-txt-%E7%9C%9F%E7%9A%84%E6%9C%89%E5%95%8F%E9%A1%8C"><span class="toc-text">第一輪：robots.txt 真的有問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E8%BC%AA%EF%BC%9Asitemap-%E8%A3%A1%E7%9C%9F%E7%9A%84%E6%9C%89%E9%87%8D%E8%A4%87-URL"><span class="toc-text">第二輪：sitemap 裡真的有重複 URL</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E8%BC%AA%EF%BC%9A%E6%AA%94%E6%A1%88%E5%B7%B2%E7%B6%93%E5%AE%8C%E7%BE%8E%E4%BA%86%EF%BC%8C%E6%89%80%E4%BB%A5%E5%95%8F%E9%A1%8C%E4%B8%8D%E5%9C%A8%E6%AA%94%E6%A1%88"><span class="toc-text">第三輪：檔案已經完美了，所以問題不在檔案</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%BD%89%E6%8A%98%EF%BC%9A%E5%95%8F%E9%A1%8C%E4%B8%8D%E5%9C%A8%E6%AA%94%E6%A1%88%EF%BC%8C%E5%9C%A8%E8%B7%AF%E5%BE%91"><span class="toc-text">轉折：問題不在檔案，在路徑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E4%BD%9C%EF%BC%9A30-%E8%A1%8C%E7%9A%84-Worker"><span class="toc-text">實作：30 行的 Worker</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9E%E9%A0%AD%E7%9C%8B%E9%80%99%E4%B8%89%E5%80%8B%E6%9C%88"><span class="toc-text">回頭看這三個月</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>今天打開 Search Console，看到這一行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/sitemap.xml   2026年6月8日   2026年6月11日   成功   612</span><br></pre></td></tr></table></figure>
+<p>狀態「成功」，系統探索到的網頁 612。我盯著它看了幾秒，因為文章也累積到一些數量了，想著要讓Google搜尋能搜尋到，結果到現在，這一欄一直是紅色的「無法擷取」。整整三個月，Google 連我的 sitemap 都不願意讀，全站文章只有首頁被索引。</p>
+<p>最後解決問題的那一步，跟 sitemap 的內容一點關係都沒有。這篇把整個排查過程寫下來，包含三次「修對了東西但沒解決問題」的彎路——如果你的 GitHub Pages 部落格也卡在這個狀態，也許可以少走幾步。</p>
+<h2 id="問題長什麼樣">問題長什麼樣</h2>
+<p>我的部落格是 Hexo 生成、部署在 GitHub Pages（<code>kyosora.github.io</code>）。三月中建站時把 <code>sitemap.xml</code> 提交到 Search Console，狀態顯示「無法擷取」（Couldn't fetch）。</p>
+<p>當時想說剛建站，Google 需要時間。結果這個狀態凍結了快三個月，期間「已送出」日期一直停在 3 月 17 日，系統探索到的網頁是 0。</p>
+<p>詭異的是，sitemap 檔案本身完全正常。瀏覽器打得開，curl 模擬 Googlebot 的 UA 去抓也是 200：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">curl -sSIL -A &quot;Mozilla/5.0 (compatible; Googlebot/2.1; ...)&quot; https://kyosora.github.io/sitemap.xml</span><br><span class="line">→ HTTP/1.1 200 OK</span><br><span class="line">→ Content-Type: application/xml</span><br></pre></td></tr></table></figure>
+<p>檔案抓得到、格式正確、大小 85KB 遠低於 50MB 上限。但 GSC 就是說它無法擷取。</p>
+<h2 id="第一輪：robots-txt-真的有問題">第一輪：robots.txt 真的有問題</h2>
+<p>五月底我跟 Claude Code 一起把整個站翻了一遍，第一個有實質意義的發現來自 GSC 的「測試線上網址」功能——資源載入清單裡有一排紅字：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Googlebot 遭到 robots.txt 封鎖</span><br><span class="line">  /css/index.css</span><br><span class="line">  /js/about-cards.js</span><br><span class="line">  ...</span><br></pre></td></tr></table></figure>
+<p>我建站時抄來的 robots.txt 範本封鎖了 <code>/css/</code> 和 <code>/js/</code>。本意大概是「不想讓爬蟲浪費時間在靜態資源上」，但對現在的 Google 來說這是反效果：Googlebot 要渲染頁面才能評估品質，你把 CSS/JS 全擋掉，它看到的就是一個破版的骨架。</p>
+<p>把 robots.txt 改成全開，順手把 sitemap 申報加上去：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">User-agent: *</span><br><span class="line">Allow: /</span><br><span class="line"></span><br><span class="line">Sitemap: https://kyosora.github.io/sitemap.xml</span><br></pre></td></tr></table></figure>
+<p>改完重新提交 sitemap。幾天後狀態真的變了——從「無法擷取」變成「無法讀取 Sitemap」。</p>
+<p>聽起來像進度，實際上是換了一種失敗。「無法擷取」是 HTTP 層拿不到檔案，「無法讀取」是拿到了但解析不了。Google 終於肯下載我的 sitemap，然後告訴我內容有問題。</p>
+<h2 id="第二輪：sitemap-裡真的有重複-URL">第二輪：sitemap 裡真的有重複 URL</h2>
+<p>既然 Google 說讀不了，那就把檔案拆開來驗。用 PowerShell 把所有 <code>&lt;loc&gt;</code> 抓出來分組，找到 6 個重複的 URL。腳本是 Claude Code 現場拼的，核心就這幾行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$urls</span> = [<span class="type">regex</span>]::Matches((<span class="built_in">Get-Content</span> sitemap.xml <span class="literal">-Raw</span>), <span class="string">&#x27;&lt;loc&gt;([^&lt;]+)&lt;/loc&gt;&#x27;</span>) |</span><br><span class="line">    <span class="built_in">ForEach-Object</span> &#123; <span class="variable">$_</span>.Groups[<span class="number">1</span>].Value &#125;</span><br><span class="line"><span class="variable">$urls</span> | <span class="built_in">Group-Object</span> | <span class="built_in">Where-Object</span> &#123; <span class="variable">$_</span>.Count <span class="operator">-gt</span> <span class="number">1</span> &#125; | <span class="built_in">Select-Object</span> Count, Name</span><br></pre></td></tr></table></figure>
+<p>重複有兩種來源，第二種我覺得值得單獨講。</p>
+<p>第一種：兩篇文章生成了同一個網址。我用 <code>hexo-abbrlink</code> 做永久連結，它拿文章標題算 CRC（預設 crc16）。翻原始檔才發現 <code>_posts</code> 裡躺著一篇某次操作失誤產生的複製檔——標題跟另一篇一模一樣。標題相同，雜湊就相同，兩篇文章指向同一個 URL。刪掉重複檔就解了。</p>
+<p>第二種：tag 命名不一致。這個坑藏得深。Hexo 把 tag 名稱轉成網址時會做正規化——空格變連字號、大小寫合併。所以這些寫法：</p>
+<table>
+<thead>
+<tr>
+<th>文章 A 的 tag</th>
+<th>文章 B 的 tag</th>
+<th>生成的網址</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AI Agent</code></td>
+<td><code>AI-Agent</code></td>
+<td>都是 <code>/tags/AI-Agent/</code></td>
+</tr>
+<tr>
+<td><code>Hexo</code></td>
+<td><code>HEXO</code></td>
+<td>都是 <code>/tags/Hexo/</code></td>
+</tr>
+<tr>
+<td><code>Prompt Engineering</code></td>
+<td><code>prompt engineering</code></td>
+<td>都是 <code>/tags/Prompt-Engineering/</code></td>
+</tr>
+</tbody>
+</table>
+<p>在 Hexo 內部它們是不同的 tag 物件，各自產生一個 tag 頁，但網址撞在一起——sitemap 就老老實實輸出了兩次。我的站累積了 5 組這種重複。Google 官方文件沒明說重複 <code>&lt;loc&gt;</code> 會怎麼處理，但至少在我的案例裡，重複沒清掉之前，它就是一直停在「無法讀取」。</p>
+<p>把少數派的 tag 寫法改成跟多數一致，<code>hexo clean</code> 重建，驗證 667 個 URL 零重複，部署，重新提交。</p>
+<p>這次我很有信心。然後等了兩天，還是「無法讀取」。</p>
+<h2 id="第三輪：檔案已經完美了，所以問題不在檔案">第三輪：檔案已經完美了，所以問題不在檔案</h2>
+<p>到這裡我開始懷疑人生，把所有能想到的檢查全跑了一遍：</p>
+<ul>
+<li>gzip 壓縮版驗證——GitHub Pages 會對 Googlebot 回傳 gzip，所以特地帶 <code>Accept-Encoding: gzip</code> 抓下來解壓驗證，正常</li>
+<li>BOM 檢查——無</li>
+<li>XML 控制字元——無</li>
+<li><code>lastmod</code> 日期——格式合法、沒有未來日期</li>
+<li>重複 URL——零</li>
+</ul>
+<p>每一項都是綠的。一份在技術上挑不出任何毛病的 sitemap，Google 就是讀不了。</p>
+<p>（這期間還試了兩條死路：Google 的 sitemap ping API，2023 年就廢棄了，打過去直接 404；IndexNow 只有 Bing 系在收，Google 不認。）</p>
+<p>接著我看到有人分享：sitemap 換個檔名重新提交就好了。邏輯上說得通——GSC 的失敗狀態是綁在 URL 上快取的，<code>sitemap.xml</code> 這個網址被標記失敗後，重新提交同一個網址可能清不掉舊狀態；換個全新的檔名，Google 沒有它的歷史包袱，會當成新東西從頭處理。</p>
+<p><code>hexo-generator-sitemap</code> 的 <code>path</code> 原生支援陣列，改一下設定就能同時輸出兩份：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">sitemap:</span></span><br><span class="line">  <span class="attr">path:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">sitemap.xml</span>      <span class="comment"># 原樣保留，Bing 還認得它</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">sitemapV2.xml</span>    <span class="comment"># 全新網址給 Google</span></span><br></pre></td></tr></table></figure>
+<p>提交 <code>sitemapV2.xml</code>，再等。五天，還是「無法擷取」。</p>
+<h2 id="轉折：問題不在檔案，在路徑">轉折：問題不在檔案，在路徑</h2>
+<p>等待的這幾天，GSC 的「檢索統計資料」報告把另一個事實攤在我面前：90 天裡 Google 總共只來爬了 83 次，平均一天不到一次，其中 36% 還撞在 404 上；全站被索引的頁面只有首頁 1 頁。Google 對 <code>kyosora.github.io</code> 這個 host 的態度，用冷淡形容都太客氣。</p>
+<p>6 月 8 日，我找到 <a target="_blank" rel="noopener" href="https://ronniewong.cc/blog/github-pages-search-console-sitemap-356c1b36/">Ronnie Wong 的一篇文章</a>，他在 GitHub Pages 上遇到一模一樣的狀況：sitemap 怎麼換檔名、換格式（XML、TXT、巢狀、sitemap index）都卡「無法擷取」，連用 API 查都只有 <code>isPending: true</code>，沒有錯誤也沒有下載紀錄。</p>
+<p>他最後有效的做法，是把 sitemap 搬到 Cloudflare Worker 上，用 <code>workers.dev</code> 的網址另開一個 property 提交。幾天後，成功。</p>
+<p>他的結論我直接引用，因為這就是整件事的核心：</p>
+<blockquote>
+<p>當多個 sitemap 檔名和格式都失敗時，不要繼續只改 XML；要換 host、換 property、換提交路徑。</p>
+</blockquote>
+<p>我前面三輪都在同一個假設裡打轉：「問題出在 sitemap 檔案本身」。但所有證據其實早就指向另一邊——檔案每一項檢查都過，Google 就是不下載。那有問題的不是檔案，是 Google 通往 <code>kyosora.github.io</code> 這個 host 的讀取路徑。具體卡在哪一層（CDN、GitHub Pages 的某種行為、GSC 內部對 <code>github.io</code> 的處理）我到現在也不知道，GSC 是黑箱，它不會告訴你。但既然路不通，那就換條路。</p>
+<h2 id="實作：30-行的-Worker">實作：30 行的 Worker</h2>
+<p>做法比想像中簡單。Worker 不用存任何內容，它就是個轉發器——Google 來要 sitemap，它即時去 GitHub Pages 抓最新版回給 Google：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">const</span> <span class="variable constant_">ORIGIN</span> = <span class="string">&#x27;https://kyosora.github.io&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">default</span> &#123;</span><br><span class="line">  <span class="keyword">async</span> <span class="title function_">fetch</span>(<span class="params">request</span>) &#123;</span><br><span class="line">    <span class="keyword">const</span> url = <span class="keyword">new</span> <span class="title function_">URL</span>(request.<span class="property">url</span>);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (url.<span class="property">pathname</span> === <span class="string">&#x27;/sitemap.xml&#x27;</span>) &#123;</span><br><span class="line">      <span class="keyword">const</span> resp = <span class="keyword">await</span> <span class="title function_">fetch</span>(<span class="string">`<span class="subst">$&#123;ORIGIN&#125;</span>/sitemap.xml`</span>, &#123;</span><br><span class="line">        <span class="comment">// 繞過 Cloudflare 的上游快取，永遠拿最新版</span></span><br><span class="line">        <span class="attr">cf</span>: &#123; <span class="attr">cacheTtl</span>: <span class="number">0</span> &#125;,</span><br><span class="line">      &#125;);</span><br><span class="line">      <span class="keyword">if</span> (!resp.<span class="property">ok</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Response</span>(<span class="string">&#x27;upstream sitemap fetch failed&#x27;</span>, &#123; <span class="attr">status</span>: <span class="number">502</span> &#125;);</span><br><span class="line">      &#125;</span><br><span class="line">      <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Response</span>(<span class="keyword">await</span> resp.<span class="title function_">text</span>(), &#123;</span><br><span class="line">        <span class="attr">status</span>: <span class="number">200</span>,</span><br><span class="line">        <span class="attr">headers</span>: &#123; <span class="string">&#x27;Content-Type&#x27;</span>: <span class="string">&#x27;application/xml; charset=utf-8&#x27;</span> &#125;,</span><br><span class="line">      &#125;);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 首頁回 GSC 驗證用的 meta tag</span></span><br><span class="line">    <span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Response</span>(</span><br><span class="line">      <span class="string">&#x27;&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;google-site-verification&quot; content=&quot;你的驗證碼&quot; /&gt;&lt;/head&gt;&lt;body&gt;sitemap worker&lt;/body&gt;&lt;/html&gt;&#x27;</span>,</span><br><span class="line">      &#123; <span class="attr">status</span>: <span class="number">200</span>, <span class="attr">headers</span>: &#123; <span class="string">&#x27;Content-Type&#x27;</span>: <span class="string">&#x27;text/html; charset=utf-8&#x27;</span> &#125; &#125;</span><br><span class="line">    );</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>（<code>cf.cacheTtl</code> 是 Cloudflare 給 Workers fetch 的專有選項。一開始我沒設，結果改完原站 sitemap 後 Worker 一直吐快取的舊版，加上這行重新部署才即時更新——這是實際跑過驗證的版本，不是查文件抄的。）</p>
+<p><code>wrangler deploy</code> 推上去，拿到一個 <code>*.workers.dev</code> 網址。然後在 GSC：</p>
+<ol>
+<li>新增資源 → URL 前置字元 → 填 Worker 網址</li>
+<li>驗證方式選「HTML 標記」（meta tag 已經寫在 Worker 首頁回應裡）</li>
+<li>進新 property 提交 <code>sitemap.xml</code></li>
+</ol>
+<p>因為 Worker 是即時轉發，以後我 <code>hexo deploy</code> 完全不用管它——Google 來要的永遠是最新版。維護成本是零。</p>
+<p>提交當下狀態一樣顯示「無法擷取」，這是 GSC 的佔位狀態，「上次讀取時間」空白就代表 Google 還沒真的來抓，不用慌。</p>
+<p>三天後，6 月 11 日：成功，612 頁。</p>
+<p>兩件事先說清楚，免得你跟我一樣空歡喜或搞混：</p>
+<p>第一，「系統探索到的網頁 612」是<strong>探索</strong>（discovered），不是索引。意思是 Google 終於拿到了完整的 URL 清單，知道這 612 頁存在——但要不要爬、要不要收進索引，它還是按自己的步調排隊。入口打通了，後面還是要等。</p>
+<p>第二，property 不會搞混。Worker 那個 <code>workers.dev</code> property 只有一個用途：當 sitemap 的提交與監控入口。sitemap 裡列的全是 <code>kyosora.github.io</code> 的網址，Google 爬完索引完，成效、曝光、索引資料統統記在原本 <code>kyosora.github.io</code> 的 property 底下。日常分析照舊看原 property，Worker property 一年大概只需要點開一次確認 sitemap 還是綠的。</p>
+<h2 id="回頭看這三個月">回頭看這三個月</h2>
+<p>把四輪修復攤開看：</p>
+<ol>
+<li>robots.txt 解除 CSS/JS 封鎖——該修，修完曝光確實開始爬升，但跟 sitemap 無關</li>
+<li>清掉 6 個重複 URL——該修，髒的 sitemap 給誰都讀不了，但修完還是讀不了</li>
+<li>換檔名——白做，因為還在同一個 host 上</li>
+<li>換 host——三天解決</li>
+</ol>
+<p>前兩輪不算白費，它們把「檔案有問題」這個變數徹底排除了，第四輪的判斷才站得住腳。真正浪費時間的是第三輪——我在同一個假設裡多繞了五天，因為「換檔名」感覺像是在改變什麼，實際上關鍵變數一個都沒動。</p>
+<p>對了，第二輪那個 tag 命名的坑值得長記性：寫新文章加 tag 前，先查一下站內既有的寫法。我在修復期間發了篇新文章，tag 寫了 <code>vibe coding</code>，而站內已經有篇文章用 <code>Vibe Coding</code>——又一組重複就這樣誕生，被部署前的驗證腳本攔下來。這種錯誤你犯第二次的時候，連自己都想笑。</p>
+<p>最後說個直白的感想。下次再遇到黑箱系統給模糊錯誤，我會早一點問自己：我是在修「它說有問題的東西」，還是在修「我修得動的東西」？這兩個常常不是同一個。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Hexo/">Hexo</a></li><li><a href="/tags/Cloudflare/">Cloudflare</a></li><li><a href="/tags/Google-Search-Console/">Google Search Console</a></li><li><a href="/tags/GitHub-Pages/">GitHub Pages</a></li><li><a href="/tags/SEO/">SEO</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/1d7fcb0e/">https://kyosora.github.io/posts/1d7fcb0e/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F1d7fcb0e%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F1d7fcb0e%2F&amp;text=Sitemap%20%E5%8D%A1%E3%80%8C%E7%84%A1%E6%B3%95%E6%93%B7%E5%8F%96%E3%80%8D%E4%B8%89%E5%80%8B%E6%9C%88%EF%BC%9F%E4%BF%AE%E4%BA%86%E5%9B%9B%E8%BC%AA%20XML%20%E9%83%BD%E6%B2%92%E7%94%A8%EF%BC%8C%E6%9C%80%E5%BE%8C%E6%8A%8A%E5%AE%83%E6%90%AC%E5%88%B0%20Cloudflare%20Worker%20%E6%89%8D%E9%81%8E%E9%97%9C" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F1d7fcb0e%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/1d7fcb0e/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/1d7fcb0e/" data-title="Sitemap 卡「無法擷取」三個月？修了四輪 XML 都沒用，最後把它搬到 Cloudflare Worker 才過關" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/1a0df97b/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/31661a41/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">我的 Claude Code 一夜被降級：鼓吹 AI 管制最力的公司，被自己要的刀砍中</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/a1625f98/">
+          <img src="/images/posts/cloudflare-ai-traffic-search-agent-training-defaults-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限</span>
+          <span class="related-date">2026-07-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/38af2cdf/">
+          <img src="/images/posts/legacy-38af2cdf-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 網站被植入惡意轉址：用 Google Search Console 驗證擁有權與清查後門</span>
+          <span class="related-date">2025-02-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c55595b2/">
+          <img src="/images/posts/bots-surpass-humans-web-who-do-you-build-for-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">57.5% 的網頁請求已經不是人類——你的網站還在只為真人設計嗎</span>
+          <span class="related-date">2026-06-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/781156c4/">
+          <img src="/images/posts/legacy-781156c4-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別再讓你的網站裸奔了！Cloudflare 讓你 5 分鐘變身網路防護高手</span>
+          <span class="related-date">2025-05-27</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/1d7fcb0e/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

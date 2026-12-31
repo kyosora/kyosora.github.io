@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PowerShell 從登錄檔匯出 Windows 已安裝軟體清單 | kyosora 筆記</title>
+<meta name="description" content="Win32_Product 會漏掉非 MSI 軟體，查詢還可能觸發修復。改讀 32／64 位元與目前使用者的 Uninstall 登錄檔，附去重與 CSV 腳本。">
+<link rel="canonical" href="https://kyosora.github.io/posts/8697256d/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="PowerShell 從登錄檔匯出 Windows 已安裝軟體清單">
+<meta property="og:description" content="Win32_Product 會漏掉非 MSI 軟體，查詢還可能觸發修復。改讀 32／64 位元與目前使用者的 Uninstall 登錄檔，附去重與 CSV 腳本。">
+<meta property="og:url" content="https://kyosora.github.io/posts/8697256d/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-8697256d-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-8697256d-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2025-01-02T02:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-13T06:30:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="系統與維運">
+<meta property="article:tag" content="系統管理">
+<meta property="article:tag" content="Windows">
+<meta property="article:tag" content="PowerShell">
+<meta property="article:tag" content="軟體清單">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"PowerShell 從登錄檔匯出 Windows 已安裝軟體清單","description":"Win32_Product 會漏掉非 MSI 軟體，查詢還可能觸發修復。改讀 32／64 位元與目前使用者的 Uninstall 登錄檔，附去重與 CSV 腳本。","url":"https://kyosora.github.io/posts/8697256d/","mainEntityOfPage":"https://kyosora.github.io/posts/8697256d/","image":"https://kyosora.github.io/images/posts/legacy-8697256d-cover.webp","datePublished":"2025-01-02T02:00:00.000Z","dateModified":"2026-11-13T06:30:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"系統與維運","keywords":"系統管理, Windows, PowerShell, 軟體清單"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"系統與維運","item":"https://kyosora.github.io/categories/%E7%B3%BB%E7%B5%B1%E8%88%87%E7%B6%AD%E9%81%8B/"},{"@type":"ListItem","position":3,"name":"PowerShell 從登錄檔匯出 Windows 已安裝軟體清單","item":"https://kyosora.github.io/posts/8697256d/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-8697256d-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%B3%BB%E7%B5%B1%E8%88%87%E7%B6%AD%E9%81%8B/">系統與維運</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">PowerShell 從登錄檔匯出 Windows 已安裝軟體清單</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2025-01-02T02:00:00.000Z">2025-01-02</time></span>
+        <span>更新於 <time datetime="2026-11-13T06:30:00.000Z">2026-11-13</time></span>
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E9%81%BF%E9%96%8B-Win32-Product%EF%BC%9F"><span class="toc-text">為什麼避開 Win32_Product？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E7%9B%B4%E6%8E%A5%E5%9F%B7%E8%A1%8C%E7%9A%84%E8%85%B3%E6%9C%AC"><span class="toc-text">可直接執行的腳本</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%BB%E9%87%8D%E4%B8%8D%E8%83%BD%E5%8F%AA%E7%9C%8B%E8%BB%9F%E9%AB%94%E5%90%8D%E7%A8%B1"><span class="toc-text">去重不能只看軟體名稱</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9F%B7%E8%A1%8C%E5%8E%9F%E5%89%87%E4%B8%8D%E7%94%A8%E6%95%B4%E5%8F%B0%E6%A9%9F%E5%99%A8%E4%B8%80%E8%B5%B7%E6%94%B9"><span class="toc-text">執行原則不用整台機器一起改</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B%E8%BB%9F%E9%AB%94%E4%BB%8D%E7%84%B6%E4%B8%8D%E5%9C%A8%E6%B8%85%E5%96%AE%E8%A3%A1%EF%BC%9F"><span class="toc-text">哪些軟體仍然不在清單裡？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E6%9C%83%E6%80%8E%E9%BA%BC%E7%94%A8%E9%80%99%E4%BB%BD%E7%B5%90%E6%9E%9C"><span class="toc-text">我會怎麼用這份結果</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>用 <code>Win32_Product</code> 盤點 Windows 軟體有兩個問題：它只看 Windows Installer（MSI）產品，而且查詢時可能啟動每個 MSI 套件的一致性檢查。盤點工作不該順便觸發修復。</p>
+<p>比較實用的做法，是讀取「應用程式與功能」背後的 Uninstall 登錄檔。它涵蓋的軟體比 <code>Win32_Product</code> 多，也沒有 MSI 驗證的副作用。不過先把界線講清楚：Windows 沒有一個來源能列出電腦上的所有軟體，登錄檔清單也會漏掉可攜式程式、部分 Microsoft Store 套件與其他使用者範圍的安裝。</p>
+<h2 id="為什麼避開-Win32-Product？">為什麼避開 Win32_Product？</h2>
+<p><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/powershell/scripting/samples/working-with-software-installations">Microsoft 的 PowerShell 文件</a>明確提醒，<code>Win32_Product</code> 查詢很慢，而且會驗證並嘗試修復已安裝的 MSI 套件。應用程式事件記錄裡可能因此出現一批 MsiInstaller 事件。</p>
+<p>登錄檔查詢只是讀取解除安裝資訊，風險低很多。這篇腳本掃三個位置：</p>
+<ul>
+<li><code>HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall</code>：64 位元、整台電腦範圍。</li>
+<li><code>HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall</code>：64 位元 Windows 上的 32 位元軟體。</li>
+<li><code>HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall</code>：目前登入使用者的安裝。</li>
+</ul>
+<p>請用 64 位元 PowerShell 執行。32 位元 PowerShell 會被 WOW64 登錄檔重新導向，<code>HKLM:\SOFTWARE\Microsoft\...</code> 實際讀到的是 <code>WOW6432Node</code>，兩條 HKLM 路徑讀到同一份 32 位元清單，64 位元軟體整批消失，去重之後還看不出來。不確定自己開的是哪個版本，先跑 <code>[Environment]::Is64BitProcess</code>，要回 <code>True</code>。</p>
+<h2 id="可直接執行的腳本">可直接執行的腳本</h2>
+<p>下面是整理過、方便重複執行的版本。它只讀登錄檔，最後在桌面寫出 CSV，不需要管理員權限。</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$registryPaths</span> = <span class="selector-tag">@</span>(</span><br><span class="line">    <span class="string">&#x27;HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*&#x27;</span>,</span><br><span class="line">    <span class="string">&#x27;HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*&#x27;</span>,</span><br><span class="line">    <span class="string">&#x27;HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*&#x27;</span></span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="variable">$installedSoftware</span> = <span class="keyword">foreach</span> (<span class="variable">$registryPath</span> <span class="keyword">in</span> <span class="variable">$registryPaths</span>) &#123;</span><br><span class="line">    <span class="built_in">Get-ItemProperty</span> <span class="literal">-Path</span> <span class="variable">$registryPath</span> <span class="literal">-ErrorAction</span> SilentlyContinue |</span><br><span class="line">        <span class="built_in">Where-Object</span> &#123;</span><br><span class="line">            <span class="variable">$_</span>.DisplayName <span class="operator">-and</span> <span class="variable">$_</span>.SystemComponent <span class="operator">-ne</span> <span class="number">1</span></span><br><span class="line">        &#125; |</span><br><span class="line">        <span class="built_in">Select-Object</span> DisplayName,</span><br><span class="line">                      DisplayVersion,</span><br><span class="line">                      Publisher,</span><br><span class="line">                      InstallDate,</span><br><span class="line">                      InstallLocation,</span><br><span class="line">                      UninstallString</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 只移除名稱、版本與發布者都相同的重複紀錄。</span></span><br><span class="line"><span class="comment"># 不能只用 DisplayName，否則 side-by-side 版本會被吃掉。</span></span><br><span class="line"><span class="variable">$installedSoftware</span> = <span class="variable">$installedSoftware</span> |</span><br><span class="line">    <span class="built_in">Sort-Object</span> DisplayName, DisplayVersion, Publisher <span class="literal">-Unique</span></span><br><span class="line"></span><br><span class="line"><span class="variable">$desktopPath</span> = [<span class="type">Environment</span>]::GetFolderPath(<span class="string">&#x27;Desktop&#x27;</span>)</span><br><span class="line"><span class="variable">$outputFile</span> = <span class="built_in">Join-Path</span> <span class="variable">$desktopPath</span> <span class="string">&#x27;installed-software.csv&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="variable">$exportParams</span> = <span class="selector-tag">@</span>&#123;</span><br><span class="line">    Path              = <span class="variable">$outputFile</span></span><br><span class="line">    NoTypeInformation = <span class="variable">$true</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># Windows PowerShell 5.1 的 UTF8 本身帶 BOM；</span></span><br><span class="line"><span class="comment"># PowerShell 7 改用 utf8BOM，讓 Excel 雙擊開啟時較不會出現中文亂碼。</span></span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$PSVersionTable</span>.PSVersion.Major <span class="operator">-ge</span> <span class="number">7</span>) &#123;</span><br><span class="line">    <span class="variable">$exportParams</span>.Encoding = <span class="string">&#x27;utf8BOM&#x27;</span></span><br><span class="line">&#125; <span class="keyword">else</span> &#123;</span><br><span class="line">    <span class="variable">$exportParams</span>.Encoding = <span class="string">&#x27;UTF8&#x27;</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="variable">$installedSoftware</span> |</span><br><span class="line">    <span class="built_in">Select-Object</span> <span class="selector-tag">@</span>&#123;Name=<span class="string">&#x27;名稱&#x27;</span>; Expression=&#123;<span class="variable">$_</span>.DisplayName&#125;&#125;,</span><br><span class="line">                  <span class="selector-tag">@</span>&#123;Name=<span class="string">&#x27;版本&#x27;</span>; Expression=&#123;<span class="variable">$_</span>.DisplayVersion&#125;&#125;,</span><br><span class="line">                  <span class="selector-tag">@</span>&#123;Name=<span class="string">&#x27;發布者&#x27;</span>; Expression=&#123;<span class="variable">$_</span>.Publisher&#125;&#125;,</span><br><span class="line">                  <span class="selector-tag">@</span>&#123;Name=<span class="string">&#x27;安裝日期&#x27;</span>; Expression=&#123;<span class="variable">$_</span>.InstallDate&#125;&#125;,</span><br><span class="line">                  <span class="selector-tag">@</span>&#123;Name=<span class="string">&#x27;安裝路徑&#x27;</span>; Expression=&#123;<span class="variable">$_</span>.InstallLocation&#125;&#125;,</span><br><span class="line">                  <span class="selector-tag">@</span>&#123;Name=<span class="string">&#x27;解除安裝指令&#x27;</span>; Expression=&#123;<span class="variable">$_</span>.UninstallString&#125;&#125; |</span><br><span class="line">    <span class="built_in">Export-Csv</span> @exportParams</span><br><span class="line"></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;軟體清單已匯出：<span class="variable">$outputFile</span>&quot;</span></span><br></pre></td></tr></table></figure>
+<h2 id="去重不能只看軟體名稱">去重不能只看軟體名稱</h2>
+<p>舊版腳本用了 <code>Sort-Object DisplayName -Unique</code>。這會把同名的不同版本合併，例如機器同時保留兩個 SQL Server 元件或不同架構的 runtime，最後只剩一筆。</p>
+<p>新版用名稱、版本與發布者三個欄位一起判斷。它仍不是完美主鍵，因為登錄資訊由安裝程式自行填寫；但比只看名稱安全，也保留 side-by-side 安裝。</p>
+<p><code>InstallDate</code> 也不要直接當成可靠日期。常見格式是 <code>yyyyMMdd</code>，有些安裝程式不寫，有些更新後會改值。這個欄位適合協助排序，不適合單獨當成軟體首次安裝的稽核證據。</p>
+<h2 id="執行原則不用整台機器一起改">執行原則不用整台機器一起改</h2>
+<p>如果把程式存成 <code>.ps1</code> 後被 Execution Policy 擋住，先確認檔案來源可信。只想在目前 PowerShell 視窗執行，可以設定程序範圍：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Set-ExecutionPolicy</span> <span class="literal">-Scope</span> <span class="keyword">Process</span> <span class="literal">-ExecutionPolicy</span> RemoteSigned</span><br></pre></td></tr></table></figure>
+<p>視窗關閉後設定就消失。沒必要用管理員身份執行沒有 <code>-Scope</code> 的 <code>Set-ExecutionPolicy RemoteSigned</code>，那會改到更大的範圍，也不是這支唯讀腳本本身需要的權限。</p>
+<h2 id="哪些軟體仍然不在清單裡？">哪些軟體仍然不在清單裡？</h2>
+<p>Microsoft 文件也說，沒有保證能找出系統內每一個應用程式。這支腳本主要對應傳統 Win32 程式：</p>
+<ul>
+<li>可攜式程式沒有安裝程序，通常不會寫 Uninstall key。</li>
+<li>只掃目前使用者的 HKCU，看不到其他使用者自己的安裝紀錄。</li>
+<li>Microsoft Store 的 MSIX／Appx 套件有自己的套件資料。</li>
+<li>部分企業部署工具或安裝程式沒有正確填寫 DisplayName、版本與發布者。</li>
+</ul>
+<p>若還要盤點目前使用者的 Store 套件，可以另外執行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-AppxPackage</span> |</span><br><span class="line">    <span class="built_in">Select-Object</span> Name, Version, Publisher, InstallLocation |</span><br><span class="line">    <span class="built_in">Sort-Object</span> Name</span><br></pre></td></tr></table></figure>
+<p><code>Get-AppxPackage</code> 回傳的是套件，不等同「應用程式與功能」裡的一列，也不該直接和登錄檔資料硬去重。需要全機資產盤點時，還要定義使用者範圍、可攜式程式的判定方式，以及是否納入系統元件；先寫清楚盤點規格，比宣稱一支腳本能拿到「完整清單」實際得多。</p>
+<h2 id="我會怎麼用這份結果">我會怎麼用這份結果</h2>
+<p>單機交接、重灌前備份或客服排查，這份 CSV 已經很夠用。企業資產管理則只能把它當其中一個資料源，還要配合端點管理平台、套件管理器與使用者清單。</p>
+<p>下次看到 <code>Win32_Product</code> 的盤點腳本，我會先換成登錄檔查詢，再確認需求到底是「目前使用者可解除安裝的程式」還是「整台電腦上所有可執行軟體」。這兩題的答案不同，腳本也不可能只差一個參數。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/%E7%B3%BB%E7%B5%B1%E7%AE%A1%E7%90%86/">系統管理</a></li><li><a href="/tags/Windows/">Windows</a></li><li><a href="/tags/PowerShell/">PowerShell</a></li><li><a href="/tags/%E8%BB%9F%E9%AB%94%E6%B8%85%E5%96%AE/">軟體清單</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/8697256d/">https://kyosora.github.io/posts/8697256d/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8697256d%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8697256d%2F&amp;text=PowerShell%20%E5%BE%9E%E7%99%BB%E9%8C%84%E6%AA%94%E5%8C%AF%E5%87%BA%20Windows%20%E5%B7%B2%E5%AE%89%E8%A3%9D%E8%BB%9F%E9%AB%94%E6%B8%85%E5%96%AE" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8697256d%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/8697256d/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/8697256d/" data-title="PowerShell 從登錄檔匯出 Windows 已安裝軟體清單" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/d4120792/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">邁入而立之年的2024回顧與2025展望 - 從0到1的投資之路</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/901fe680/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Windows遠端桌面連線重置帳密教學</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/7d2b90da/">
+          <img src="/images/posts/windows-multi-nic-default-route-remove-netroute-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">遠端下一行 Remove-NetRoute，主機就斷線了：Windows 多網卡預設路由怎麼選</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3a7f9c21/">
+          <img src="/images/posts/legacy-3a7f9c21-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇</span>
+          <span class="related-date">2026-04-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dfa16eff/">
+          <img src="/images/posts/legacy-dfa16eff-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 資料庫管理必學秘技：快速查詢物件修改時間</span>
+          <span class="related-date">2024-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/bb32f6da/">
+          <img src="/images/posts/windows-reserved-port-chrome-9222-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/8697256d/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

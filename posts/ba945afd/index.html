@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL查詢重複資料指南 | kyosora 筆記</title>
+<meta name="description" content="資料表裡冒出一堆重複記錄該怎麼揪出來？從 GROUP BY、HAVING 到 ROW_NUMBER() 與 EXISTS 子查詢，比較各種寫法在大小資料量下的效能取捨，搭配索引運用與全表掃描避免技巧，給需要清理重複資料的後端與 DBA 一套可落地的排查流程。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ba945afd/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SQL查詢重複資料指南">
+<meta property="og:description" content="資料表裡冒出一堆重複記錄該怎麼揪出來？從 GROUP BY、HAVING 到 ROW_NUMBER() 與 EXISTS 子查詢，比較各種寫法在大小資料量下的效能取捨，搭配索引運用與全表掃描避免技巧，給需要清理重複資料的後端與 DBA 一套可落地的排查流程。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ba945afd/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-ba945afd-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-ba945afd-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-06-22T11:41:05.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="SQL">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"SQL查詢重複資料指南","description":"資料表裡冒出一堆重複記錄該怎麼揪出來？從 GROUP BY、HAVING 到 ROW_NUMBER() 與 EXISTS 子查詢，比較各種寫法在大小資料量下的效能取捨，搭配索引運用與全表掃描避免技巧，給需要清理重複資料的後端與 DBA 一套可落地的排查流程。","url":"https://kyosora.github.io/posts/ba945afd/","mainEntityOfPage":"https://kyosora.github.io/posts/ba945afd/","image":"https://kyosora.github.io/images/posts/legacy-ba945afd-cover.webp","datePublished":"2024-06-22T11:41:05.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"SQL"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"SQL查詢重複資料指南","item":"https://kyosora.github.io/posts/ba945afd/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-ba945afd-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">SQL查詢重複資料指南</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-06-22T11:41:05.000Z">2024-06-22</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%AE%E9%8C%84"><span class="toc-text">目錄</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E4%BB%80%E9%BA%BC%E6%98%AF%E9%87%8D%E8%A4%87%E8%B3%87%E6%96%99%EF%BC%9F"><span class="toc-text">1. 什麼是重複資料？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-%E5%9F%BA%E7%A4%8E%E6%9F%A5%E8%A9%A2%E6%96%B9%E6%B3%95"><span class="toc-text">2. 基礎查詢方法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#2-1-%E4%BD%BF%E7%94%A8-GROUP-BY-%E5%92%8C-HAVING"><span class="toc-text">2.1 使用 GROUP BY 和 HAVING</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-2-%E6%9F%A5%E7%9C%8B%E9%87%8D%E8%A4%87%E8%A8%98%E9%8C%84%E7%9A%84%E5%AE%8C%E6%95%B4%E8%B3%87%E8%A8%8A"><span class="toc-text">2.2 查看重複記錄的完整資訊</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E9%80%B2%E9%9A%8E%E6%9F%A5%E8%A9%A2%E6%8A%80%E5%B7%A7"><span class="toc-text">3. 進階查詢技巧</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E4%BD%BF%E7%94%A8-ROW-NUMBER-%E5%87%BD%E6%95%B8"><span class="toc-text">3.1 使用 ROW_NUMBER() 函數</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E4%BD%BF%E7%94%A8-EXISTS-%E5%AD%90%E6%9F%A5%E8%A9%A2"><span class="toc-text">3.2 使用 EXISTS 子查詢</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E5%AF%A6%E5%8B%99%E6%A1%88%E4%BE%8B%E5%88%86%E6%9E%90"><span class="toc-text">4. 實務案例分析</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E6%95%88%E8%83%BD%E5%84%AA%E5%8C%96%E5%BB%BA%E8%AD%B0"><span class="toc-text">5. 效能優化建議</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B8%BD%E7%B5%90"><span class="toc-text">總結</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>資料表裡出現重複記錄，通常有幾個來源：ETL 流程沒做冪等性保護、應用層缺少唯一約束、或手動匯入時重複執行。本文介紹幾種查法與對應的效能取捨。</p>
+<h2 id="目錄">目錄</h2>
+<ol>
+<li>什麼是重複資料？</li>
+<li>基礎查詢方法</li>
+<li>進階查詢技巧</li>
+<li>實務案例分析</li>
+<li>效能優化建議</li>
+</ol>
+<h2 id="1-什麼是重複資料？">1. 什麼是重複資料？</h2>
+<p>重複資料指的是在資料表中，某些欄位或欄位組合的值完全相同的記錄。例如，在員工資料表中，可能會出現相同姓名、生日和部門的多筆記錄。</p>
+<h2 id="2-基礎查詢方法">2. 基礎查詢方法</h2>
+<h3 id="2-1-使用-GROUP-BY-和-HAVING">2.1 使用 GROUP BY 和 HAVING</h3>
+<p>最基本的查詢重複資料方式是使用 GROUP BY 和 HAVING 子句：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> 欄位<span class="number">1</span>, 欄位<span class="number">2</span>, <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="keyword">as</span> 重複次數</span><br><span class="line"><span class="keyword">FROM</span> 資料表</span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> 欄位<span class="number">1</span>, 欄位<span class="number">2</span></span><br><span class="line"><span class="keyword">HAVING</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="operator">&gt;</span> <span class="number">1</span>;</span><br></pre></td></tr></table></figure>
+<h3 id="2-2-查看重複記錄的完整資訊">2.2 查看重複記錄的完整資訊</h3>
+<p>若要查看重複記錄的所有欄位資訊，可以使用以下方式：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">WITH</span> 重複資料 <span class="keyword">AS</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> 欄位<span class="number">1</span>, 欄位<span class="number">2</span></span><br><span class="line">    <span class="keyword">FROM</span> 資料表</span><br><span class="line">    <span class="keyword">GROUP</span> <span class="keyword">BY</span> 欄位<span class="number">1</span>, 欄位<span class="number">2</span></span><br><span class="line">    <span class="keyword">HAVING</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="operator">&gt;</span> <span class="number">1</span></span><br><span class="line">)</span><br><span class="line"><span class="keyword">SELECT</span> A.<span class="operator">*</span></span><br><span class="line"><span class="keyword">FROM</span> 資料表 A</span><br><span class="line"><span class="keyword">INNER</span> <span class="keyword">JOIN</span> 重複資料 B</span><br><span class="line">    <span class="keyword">ON</span> A.欄位<span class="number">1</span> <span class="operator">=</span> B.欄位<span class="number">1</span></span><br><span class="line">    <span class="keyword">AND</span> A.欄位<span class="number">2</span> <span class="operator">=</span> B.欄位<span class="number">2</span>;</span><br></pre></td></tr></table></figure>
+<h2 id="3-進階查詢技巧">3. 進階查詢技巧</h2>
+<h3 id="3-1-使用-ROW-NUMBER-函數">3.1 使用 ROW_NUMBER() 函數</h3>
+<p>ROW_NUMBER() 在每個重複群組內編號，再依號碼篩選。下例 <code>WHERE row_num &gt; 1</code> 取出每組第二筆以後的記錄（即「多出來的那些」），若需要列出整組重複列（含第一筆），請改用 CTE 回頭 JOIN 原表，或改用 2.2 節的做法：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">WITH</span> 編號資料 <span class="keyword">AS</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> <span class="operator">*</span>,</span><br><span class="line">           <span class="built_in">ROW_NUMBER</span>() <span class="keyword">OVER</span>(<span class="keyword">PARTITION</span> <span class="keyword">BY</span> 欄位<span class="number">1</span>, 欄位<span class="number">2</span> </span><br><span class="line">                            <span class="keyword">ORDER</span> <span class="keyword">BY</span> 欄位<span class="number">3</span>) <span class="keyword">as</span> row_num</span><br><span class="line">    <span class="keyword">FROM</span> 資料表</span><br><span class="line">)</span><br><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span></span><br><span class="line"><span class="keyword">FROM</span> 編號資料</span><br><span class="line"><span class="keyword">WHERE</span> row_num <span class="operator">&gt;</span> <span class="number">1</span>;</span><br></pre></td></tr></table></figure>
+<h3 id="3-2-使用-EXISTS-子查詢">3.2 使用 EXISTS 子查詢</h3>
+<p>這種方法的語意直觀，適合中小型資料量或已在比對欄位上建立索引的情境。注意：這是 correlated subquery，外層每一列都會觸發一次內層掃描，在資料量大且缺乏索引時複雜度接近 O(n²)，效能不如視窗函數 ROW_NUMBER()：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span></span><br><span class="line"><span class="keyword">FROM</span> 資料表 A</span><br><span class="line"><span class="keyword">WHERE</span> <span class="keyword">EXISTS</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> <span class="number">1</span></span><br><span class="line">    <span class="keyword">FROM</span> 資料表 B</span><br><span class="line">    <span class="keyword">WHERE</span> A.欄位<span class="number">1</span> <span class="operator">=</span> B.欄位<span class="number">1</span></span><br><span class="line">    <span class="keyword">AND</span> A.欄位<span class="number">2</span> <span class="operator">=</span> B.欄位<span class="number">2</span></span><br><span class="line">    <span class="keyword">AND</span> A.主鍵 <span class="operator">&lt;&gt;</span> B.主鍵</span><br><span class="line">);</span><br></pre></td></tr></table></figure>
+<h2 id="4-實務案例分析">4. 實務案例分析</h2>
+<p>假設設備檢查資料表以「設備名稱 + 位置代碼」為業務唯一鍵，但沒有建 UNIQUE constraint，導致重複寫入。查法如下：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 先確認哪些業務鍵重複及筆數</span></span><br><span class="line"><span class="keyword">WITH</span> 重複設備 <span class="keyword">AS</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> </span><br><span class="line">        設備名稱,</span><br><span class="line">        位置代碼</span><br><span class="line">    <span class="keyword">FROM</span> 設備檢查表</span><br><span class="line">    <span class="keyword">GROUP</span> <span class="keyword">BY</span> </span><br><span class="line">        設備名稱,</span><br><span class="line">        位置代碼</span><br><span class="line">    <span class="keyword">HAVING</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="operator">&gt;</span> <span class="number">1</span></span><br><span class="line">)</span><br><span class="line"><span class="comment">-- 再拉回所有重複列的完整資料（含設備ID，方便後續刪除）</span></span><br><span class="line"><span class="keyword">SELECT</span> </span><br><span class="line">    檢查表.<span class="operator">*</span> </span><br><span class="line"><span class="keyword">FROM</span> 設備檢查表 檢查表</span><br><span class="line"><span class="keyword">INNER</span> <span class="keyword">JOIN</span> 重複設備</span><br><span class="line">    <span class="keyword">ON</span> 檢查表.設備名稱 <span class="operator">=</span> 重複設備.設備名稱</span><br><span class="line">    <span class="keyword">AND</span> 檢查表.位置代碼 <span class="operator">=</span> 重複設備.位置代碼</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> 檢查表.設備名稱, 檢查表.位置代碼, 檢查表.設備ID;</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p>重複判斷鍵應使用業務邏輯上「應唯一」的欄位組合（如姓名+生日、email、序號等），而非代理主鍵（如自增 ID）。代理主鍵每列都不同，放進 GROUP BY 永遠查不到重複。</p>
+</blockquote>
+<h2 id="5-效能優化建議">5. 效能優化建議</h2>
+<ol>
+<li>
+<p><strong>善用索引</strong>：</p>
+<ul>
+<li>在常用於群組或排序的欄位上建立適當的索引</li>
+<li>複合索引的欄位順序要配合查詢條件</li>
+</ul>
+</li>
+<li>
+<p><strong>依資料量選查法</strong>：</p>
+<ul>
+<li>小資料量或比對欄位有索引：GROUP BY / EXISTS 都可</li>
+<li>大資料量無索引：優先用 ROW_NUMBER()（單次掃描）；EXISTS correlated subquery 複雜度接近 O(n²)，效能顯著較差</li>
+</ul>
+</li>
+<li>
+<p><strong>避免全表掃描</strong>：</p>
+<ul>
+<li>盡可能加入 WHERE 條件縮小查詢範圍</li>
+<li>使用覆蓋索引減少資料讀取</li>
+</ul>
+</li>
+</ol>
+<h2 id="總結">總結</h2>
+<p>幾個落地要點：</p>
+<ul>
+<li>定期對關鍵資料表跑 GROUP BY + HAVING 做健康檢查</li>
+<li>在業務唯一鍵上加 UNIQUE constraint 或 UNIQUE INDEX，從源頭防止重複寫入</li>
+<li>大表查重前先在比對欄位建索引，或縮小 WHERE 範圍，避免全表掃描</li>
+<li>確認查到重複後，搭配 ROW_NUMBER() + CTE 做 DELETE，保留每組最小（或最大）ID 那筆</li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/SQL/">SQL</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ba945afd/">https://kyosora.github.io/posts/ba945afd/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fba945afd%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fba945afd%2F&amp;text=SQL%E6%9F%A5%E8%A9%A2%E9%87%8D%E8%A4%87%E8%B3%87%E6%96%99%E6%8C%87%E5%8D%97" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fba945afd%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ba945afd/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ba945afd/" data-title="SQL查詢重複資料指南" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/911f3916/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">DuckDNS:免費且簡單的動態DNS服務</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/6c5d6830/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">使用 NSSM 將 EXE 包裝成 Windows 服務</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/e5401adb/">
+          <img src="/images/posts/legacy-e5401adb-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 空間查詢操作指南</span>
+          <span class="related-date">2024-11-01</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dacc99e3/">
+          <img src="/images/posts/legacy-dacc99e3-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL中的CASE語法：強大而靈活的條件表達式</span>
+          <span class="related-date">2024-09-19</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7d99f85e/">
+          <img src="/images/posts/legacy-7d99f85e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">在 SQL Server 中尋找忘記的欄位位置</span>
+          <span class="related-date">2024-05-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/b7827369/">
+          <img src="/images/posts/legacy-b7827369-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">如何快速查詢資料庫檢視表(View)的欄位資訊</span>
+          <span class="related-date">2024-10-23</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ba945afd/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

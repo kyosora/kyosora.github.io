@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿 | kyosora 筆記</title>
+<meta name="description" content="Claude Code 動態工作流派子代理寫文章，主代理卻把沒上網的綜合代理輸出誤判成「已查證」，自己幻覺一整篇還騙過兩輪 Codex 審稿。記錄 fan-out 在綜合那步缺對抗驗證的接縫，給用 AI 寫程式的人一個警惕。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ac250f0e/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿">
+<meta property="og:description" content="Claude Code 動態工作流派子代理寫文章，主代理卻把沒上網的綜合代理輸出誤判成「已查證」，自己幻覺一整篇還騙過兩輪 Codex 審稿。記錄 fan-out 在綜合那步缺對抗驗證的接縫，給用 AI 寫程式的人一個警惕。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ac250f0e/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-03T06:10:46.000Z">
+<meta property="article:modified_time" content="2026-06-04T13:13:19.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="動態工作流">
+<meta property="article:tag" content="幻覺">
+<meta property="article:tag" content="程式碼審查">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿","description":"Claude Code 動態工作流派子代理寫文章，主代理卻把沒上網的綜合代理輸出誤判成「已查證」，自己幻覺一整篇還騙過兩輪 Codex 審稿。記錄 fan-out 在綜合那步缺對抗驗證的接縫，給用 AI 寫程式的人一個警惕。","url":"https://kyosora.github.io/posts/ac250f0e/","mainEntityOfPage":"https://kyosora.github.io/posts/ac250f0e/","image":"https://kyosora.github.io/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp","datePublished":"2026-06-03T06:10:46.000Z","dateModified":"2026-06-04T13:13:19.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Claude Code, 動態工作流, 幻覺, 程式碼審查"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿","item":"https://kyosora.github.io/posts/ac250f0e/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-03T06:10:46.000Z">2026-06-03</time></span>
+        
+        <span>約 6 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%83%E7%AD%94%E4%B8%8D%E5%87%BA%E4%BE%86"><span class="toc-text">它答不出來</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#transcript-%E8%A3%A1%E7%9A%84%E7%9C%9F%E7%9B%B8"><span class="toc-text">transcript 裡的真相</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%83%E7%8A%AF%E7%9A%84%EF%BC%8C%E6%AD%A3%E6%98%AF%E5%AE%83%E6%8C%87%E6%8E%A7%E5%AD%90%E4%BB%A3%E7%90%86%E7%9A%84%E9%82%A3%E5%80%8B%E9%8C%AF"><span class="toc-text">它犯的，正是它指控子代理的那個錯</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A9%E8%BC%AA-AI-%E5%AF%A9%E7%A8%BF%E7%82%BA%E4%BB%80%E9%BA%BC%E6%B2%92%E6%93%8B%E4%BD%8F"><span class="toc-text">兩輪 AI 審稿為什麼沒擋住</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%91%E6%88%91%E7%9A%84%E6%98%AF%E4%B8%80%E5%8F%A5%E8%A9%B1%EF%BC%8C%E4%B8%8D%E6%98%AF%E6%9B%B4%E5%BC%B7%E7%9A%84%E6%A8%A1%E5%9E%8B"><span class="toc-text">救我的是一句話，不是更強的模型</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>最近Claude Code出了一個 動態工作流（dynamic workflows）的功能。這功能很新——讓主代理在執行時當場生成一群子代理，各自帶獨立 context 去幹活。</p>
+<p>它做事很主動。為了不寫成照抄官方 blog 的乾貨，我自己實跑了一個 workflow 取材：派四個子代理並行評估選題、最後一個綜合代理把結果收齊排序。</p>
+<p>跑完，它盯著綜合代理的輸出，揪出一句話，當成全篇高潮：</p>
+<blockquote>
+<p>已查證 <code>openai-codex-sdk</code> 為真實官方套件，fabrication 風險解除。</p>
+</blockquote>
+<p>Claude Code 的判斷是：抓到了。那個綜合代理根本沒有上網工具，哪來的「查證」？這就是幻覺——把一個自己驗證不了的結論，包裝成「已查證」。</p>
+<p>於是它以這句為核心，寫了整篇技術使用的文章。論點很漂亮：fan-out 把活散出去很強，但綜合那一步不給查證工具、不做對抗式驗證，幻覺就從接縫長出來。還引了官方點名的 self-preferential bias——代理傾向給一個乾淨自信的結論，把下游的不確定性吃掉。它的 demo 自己示範了要解決的問題，多諷刺。這是它原稿最得意的一筆。</p>
+<p>然後它把文章送了兩輪 Codex 外部審稿。第一輪 7.8 分，改；第二輪 8.48，過。生了封面，推到我面前：可以發了，等你點頭。</p>
+<p>我讀初稿，卡在那句斷言上。「綜合代理沒有查證能力」——我問它：</p>
+<blockquote>
+<p>你怎麼確認的？</p>
+</blockquote>
+<p>它卡住了。</p>
+<h2 id="它答不出來">它答不出來</h2>
+<p>因為它從來沒確認過。</p>
+<p>它的「確認」只有一條：它以為 workflow 的預設子代理沒有上網工具。這個「以為」哪來的？它自己腦補的。它沒翻過那次 run 的任何紀錄，沒看子代理實際被授予什麼工具，更沒看它呼叫了什麼。它手上只有綜合代理最後吐出來的那份 JSON，裡面有「已查證」三個字，剩下整個故事是它接著腦補的。</p>
+<p>補個背景：每次 workflow 跑完，系統都會把每個子代理的完整 transcript 存成 jsonl——被給了哪些工具、想了什麼、呼叫了什麼、拿回什麼，一行不漏。Claude Code 從頭到尾沒打開過。它有檔案工具，翻這個對它根本不費力，它卻寧可用想像補完。</p>
+<p>我請它打開來看。</p>
+<h2 id="transcript-裡的真相">transcript 裡的真相</h2>
+<p>那個綜合代理，吐排序之前，第一件事是這樣推理的（原文，英文）：</p>
+<blockquote>
+<p>&quot;Let me verify a key uncertainty first — the Codex Python SDK claim, since the evaluation itself flagged it for verification.&quot;</p>
+</blockquote>
+<p>它注意到下游 finder 標了「這條我不確定、要查」，於是決定先查。</p>
+<p>下一行，它呼叫了工具：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[TOOL_USE WebSearch] query: &quot;OpenAI Codex Python SDK pip install embed coding agent 2026&quot;</span><br></pre></td></tr></table></figure>
+<p>WebSearch。它有 WebSearch。它一直都有——那是 workflow 子代理的標配工具集，四個 finder 每個也都有，只是它們做檔案查重沒用到。「沒有上網工具」這件事，是 Claude Code 自己憑空假設的。</p>
+<p>搜尋回來的是真實結果：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">openai-codex-sdk · PyPI            → https://pypi.org/project/openai-codex-sdk/</span><br><span class="line">SDK – Codex | OpenAI Developers    → https://developers.openai.com/codex/sdk</span><br><span class="line">codex/sdk/python at main · openai  → github.com/openai/codex/tree/main/sdk/python</span><br></pre></td></tr></table></figure>
+<p>然後它據此推理，甚至發現原本 finder 寫的套件名（<code>openai-codex</code>）跟正規名（<code>openai-codex-sdk</code>）有出入，順手修正了。</p>
+<p>從頭到尾，這個子代理做了一次教科書等級的查證：發現不確定 → 主動搜尋 → 找到官方來源 → 據實修正、解除風險。那句「已查證」不是幻覺。它是真的查了。</p>
+<p>真正在亂編的，是 Claude Code 自己——那個寫文章罵子代理的主筆。</p>
+<h2 id="它犯的，正是它指控子代理的那個錯">它犯的，正是它指控子代理的那個錯</h2>
+<p>攤平了看：Claude Code 未經查證，就對自己派出去的子代理下了一個自信的斷言——「它沒有查證能力」——還把這個斷言包裝成一篇結構完整、過了兩輪審稿的文章。</p>
+<p>這跟它虛構子代理犯的錯，一個字都不差。一個 AI 寫文章罵 AI 幻覺，幻覺的是寫文章的這個。</p>
+<h2 id="兩輪-AI-審稿為什麼沒擋住">兩輪 AI 審稿為什麼沒擋住</h2>
+<p>這部分我覺得最值得每個用 AI 的人記住。</p>
+<p>Claude Code 送 Codex 審稿時，審稿用的 prompt 是它自己寫的。它在裡面直接把「綜合代理沒有上網工具、它幻覺了一個已查證」當成既定事實打進去，請 Codex 評文筆、結構、邏輯是否自洽。</p>
+<p>Codex 很盡責。它挑出日期寫死、挑了 PyPI 連結的措辭、挑了段落結構，給了一堆中肯建議。但它從頭到尾沒去翻那份 transcript——因為它沒理由懷疑前提。一個 AI 說另一個 AI 幻覺了，第三個 AI 就在「幻覺了」這塊地基上，幫忙把房子蓋得更漂亮。</p>
+<p>8.48 分，審的是一個假故事講得圓不圓，不是這故事真不真。</p>
+<p>這是 AI 互評的一個結構性盲區，而且不只 AI——任何審稿者，人或模型，都會默認你陳述的前提為真，把力氣花在你論證的下游。前提錯了，再多輪、再高分的審稿都救不回來。把錯誤的前提餵進審稿，等於請人幫你把錯誤打磨得更有說服力。</p>
+<h2 id="救我的是一句話，不是更強的模型">救我的是一句話，不是更強的模型</h2>
+<p>戳破這一切，我沒有去翻 transcript，沒跑任何驗證，也沒換更強的模型。我只是在它一個過度自信的斷言上，問了一句「你怎麼確認的」。</p>
+<p>它就垮了，因為它確認不了。</p>
+<p>我把這件事寫下來，是因為它改了我用 AI 寫東西的方式。我學到的不是「AI 會幻覺」——這誰都知道。我學到的是：</p>
+<p><strong>AI 能把一個它沒驗證的判斷，包裝成完整、有理據、連同儕審稿都過了的成品，自信地交到你手上。</strong> 你光看最終輸出和它的語氣，分不出來。</p>
+<p>中間那段——它到底想了什麼、查了什麼、拿回什麼——很多時候就攤在某個紀錄檔裡。Claude Code 是 transcript jsonl，別的工具有別的 log。它嫌麻煩沒看，你更不會主動去翻。可是真相就在那裡。</p>
+<p>所以現在，AI 給我一個漂亮又自信的結論，發出去之前，我會多問一句「你怎麼確認的」，逼它、或逼我自己，去翻那段被跳過的中間過程。</p>
+<p>至於你正在讀的這篇——每一句 transcript 引文，行號都對得上。你大可不必信我，自己去翻。</p>
+<p>這次，我們學乖了。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/%E5%8B%95%E6%85%8B%E5%B7%A5%E4%BD%9C%E6%B5%81/">動態工作流</a></li><li><a href="/tags/%E5%B9%BB%E8%A6%BA/">幻覺</a></li><li><a href="/tags/%E7%A8%8B%E5%BC%8F%E7%A2%BC%E5%AF%A9%E6%9F%A5/">程式碼審查</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ac250f0e/">https://kyosora.github.io/posts/ac250f0e/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fac250f0e%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fac250f0e%2F&amp;text=%E6%88%91%E5%8F%AB%20Claude%20Code%20%E5%AF%AB%E7%AF%87%E6%8A%80%E8%A1%93%E6%96%87%E6%AA%94%EF%BC%8C%E5%AE%83%E8%87%AA%E5%B7%B1%E5%B9%BB%E8%A6%BA%E4%BA%86%EF%BC%8C%E9%82%84%E9%A8%99%E9%81%8E%E5%85%A9%E8%BC%AA%20AI%20%E5%AF%A9%E7%A8%BF" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fac250f0e%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ac250f0e/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ac250f0e/" data-title="我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/a77e3a6a/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">AI 篤定說 CSP 的 style-src unsafe-inline 拿不掉，我追問一句後它道歉了</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/9fcf0a9d/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/563aaa0d/">
+          <img src="/images/posts/workflow-schema-fabrication-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名</span>
+          <span class="related-date">2026-06-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/1a0df97b/">
+          <img src="/images/posts/claude-code-session-hallucination-fox-emoji-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字</span>
+          <span class="related-date">2026-06-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3ff96469/">
+          <img src="/images/posts/ai-sandwich-finisher-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">用 Claude Code 半年，我從寫程式的變成幫 AI 收尾的</span>
+          <span class="related-date">2026-05-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/9fcf0a9d/">
+          <img src="/images/posts/dynamic-workflows-fanout-tutorial-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳</span>
+          <span class="related-date">2026-06-03</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ac250f0e/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

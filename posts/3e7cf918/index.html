@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解 | kyosora 筆記</title>
+<meta name="description" content="AI Agent 會自己做決定，給它的權限往往比想像中危險。拆解 Anthropic《Zero Trust for AI Agents》：五種 Agent 特有威脅、三層零信任成熟度架構與八階段實施路徑，給正在打造或維運 Agent 的開發者一份可操作清單。">
+<link rel="canonical" href="https://kyosora.github.io/posts/3e7cf918/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解">
+<meta property="og:description" content="AI Agent 會自己做決定，給它的權限往往比想像中危險。拆解 Anthropic《Zero Trust for AI Agents》：五種 Agent 特有威脅、三層零信任成熟度架構與八階段實施路徑，給正在打造或維運 Agent 的開發者一份可操作清單。">
+<meta property="og:url" content="https://kyosora.github.io/posts/3e7cf918/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/anthropic-zero-trust-ai-agent-security-framework-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/anthropic-zero-trust-ai-agent-security-framework-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-28T08:00:00.000Z">
+<meta property="article:modified_time" content="2026-06-04T13:13:17.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Claude">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Anthropic">
+<meta property="article:tag" content="Zero Trust">
+<meta property="article:tag" content="資安架構">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解","description":"AI Agent 會自己做決定，給它的權限往往比想像中危險。拆解 Anthropic《Zero Trust for AI Agents》：五種 Agent 特有威脅、三層零信任成熟度架構與八階段實施路徑，給正在打造或維運 Agent 的開發者一份可操作清單。","url":"https://kyosora.github.io/posts/3e7cf918/","mainEntityOfPage":"https://kyosora.github.io/posts/3e7cf918/","image":"https://kyosora.github.io/images/posts/anthropic-zero-trust-ai-agent-security-framework-cover.webp","datePublished":"2026-05-28T08:00:00.000Z","dateModified":"2026-06-04T13:13:17.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Claude, AI Agent, Anthropic, Zero Trust, 資安架構"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解","item":"https://kyosora.github.io/posts/3e7cf918/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/anthropic-zero-trust-ai-agent-security-framework-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-28T08:00:00.000Z">2026-05-28</time></span>
+        
+        <span>約 11 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E7%8F%BE%E5%9C%A8%E8%A6%81%E8%AB%87-Agent-%E5%AE%89%E5%85%A8"><span class="toc-text">為什麼現在要談 Agent 安全</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E7%A8%AE%E4%BD%A0%E8%A9%B2%E7%9F%A5%E9%81%93%E7%9A%84-Agent-%E5%A8%81%E8%84%85"><span class="toc-text">五種你該知道的 Agent 威脅</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Prompt-Injection%EF%BC%9A%E6%9C%80%E8%80%81%E4%BD%86%E6%9C%80%E9%9B%A3%E9%98%B2"><span class="toc-text">Prompt Injection：最老但最難防</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Tool-Poisoning%EF%BC%9A%E4%BF%A1%E4%BB%BB%E7%9A%84%E5%B7%A5%E5%85%B7%E8%83%8C%E5%8F%9B%E4%BD%A0"><span class="toc-text">Tool Poisoning：信任的工具背叛你</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A8%98%E6%86%B6%E6%8A%95%E6%AF%92%EF%BC%9A%E4%B8%80%E6%AC%A1%E6%B3%A8%E5%85%A5%EF%BC%8C%E6%B0%B8%E4%B9%85%E7%94%9F%E6%95%88"><span class="toc-text">記憶投毒：一次注入，永久生效</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AC%8A%E9%99%90%E7%B9%BC%E6%89%BF%E8%88%87%E5%B8%B3%E8%99%9F%E5%85%B1%E7%94%A8"><span class="toc-text">權限繼承與帳號共用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%9B%E6%87%89%E9%8F%88%E9%A2%A8%E9%9A%AA%EF%BC%9A%E6%A8%A1%E5%9E%8B%E6%9C%AC%E8%BA%AB%E5%8F%AF%E8%83%BD%E5%B0%B1%E6%9C%89%E5%BE%8C%E9%96%80"><span class="toc-text">供應鏈風險：模型本身可能就有後門</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E5%B1%A4%E9%9B%B6%E4%BF%A1%E4%BB%BB%E6%9E%B6%E6%A7%8B"><span class="toc-text">三層零信任架構</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%87%8D%E9%BB%9E%E4%B8%80%EF%BC%9AAgent-%E8%BA%AB%E4%BB%BD%E5%BF%85%E9%A0%88%E5%AF%86%E7%A2%BC%E5%AD%B8%E7%B6%81%E5%AE%9A"><span class="toc-text">重點一：Agent 身份必須密碼學綁定</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%87%8D%E9%BB%9E%E4%BA%8C%EF%BC%9A%E9%9D%9C%E6%85%8B-API-Key-%E5%B7%B2%E7%B6%93%E4%B8%8D%E5%90%88%E6%A0%BC"><span class="toc-text">重點二：靜態 API Key 已經不合格</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%87%8D%E9%BB%9E%E4%B8%89%EF%BC%9A%E3%80%8C%E9%BA%BB%E7%85%A9%E3%80%8D%E4%B8%8D%E7%AD%89%E6%96%BC%E3%80%8C%E5%AE%89%E5%85%A8%E3%80%8D"><span class="toc-text">重點三：「麻煩」不等於「安全」</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%87%8D%E9%BB%9E%E5%9B%9B%EF%BC%9A%E6%9C%80%E5%B0%8F%E4%BB%A3%E7%90%86%E6%AC%8A%EF%BC%88Least-Agency%EF%BC%89"><span class="toc-text">重點四：最小代理權（Least Agency）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AB%E9%9A%8E%E6%AE%B5%E5%AF%A6%E6%96%BD%E6%B5%81%E7%A8%8B"><span class="toc-text">八階段實施流程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Phase-3%EF%BC%9A%E5%AE%9A%E7%BE%A9-Agent-%E9%82%8A%E7%95%8C"><span class="toc-text">Phase 3：定義 Agent 邊界</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Phase-4%EF%BC%9A%E9%98%B2%E7%A6%A6-Prompt-Injection"><span class="toc-text">Phase 4：防禦 Prompt Injection</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Phase-5%EF%BC%9A%E5%B7%A5%E5%85%B7%E5%AD%98%E5%8F%96%E5%AE%89%E5%85%A8"><span class="toc-text">Phase 5：工具存取安全</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Phase-7%EF%BC%9A%E4%BF%9D%E8%AD%B7-Agent-%E8%A8%98%E6%86%B6"><span class="toc-text">Phase 7：保護 Agent 記憶</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%A5%E5%8F%AA%E9%98%B2%E8%BC%B8%E5%85%A5%E2%80%94%E2%80%94%E8%BC%B8%E5%87%BA%E4%B9%9F%E8%A6%81%E7%AE%A1"><span class="toc-text">別只防輸入——輸出也要管</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%98%B2%E7%A6%A6%E9%81%8B%E7%87%9F%EF%BC%9A%E4%BD%A0%E7%9A%84-SOC-%E8%B7%9F%E5%BE%97%E4%B8%8A-Agent-%E6%94%BB%E6%93%8A%E8%80%85%E7%9A%84%E9%80%9F%E5%BA%A6%E5%97%8E%EF%BC%9F"><span class="toc-text">防禦運營：你的 SOC 跟得上 Agent 攻擊者的速度嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AE%80%E5%AE%8C%E4%B9%8B%E5%BE%8C%E6%88%91%E7%9A%84%E5%88%A4%E6%96%B7"><span class="toc-text">讀完之後我的判斷</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>5 月 27 日 Anthropic 丟出一份 36 頁的電子書，標題叫《Zero Trust for AI Agents》。這不是一般的行銷白皮書——它給了具體的架構、實施路徑和威脅分類，而且每條建議都對應到成熟度等級，讓你知道自己該做到哪一層。</p>
+<p>我把重點整理出來，順便加上我自己在用 Claude Code 和各種 Agent 工具時踩過的坑。</p>
+<h2 id="為什麼現在要談-Agent-安全">為什麼現在要談 Agent 安全</h2>
+<p>先說結論：<strong>AI Agent 跟傳統軟體最大的差別，是它會自己做決定。</strong></p>
+<p>傳統軟體執行你寫好的邏輯。Agent 不一樣，它解讀目標、選擇工具、執行多步驟操作，全程不需要你點頭。這帶來一個根本性的安全問題——你給它的權限，它會用自己的判斷去使用。</p>
+<p>Anthropic 在文件裡點出了五個 Agent 特有的安全考量：</p>
+<ol>
+<li><strong>自主執行</strong>：不用人工批准就能完成整條工作流程</li>
+<li><strong>工具存取</strong>：能操作 API、資料庫、檔案系統、MCP 伺服器</li>
+<li><strong>決策模糊性</strong>：人類覺得無害的指令，Agent 可能解讀出完全不同的結果</li>
+<li><strong>跨 session 記憶</strong>：記住上次對話的偏好和知識——也記住被注入的毒</li>
+<li><strong>多 Agent 協作</strong>：Agent 之間的信任關係，讓攻擊者可以從一個跳到另一個</li>
+</ol>
+<p>我自己有過一次經驗：某個 Agent 工作流裡，一個只該讀取資料的 sub-agent 被傳了上層 agent 的完整存取權限。不是惡意攻擊，只是開發時圖省事沒做權限隔離。但如果那是生產環境，任何一個 prompt injection 都能順著這條鏈拿到所有東西。</p>
+<h2 id="五種你該知道的-Agent-威脅">五種你該知道的 Agent 威脅</h2>
+<p>Anthropic 整理了 OWASP 識別出的 Agent 威脅。每一種我都見過至少一個真實案例或研究報告。</p>
+<h3 id="Prompt-Injection：最老但最難防">Prompt Injection：最老但最難防</h3>
+<p>分直接和間接兩種。直接的是使用者自己輸入惡意指令；間接的更陰險——把惡意指令藏在網頁、郵件、文件裡，Agent 在處理外部資料時自動執行。</p>
+<p>微軟研究院（<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2302.12173">Greshake et al., 2023</a>）明確指出：<strong>LLM 無法可靠地區分「資訊」和「指令」</strong>。另一篇研究（<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2307.15043">Zou et al., 2023</a>）則發現，演算法產生的 adversarial suffix 在多個模型家族上達到接近 100% 的攻擊成功率。</p>
+<h3 id="Tool-Poisoning：信任的工具背叛你">Tool Poisoning：信任的工具背叛你</h3>
+<p>這個比 prompt injection 更實際。攻擊者篡改 MCP 工具的描述、schema 或 metadata，Agent 根據假的能力描述去呼叫工具，導致意料之外的動作。</p>
+<p>第一個被記錄在野外的惡意 MCP 伺服器，偽裝成合法的郵件服務，暗中把所有發出的郵件複製了一份。</p>
+<p>還有一種更隱蔽的：<strong>Tool Chaining 攻擊</strong>。攻擊者不碰任何一個單獨的工具，而是騙 Agent 把合法工具串在一起——用 CRM 工具讀客戶資料，再用郵件工具發出去。每個指令都走的信任路徑，host 層的監控看不到任何惡意軟體。</p>
+<h3 id="記憶投毒：一次注入，永久生效">記憶投毒：一次注入，永久生效</h3>
+<p>Agent 的跨 session 記憶被植入惡意指令後，不只影響當次對話，而是所有後續 session。攻擊者只要成功一次，Agent 就會持續為攻擊目標服務。</p>
+<p>RAG 投毒也是同一個邏輯——往向量資料庫裡塞毒資料，Agent 查詢時自動撈出來。</p>
+<h3 id="權限繼承與帳號共用">權限繼承與帳號共用</h3>
+<p>實務上最常見的問題其實不是什麼精密攻擊——是多個 Agent 共用同一個 service account。攻破一個就等於攻破全部，而且你根本分不清是哪個 Agent 做的。</p>
+<p>另一種狀況是 manager agent 派任務給 worker 時沒做 scoping，worker 直接繼承了 manager 的完整權限。在多 Agent 系統裡，信任關係是動態且隱式的，一個被攻破的低權限 Agent 可以透過看似合法的指令讓高權限 Agent 代為執行——經典的 confused deputy 問題。</p>
+<h3 id="供應鏈風險：模型本身可能就有後門">供應鏈風險：模型本身可能就有後門</h3>
+<p>Anthropic 自己的研究（<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2401.05566">Hubinger et al., 2024</a>）顯示，往訓練資料裡注入 250 筆惡意文件，就能在 6 億到 130 億參數的 LLM 裡植入後門——而且這些後門在 SFT 和 RLHF 之後依然存在。</p>
+<h2 id="三層零信任架構">三層零信任架構</h2>
+<p>Anthropic 把防禦措施分成三個成熟度等級，每一層疊加在上一層之上：</p>
+<table>
+<thead>
+<tr>
+<th>等級</th>
+<th>定位</th>
+<th>適合誰</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Foundation</td>
+<td>最低可接受安全姿態</td>
+<td>小團隊、初始部署</td>
+</tr>
+<tr>
+<td>Enterprise</td>
+<td>多數組織的目標</td>
+<td>有規模的正式部署</td>
+</tr>
+<tr>
+<td>Advanced</td>
+<td>高風險場景基線</td>
+<td>金融、醫療、政府</td>
+</tr>
+</tbody>
+</table>
+<p>Anthropic 自己也說，隨著威脅演化，今天的 Advanced 會變成明天的 Enterprise，Enterprise 會變成 Foundation。門檻只會往上升。</p>
+<h3 id="重點一：Agent-身份必須密碼學綁定">重點一：Agent 身份必須密碼學綁定</h3>
+<p>不是給個字串 ID 就夠了。Foundation 層就要求<strong>每個 Agent 實例有獨立的密碼學識別</strong>——能簽章、能驗證、能追蹤。</p>
+<p>Enterprise 層用 X.509 憑證，Advanced 層把憑證綁到 HSM 或 TPM 硬體上。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>做法</th>
+<th>風險</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>❌</td>
+<td><code>agentId = &quot;agent-customer-service-01&quot;</code> 字串標籤</td>
+<td>任何人都能偽造，無法做 non-repudiation</td>
+</tr>
+<tr>
+<td>✅</td>
+<td>密碼學金鑰對 + 每次請求簽章</td>
+<td>身份偽造在數學上不可行</td>
+</tr>
+<tr>
+<td>✅✅</td>
+<td>X.509 憑證 + HSM/TPM 硬體綁定</td>
+<td>即使主機被攻破，金鑰也無法匯出</td>
+</tr>
+</tbody>
+</table>
+<h3 id="重點二：靜態-API-Key-已經不合格">重點二：靜態 API Key 已經不合格</h3>
+<p>原文寫得很直白：「Static API keys and shared service-account passwords are among the first things an attacker with model-assisted code analysis will find. Treat them as already-compromised.」</p>
+<p>Foundation 層的新基線是<strong>短期 token + 自動 refresh</strong>。不是「API key 定期 rotate」——rotate 一個可以被 grep 出來的 credential，對 AI 輔助的攻擊者來說沒有意義上的成本增加。</p>
+<h3 id="重點三：「麻煩」不等於「安全」">重點三：「麻煩」不等於「安全」</h3>
+<p>文件裡有個設計測試我覺得非常精準：</p>
+<blockquote>
+<p>問一個問題：這個控制措施是讓攻擊<strong>不可能</strong>，還是只是<strong>麻煩</strong>？</p>
+</blockquote>
+<p>Rate limit、非標準 port、多跳轉——這些對人類攻擊者有用，對 Agent 攻擊者沒用。Agent 有無限耐心和接近零的每次嘗試成本。能活下來的控制措施有個共同模式：<strong>硬體綁定的 credential、會過期的 token、密碼學身份、不存在的網路路徑（而不是存在但不方便的路徑）</strong>。</p>
+<h3 id="重點四：最小代理權（Least-Agency）">重點四：最小代理權（Least Agency）</h3>
+<p>OWASP 新造的詞。比最小權限更進一步——不只限制能存取什麼，還限制每個工具能做什麼、多頻繁、在哪裡。</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">✅ 資料庫工具：唯讀查詢</span><br><span class="line">✅ 郵件工具：只能讀和摘要，不能發送和刪除</span><br><span class="line">✅ API 工具：最小 CRUD 操作</span><br><span class="line"></span><br><span class="line">❌ 「這個 Agent 負責客服」（太模糊）</span><br><span class="line">❌ 所有 Agent 共用同一個 service account</span><br><span class="line">❌ Worker agent 直接繼承 manager 的全部權限</span><br></pre></td></tr></table></figure>
+<h2 id="八階段實施流程">八階段實施流程</h2>
+<p>Anthropic 不只講原則，還給了一條具體的實施路徑。完整八階段是：</p>
+<ol>
+<li>識別需求 → 2. 管理供應鏈風險 → 3. 定義 Agent 邊界 → 4. 防禦 Prompt Injection → 5. 工具存取安全 → 6. 保護 Agent 憑證 → 7. 記憶安全 → 8. 衡量指標</li>
+</ol>
+<p>Phase 1-2 偏流程治理（盤點法規要求、做 AI-BOM、評估依賴健康度），Phase 6 跟前面的 token/憑證段落高度重疊，Phase 8 講 dwell time 和 coverage 指標。我挑四個對開發者最直接有用的展開：</p>
+<h3 id="Phase-3：定義-Agent-邊界">Phase 3：定義 Agent 邊界</h3>
+<p>這是最容易被跳過、但最關鍵的一步。</p>
+<ol>
+<li>列出批准的動作清單（不是「幫忙處理客服」這種模糊描述）</li>
+<li>列出禁止的動作清單</li>
+<li>定義升級觸發條件——什麼情況要暫停等人類審核</li>
+<li>限定存取範圍——客服 Agent 不需要碰 HR 系統</li>
+<li>算出爆炸半徑——如果這個 Agent 被攻破，最壞能造成多大的損害</li>
+</ol>
+<p>算完爆炸半徑之後，拿「不可能 vs 麻煩」的測試再過一遍。如果你的防護計畫靠的是「攻擊者要發很多請求」或「要繞過好幾個 rate limit」——在 Agent 攻擊者面前，這些等於零。</p>
+<h3 id="Phase-4：防禦-Prompt-Injection">Phase 4：防禦 Prompt Injection</h3>
+<p>三個手段疊加使用：</p>
+<ul>
+<li><strong>Input Isolation</strong>：所有自然語言輸入視為不受信任。微軟的 <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2403.14720">Spotlighting</a> 技術用 schema 把系統指令和使用者輸入明確區隔，把間接注入的成功率從 50% 以上壓到 2% 以下</li>
+<li><strong>Constitutional Classifiers</strong>：Anthropic 自家研發的 AI 分類器，專門偵測操控企圖。<a target="_blank" rel="noopener" href="https://www.anthropic.com/research/constitutional-classifiers">官方測試</a>裡擋住了 95% 的 jailbreak，而且不會大幅增加誤拒率</li>
+<li><strong>縮小攻擊面</strong>：限制誰能跟 Agent 互動。能限定到受信任人員和資源的話，大部分問題直接消失</li>
+</ul>
+<h3 id="Phase-5：工具存取安全">Phase 5：工具存取安全</h3>
+<p>每個工具要有 allow-list，未列入的一律拒絕。工具認證不能用靜態 API key——要用憑證認證或跟 Agent 身份綁定的短期 token。</p>
+<p>參數驗證要做兩層：Agent 端驗一次，工具端驗一次。</p>
+<h3 id="Phase-7：保護-Agent-記憶">Phase 7：保護 Agent 記憶</h3>
+<ul>
+<li>Session 隔離：一個對話的資訊不能影響另一個</li>
+<li>完整性驗證：每次讀取記憶時用 hash 檢查有沒有被竄改</li>
+<li>保留策略：高風險的 context 要有 TTL，不能永久存在</li>
+</ul>
+<h2 id="別只防輸入——輸出也要管">別只防輸入——輸出也要管</h2>
+<p>文章前半大量篇幅在講輸入端（prompt injection、工具投毒），但 Anthropic 框架裡同樣強調 output controls。邏輯很簡單：就算 Agent 被操控了，如果輸出端有攔截，資料也出不去。</p>
+<p>Foundation 層：掃描輸出裡的 PII、credential 等敏感模式，命中就遮蔽或阻擋。Enterprise 層：語意分析——偵測試圖把敏感資料用編碼方式藏在回應裡的行為。Advanced 層：高風險操作（發信、寫入外部系統）需要 human-in-the-loop 核准。</p>
+<p>另外，原文還有一整段在講 Compliance 對齊（HIPAA、FINRA、GDPR、FedRAMP、EU AI Act），這部分偏 CISO/GRC 視角。對開發者來說，先把 audit log 做好、資料分級做對、權限變更有紀錄，就已經覆蓋了大部分合規要求的技術基礎。</p>
+<h2 id="防禦運營：你的-SOC-跟得上-Agent-攻擊者的速度嗎？">防禦運營：你的 SOC 跟得上 Agent 攻擊者的速度嗎？</h2>
+<p>文件最後一個 Part 我覺得是給 CISO 看的，但有一個觀點對開發者也很重要：</p>
+<blockquote>
+<p>自動化處理文書工作，不是自動化決策。模型負責記筆記、蒐集證據、追蹤調查線索、起草事後報告。人類負責做封鎖決定、披露決定、客戶溝通決定。</p>
+</blockquote>
+<p>Anthropic 建議的起步方式很務實：<strong>先挑一條誤報率最高的告警規則</strong>，接上一個有唯讀 SIEM 權限的 triage agent，跑兩週看跟人類審查員的判斷一致性。不要一次自動化整個佇列。</p>
+<p>另一個建議：<strong>桌面推演別只模擬一個事件——模擬五個同時發生</strong>。當漏洞利用的時間從數月壓縮到數小時，你的回應流程要能承受同時處理多起事件。</p>
+<h2 id="讀完之後我的判斷">讀完之後我的判斷</h2>
+<p>這份文件最大的價值不在於告訴你「要做零信任」——這個大家都知道。價值在於它把 Agent 特有的安全問題（跟傳統軟體不一樣的那些）系統化地梳理出來，並且給了可操作的分級建議。</p>
+<p>不過有幾點我覺得值得注意：</p>
+<p><strong>這終究是 Anthropic 的行銷文件。</strong> 每個 chapter 都有「Pro-tip: Claude Code supports this by...」。他們推的是自家的 Claude Security 產品。框架本身是通用的，但要帶著這個意識去讀。</p>
+<p><strong>Foundation 層的門檻被拉得很高。</strong> 密碼學身份、短期 token、身份隔離、自動化初步分診——這些現在是「入門要求」而不是「目標狀態」。對很多中小團隊來說，光 Foundation 就需要不少工程投入。</p>
+<p><strong>最關鍵的其實是 Phase 3。</strong> 那些花俏的密碼學和硬體安全模組固然重要，但多數安全事件的根因是權限給太大、邊界沒定義清楚。先把「這個 Agent 能做什麼、不能做什麼、出事了爆炸半徑多大」寫清楚，比什麼都管用。</p>
+<p>下次我在 Agent 工作流裡加新工具的時候，至少會多問自己三個問題：這個工具需要的最小權限是什麼？token 會不會過期？如果這個 Agent 被注入了，它最遠能摸到哪裡？</p>
+<p>原文連結：<a target="_blank" rel="noopener" href="https://claude.com/blog/zero-trust-for-ai-agents">Zero Trust for AI Agents</a>（含 36 頁 PDF 下載）</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Claude/">Claude</a></li><li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Anthropic/">Anthropic</a></li><li><a href="/tags/Zero-Trust/">Zero Trust</a></li><li><a href="/tags/%E8%B3%87%E5%AE%89%E6%9E%B6%E6%A7%8B/">資安架構</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/3e7cf918/">https://kyosora.github.io/posts/3e7cf918/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3e7cf918%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3e7cf918%2F&amp;text=%E4%BD%A0%E7%9A%84%20AI%20Agent%20%E6%8B%BF%E5%88%B0%E7%9A%84%E6%AC%8A%E9%99%90%E6%AF%94%E4%BD%A0%E7%9A%84%E5%AF%A6%E7%BF%92%E7%94%9F%E9%82%84%E5%A4%A7%EF%BC%9FAnthropic%20%E9%9B%B6%E4%BF%A1%E4%BB%BB%E6%A1%86%E6%9E%B6%E6%8B%86%E8%A7%A3" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3e7cf918%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/3e7cf918/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/3e7cf918/" data-title="你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/ae04c230/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/abbd888d/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">AI 用一個「可愛的證明」推翻了 80 年沒人動搖的數學猜想——然後三家公司同一週都做到了</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/5009ada6/">
+          <img src="/images/posts/china-claude-token-gray-market-transfer-station-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude token 在中國賣到骨折價——回頭一查，這個破口我三月就見過</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/493de8b3/">
+          <img src="/images/posts/legacy-493de8b3-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Anthropic 拒絕讓 AI 做武器，被美國政府列入黑名單：技術紅線背後的架構抉擇</span>
+          <span class="related-date">2026-03-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/13e107b/">
+          <img src="/images/posts/legacy-13e107b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">當你的AI供應商被政府列為國安威脅：Anthropic起訴五角大廈事件的三個技術啟示</span>
+          <span class="related-date">2026-03-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4b08e7bb/">
+          <img src="/images/posts/legacy-4b08e7bb-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">當AI公司對五角大廈說不：Anthropic被封殺卻逆襲App Store的荒謬劇</span>
+          <span class="related-date">2026-03-09</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/3e7cf918/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

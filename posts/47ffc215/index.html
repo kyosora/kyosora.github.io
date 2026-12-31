@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>setTimeout 和 JavaScript 的 Event Loop 運作原理 | kyosora 筆記</title>
+<meta name="description" content="單執行緒的 JavaScript 為什麼能做非同步？從呼叫堆疊、Web API、回呼佇列到事件循環四大組件，逐步追蹤 setTimeout 被呼叫後到底發生什麼，搞懂延遲執行為何不準時，給想釐清非同步運作機制的前端工程師。">
+<link rel="canonical" href="https://kyosora.github.io/posts/47ffc215/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="setTimeout 和 JavaScript 的 Event Loop 運作原理">
+<meta property="og:description" content="單執行緒的 JavaScript 為什麼能做非同步？從呼叫堆疊、Web API、回呼佇列到事件循環四大組件，逐步追蹤 setTimeout 被呼叫後到底發生什麼，搞懂延遲執行為何不準時，給想釐清非同步運作機制的前端工程師。">
+<meta property="og:url" content="https://kyosora.github.io/posts/47ffc215/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-47ffc215-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-47ffc215-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-03-08T10:33:42.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="JavaScript">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"setTimeout 和 JavaScript 的 Event Loop 運作原理","description":"單執行緒的 JavaScript 為什麼能做非同步？從呼叫堆疊、Web API、回呼佇列到事件循環四大組件，逐步追蹤 setTimeout 被呼叫後到底發生什麼，搞懂延遲執行為何不準時，給想釐清非同步運作機制的前端工程師。","url":"https://kyosora.github.io/posts/47ffc215/","mainEntityOfPage":"https://kyosora.github.io/posts/47ffc215/","image":"https://kyosora.github.io/images/posts/legacy-47ffc215-cover.webp","datePublished":"2024-03-08T10:33:42.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"JavaScript"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"setTimeout 和 JavaScript 的 Event Loop 運作原理","item":"https://kyosora.github.io/posts/47ffc215/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-47ffc215-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">setTimeout 和 JavaScript 的 Event Loop 運作原理</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-03-08T10:33:42.000Z">2024-03-08</time></span>
+        
+        <span>約 3 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#JavaScript-%E7%9A%84%E5%96%AE%E5%9F%B7%E8%A1%8C%E7%B7%92%E7%89%B9%E6%80%A7"><span class="toc-text">JavaScript 的單執行緒特性</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8B%E4%BB%B6%E5%BE%AA%E7%92%B0%E7%9A%84%E5%9B%9B%E5%80%8B%E7%B5%84%E4%BB%B6"><span class="toc-text">事件循環的四個組件</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#setTimeout-%E7%9A%84%E9%81%8B%E4%BD%9C%E6%B5%81%E7%A8%8B"><span class="toc-text">setTimeout 的運作流程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AF%84%E4%BE%8B%EF%BC%9AsetTimeout-0-%E7%82%BA%E4%BB%80%E9%BA%BC%E9%82%84%E6%98%AF%E6%9C%80%E5%BE%8C%E8%B7%91"><span class="toc-text">範例：setTimeout 0 為什麼還是最後跑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8B%E4%BB%B6%E5%BE%AA%E7%92%B0%E8%AE%93-JS-%E8%83%BD%E5%81%9A%E9%9D%9E%E9%98%BB%E5%A1%9E-I-O"><span class="toc-text">事件循環讓 JS 能做非阻塞 I&#x2F;O</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>JavaScript 是單執行緒語言，一次只能執行一個操作。如果所有事情都同步跑，任何耗時任務都會卡住整個程式——這就是事件循環（Event Loop）存在的原因，也是 <code>setTimeout</code> 能讓你「稍後再執行」的底層機制。</p>
+<h2 id="JavaScript-的單執行緒特性">JavaScript 的單執行緒特性</h2>
+<p>單執行緒的意思是：呼叫堆疊只有一條，同時只能有一段程式碼在跑。長時間的同步操作（例如複雜運算或等待 I/O）一旦佔住堆疊，使用者介面就會完全卡死、無法回應任何輸入。</p>
+<p>非同步程式設計的核心思路是：<strong>把等待的部分交出去，主執行緒繼續跑其他的</strong>，等結果回來再接手。</p>
+<h2 id="事件循環的四個組件">事件循環的四個組件</h2>
+<p>理解事件循環前，先認識它的基本組成：</p>
+<ol>
+<li><strong>呼叫堆疊（Call Stack）</strong>：記錄目前正在執行的函式，採後進先出（LIFO）結構。</li>
+<li><strong>Web API</strong>：瀏覽器提供的環境能力，包括計時器（<code>setTimeout</code>、<code>setInterval</code>）、網路請求（<code>fetch</code>）、DOM 事件等。這些操作不在 JS 引擎內跑，而是交給瀏覽器的底層執行緒處理。</li>
+<li><strong>回呼佇列（Callback Queue / Task Queue）</strong>：Web API 完成後，把回呼函式排進這裡，等待被執行。</li>
+<li><strong>事件循環（Event Loop）</strong>：持續監看呼叫堆疊——只要堆疊清空，就從回呼佇列取出下一個任務推入堆疊執行。</li>
+</ol>
+<blockquote>
+<p>現代 JS 還有一條優先權更高的 <strong>Microtask Queue</strong>，專門處理 <code>Promise.then</code>、<code>queueMicrotask</code> 等。每次呼叫堆疊清空後，事件循環會<strong>先把 microtask queue 清空</strong>，才輪到回呼佇列。這篇聚焦 <code>setTimeout</code> 的 macrotask 行為，microtask 的細節值得另開一篇。</p>
+</blockquote>
+<h2 id="setTimeout-的運作流程">setTimeout 的運作流程</h2>
+<p><code>setTimeout(fn, delay)</code> 被呼叫後，執行路徑如下：</p>
+<ol>
+<li>JS 引擎把計時器交給 Web API，自己繼續往下跑。</li>
+<li>Web API 在背景計時，計時結束後把 <code>fn</code> 放進回呼佇列。</li>
+<li>事件循環發現呼叫堆疊清空，把 <code>fn</code> 取出推入堆疊執行。</li>
+</ol>
+<p>重點是：<strong><code>setTimeout</code> 的 delay 是「最少等這麼久」，不是「剛好等這麼久」</strong>。如果堆疊上還有大量同步程式碼在跑，回呼只能繼續等在佇列裡。</p>
+<h2 id="範例：setTimeout-0-為什麼還是最後跑">範例：setTimeout 0 為什麼還是最後跑</h2>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;開始&#x27;</span>);</span><br><span class="line"></span><br><span class="line"><span class="built_in">setTimeout</span>(<span class="function">() =&gt;</span> &#123;</span><br><span class="line">  <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;setTimeout 回呼&#x27;</span>);</span><br><span class="line">&#125;, <span class="number">0</span>);</span><br><span class="line"></span><br><span class="line"><span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;結束&#x27;</span>);</span><br></pre></td></tr></table></figure>
+<p>輸出：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">開始</span><br><span class="line">結束</span><br><span class="line">setTimeout 回呼</span><br></pre></td></tr></table></figure>
+<p>delay 設 0 也一樣：回呼先進 Web API、再進回呼佇列，要等到呼叫堆疊完全清空才有機會執行。所以它永遠跑在當下這批同步程式碼之後。</p>
+<p>另外，瀏覽器對 <code>setTimeout</code> 有一個最小延遲限制（HTML 規範定義的巢狀呼叫超過 5 層後最低 4ms），就算你寫 0，實際延遲也不會低於這個門檻。</p>
+<h2 id="事件循環讓-JS-能做非阻塞-I-O">事件循環讓 JS 能做非阻塞 I/O</h2>
+<p>靠著這個機制，JS 可以在等待網路回應、使用者點擊、計時器的同時，繼續處理其他事情，介面也不會失去回應。這就是為什麼單執行緒的 JS 在前端能應付複雜的互動場景。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/JavaScript/">JavaScript</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/47ffc215/">https://kyosora.github.io/posts/47ffc215/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F47ffc215%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F47ffc215%2F&amp;text=setTimeout%20%E5%92%8C%20JavaScript%20%E7%9A%84%20Event%20Loop%20%E9%81%8B%E4%BD%9C%E5%8E%9F%E7%90%86" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F47ffc215%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/47ffc215/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/47ffc215/" data-title="setTimeout 和 JavaScript 的 Event Loop 運作原理" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/8589441f/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Vue 3 資料傳遞</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/941b0eb3/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">深入理解 JavaScript 的 async/await</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/e65bf34d/">
+          <img src="/images/posts/legacy-e65bf34d-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">深入解析：處理中文數字的自訂排序函數</span>
+          <span class="related-date">2024-06-13</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7f403031/">
+          <img src="/images/posts/legacy-7f403031-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">JavaScript字串搜索方法比較：indexOf vs includes vs filter</span>
+          <span class="related-date">2024-05-06</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8311066/">
+          <img src="/images/posts/legacy-8311066-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Promise 和 setTimeout 的深入解析</span>
+          <span class="related-date">2024-03-14</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2f83e8a9/">
+          <img src="/images/posts/legacy-2f83e8a9-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">JS防抖（Debouncing）與節流（Throttling）</span>
+          <span class="related-date">2024-03-11</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/47ffc215/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

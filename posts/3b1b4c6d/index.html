@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeepSeek-R1 憑什麼便宜又能推理？拆解 GRPO 與 MoE，還原真實的效能和成本 | kyosora 筆記</title>
+<meta name="description" content="DeepSeek-R1 又便宜又會推理，背後是什麼技術？拆解 GRPO 強化學習與 671B MoE 架構，給查證過的真實 benchmark 與 API 定價，並提醒哪些流傳的效能對比數字其實湊不出來。">
+<link rel="canonical" href="https://kyosora.github.io/posts/3b1b4c6d/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="DeepSeek-R1 憑什麼便宜又能推理？拆解 GRPO 與 MoE，還原真實的效能和成本">
+<meta property="og:description" content="DeepSeek-R1 又便宜又會推理，背後是什麼技術？拆解 GRPO 強化學習與 671B MoE 架構，給查證過的真實 benchmark 與 API 定價，並提醒哪些流傳的效能對比數字其實湊不出來。">
+<meta property="og:url" content="https://kyosora.github.io/posts/3b1b4c6d/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-3b1b4c6d-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-3b1b4c6d-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2025-01-24T10:30:06.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="DeepSeek">
+<meta property="article:tag" content="大型語言模型">
+<meta property="article:tag" content="API成本">
+<meta property="article:tag" content="技術評測">
+<meta property="article:tag" content="強化學習">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"DeepSeek-R1 憑什麼便宜又能推理？拆解 GRPO 與 MoE，還原真實的效能和成本","description":"DeepSeek-R1 又便宜又會推理，背後是什麼技術？拆解 GRPO 強化學習與 671B MoE 架構，給查證過的真實 benchmark 與 API 定價，並提醒哪些流傳的效能對比數字其實湊不出來。","url":"https://kyosora.github.io/posts/3b1b4c6d/","mainEntityOfPage":"https://kyosora.github.io/posts/3b1b4c6d/","image":"https://kyosora.github.io/images/posts/legacy-3b1b4c6d-cover.webp","datePublished":"2025-01-24T10:30:06.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"DeepSeek, 大型語言模型, API成本, 技術評測, 強化學習"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"DeepSeek-R1 憑什麼便宜又能推理？拆解 GRPO 與 MoE，還原真實的效能和成本","item":"https://kyosora.github.io/posts/3b1b4c6d/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-3b1b4c6d-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">DeepSeek-R1 憑什麼便宜又能推理？拆解 GRPO 與 MoE，還原真實的效能和成本</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2025-01-24T10:30:06.000Z">2025-01-24</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#R1-%E6%80%8E%E9%BA%BC%E5%AD%B8%E6%9C%83%E6%8E%A8%E7%90%86%EF%BC%9AGRPO"><span class="toc-text">R1 怎麼學會推理：GRPO</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9E%B6%E6%A7%8B%E7%82%BA%E4%BB%80%E9%BA%BC%E7%9C%81%EF%BC%9AMoE-%E5%8A%A0-MLA"><span class="toc-text">架構為什麼省：MoE 加 MLA</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E5%AF%A6%E7%9A%84-benchmark"><span class="toc-text">真實的 benchmark</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E5%AF%A6%E7%9A%84%E6%88%90%E6%9C%AC%E5%B8%B3"><span class="toc-text">真實的成本帳</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%B6%E5%B0%BE"><span class="toc-text">收尾</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>DeepSeek-R1 在 2025 年 1 月 20 日發布時，最讓人意外的不是它會推理，而是它又會推理又便宜。同樣一題複雜推理，成本可能只有 GPT-4o 的零頭。</p>
+<p>便宜加上能推理，這組合怎麼來的？這篇拆 R1 背後的兩個關鍵——它怎麼學會推理、架構為什麼省——順便把網路上幾個對不上的數字澄清掉。</p>
+<h2 id="R1-怎麼學會推理：GRPO">R1 怎麼學會推理：GRPO</h2>
+<p>R1 會推理，靠的是強化學習，而且是一種叫 GRPO（Group Relative Policy Optimization）的做法。</p>
+<p>傳統訓練推理模型，常要人工標註大量「正確的推理步驟」餵給模型學。GRPO 換了個思路：對同一個問題讓模型生成一組答案，用組內互相比較的相對好壞當獎勵訊號，不需要額外訓練一個 critic 模型來打分，也不靠人工標推理軌跡。</p>
+<p>最有意思的是它的前身 R1-Zero——純靠這套強化學習，模型自己「長出」了長鏈推理的能力。AIME 2024 這個數學競賽 benchmark，pass@1 從 15.6% 一路漲到 71.0%，中間沒有人教它該怎麼一步步想。</p>
+<p>實際使用時，R1 會把思考過程放在 <code>&lt;think&gt;&lt;/think&gt;</code> 標籤之間，再給最終答案；走 DeepSeek API 的話，這段思維鏈會放在 <code>reasoning_content</code> 欄位回傳，跟正式答案分開。</p>
+<h2 id="架構為什麼省：MoE-加-MLA">架構為什麼省：MoE 加 MLA</h2>
+<p>便宜這邊，關鍵在架構。R1 是 671B 參數的 MoE（Mixture of Experts，混合專家）模型，但每次推理只啟動其中約 37B——你有一支很大的專家團隊，但每個問題只叫醒相關的幾個，算力花在刀口上。</p>
+<p>另一個省的地方是 MLA（Multi-head Latent Attention）。它把注意力機制裡很吃記憶體的 KV cache 壓到低維空間——可以想成把一疊攤開的講義先摺好收進抽屜，要用再展開，佔的空間小很多。加上訓練用 FP8 混合精度，整體把成本壓得很低。</p>
+<p>所以 R1 的便宜不是玄學，是 MoE 少算、MLA 省記憶體、FP8 省訓練疊出來的。</p>
+<h2 id="真實的-benchmark">真實的 benchmark</h2>
+<p>講到數字就要小心了，因為這也是 R1 相關介紹最容易出錯的地方。</p>
+<p>R1 的 MMLU 大約 90.8%，確實高於 GPT-4o（約 88.7%）和 Claude 3.5 Sonnet（約 88.3%）。但它沒有「刷新世界紀錄」——同期 OpenAI 的 o1 大約 91.8%，仍在 R1 之上，DeepSeek 官方自己也說 R1 略低於 o1。</p>
+<p>蒸餾版也要看清楚定位。DeepSeek-R1-Distill-Qwen-32B 在數學和推理很強（AIME 72.6、MATH-500 94.3），體積小、適合本地部署或資源有限的場景；但它官方對標的是 o1-mini，不是 GPT-4o。把它講成「整體性能接近 GPT-4o」是搞錯了對照組。</p>
+<h2 id="真實的成本帳">真實的成本帳</h2>
+<p>幾個主流模型的 API 定價（美元／百萬 tokens）：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>輸入</th>
+<th>輸出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek-R1</td>
+<td>0.55（快取未命中）/ 0.14（命中）</td>
+<td>2.19</td>
+</tr>
+<tr>
+<td>GPT-4o</td>
+<td>2.50</td>
+<td>10.00</td>
+</tr>
+<tr>
+<td>Claude 3.5 Sonnet</td>
+<td>3.00</td>
+<td>15.00</td>
+</tr>
+<tr>
+<td>GPT-3.5-turbo</td>
+<td>0.50</td>
+<td>1.50</td>
+</tr>
+</tbody>
+</table>
+<p>光看輸出端，R1 比 GPT-4o 便宜約 78%、比 Claude 3.5 Sonnet 便宜約 85%。而且推理任務的輸出量常是輸入的數倍——模型要把整串思考過程吐出來——所以這差距反映在實際帳單上，比表面數字更明顯。</p>
+<p>順帶提醒一個判斷數字的原則：有些介紹會給出「R1 顯存佔用幾 GB、推理延遲幾毫秒，對比 GPT-4o 多少」這種精確對比。看到要存疑——GPT-4o 是閉源 API，OpenAI 從沒公布參數量、顯存或內部延遲，這類拿來跟它逐項比較的精確數字，多半是湊出來的。R1 是 671B 模型，完整跑起來的硬體需求也遠不是消費級顯卡那個量級。</p>
+<h2 id="收尾">收尾</h2>
+<p>R1 的意義，與其說是「贏過誰」，不如說是把「會推理的模型」這件事的成本門檻整個拉低了，而且是開源的。GRPO 證明了不靠大量人工標註也能訓出推理能力，這對後面的開源模型影響很大。</p>
+<p>我的建議是：R1 值得用、性價比是真的，但選型時自己跑一遍你真正的任務，別只看別人轉貼的 benchmark 數字——尤其那些跟閉源模型逐項對比的精確數字，先打個問號。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/DeepSeek/">DeepSeek</a></li><li><a href="/tags/%E5%A4%A7%E5%9E%8B%E8%AA%9E%E8%A8%80%E6%A8%A1%E5%9E%8B/">大型語言模型</a></li><li><a href="/tags/API%E6%88%90%E6%9C%AC/">API成本</a></li><li><a href="/tags/%E6%8A%80%E8%A1%93%E8%A9%95%E6%B8%AC/">技術評測</a></li><li><a href="/tags/%E5%BC%B7%E5%8C%96%E5%AD%B8%E7%BF%92/">強化學習</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/3b1b4c6d/">https://kyosora.github.io/posts/3b1b4c6d/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3b1b4c6d%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3b1b4c6d%2F&amp;text=DeepSeek-R1%20%E6%86%91%E4%BB%80%E9%BA%BC%E4%BE%BF%E5%AE%9C%E5%8F%88%E8%83%BD%E6%8E%A8%E7%90%86%EF%BC%9F%E6%8B%86%E8%A7%A3%20GRPO%20%E8%88%87%20MoE%EF%BC%8C%E9%82%84%E5%8E%9F%E7%9C%9F%E5%AF%A6%E7%9A%84%E6%95%88%E8%83%BD%E5%92%8C%E6%88%90%E6%9C%AC" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3b1b4c6d%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/3b1b4c6d/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/3b1b4c6d/" data-title="DeepSeek-R1 憑什麼便宜又能推理？拆解 GRPO 與 MoE，還原真實的效能和成本" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/e7617ff1/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">主管新任務來襲！資深工程師分享：7個訊號辨識成長機會或過勞陷阱</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/38af2cdf/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">IIS 網站被植入惡意轉址：用 Google Search Console 驗證擁有權與清查後門</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/16518dd2/">
+          <img src="/images/posts/legacy-16518dd2-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">DeepSeek V4 一直跳票？從華為晶片到兆級參數，中國 AI 的硬體困境</span>
+          <span class="related-date">2026-03-14</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dae68e3b/">
+          <img src="/images/posts/legacy-dae68e3b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">100 兆 tokens 告訴你：為什麼降價 10% 也救不了你的 LLM 產品</span>
+          <span class="related-date">2025-12-09</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/3b1b4c6d/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

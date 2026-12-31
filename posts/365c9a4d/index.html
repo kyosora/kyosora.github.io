@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能 | kyosora 筆記</title>
+<meta name="description" content="筆電關蓋放進背包卻自己開機，到目的地發現過熱又沒電？元凶是藍牙滑鼠在包裡誤觸喚醒系統。用 powercfg 與 WMI 關掉裝置的喚醒權限，附驗證指令與裝置管理員手動備案，給常帶筆電移動的人。">
+<link rel="canonical" href="https://kyosora.github.io/posts/365c9a4d/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能">
+<meta property="og:description" content="筆電關蓋放進背包卻自己開機，到目的地發現過熱又沒電？元凶是藍牙滑鼠在包裡誤觸喚醒系統。用 powercfg 與 WMI 關掉裝置的喚醒權限，附驗證指令與裝置管理員手動備案，給常帶筆電移動的人。">
+<meta property="og:url" content="https://kyosora.github.io/posts/365c9a4d/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-365c9a4d-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-365c9a4d-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2025-03-31T06:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="PowerShell">
+<meta property="article:tag" content="藍牙裝置">
+<meta property="article:tag" content="電池管理">
+<meta property="article:tag" content="Windows 技巧">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能","description":"筆電關蓋放進背包卻自己開機，到目的地發現過熱又沒電？元凶是藍牙滑鼠在包裡誤觸喚醒系統。用 powercfg 與 WMI 關掉裝置的喚醒權限，附驗證指令與裝置管理員手動備案，給常帶筆電移動的人。","url":"https://kyosora.github.io/posts/365c9a4d/","mainEntityOfPage":"https://kyosora.github.io/posts/365c9a4d/","image":"https://kyosora.github.io/images/posts/legacy-365c9a4d-cover.webp","datePublished":"2025-03-31T06:30:00.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"PowerShell, 藍牙裝置, 電池管理, Windows 技巧"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能","item":"https://kyosora.github.io/posts/365c9a4d/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-365c9a4d-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2025-03-31T06:30:00.000Z">2025-03-31</time></span>
+        
+        <span>約 7 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BD%AA%E9%AD%81%E7%A6%8D%E9%A6%96%EF%BC%9A%E8%97%8D%E7%89%99%E8%A3%9D%E7%BD%AE%E7%9A%84%E5%96%9A%E9%86%92%E6%AC%8A%E9%99%90"><span class="toc-text">罪魁禍首：藍牙裝置的喚醒權限</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%9A%E5%85%88%E7%9C%8B%E6%B8%85%E6%A5%9A%E8%AA%B0%E8%83%BD%E5%96%9A%E9%86%92%E9%9B%BB%E8%85%A6"><span class="toc-text">第一步：先看清楚誰能喚醒電腦</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%9A%E7%94%A8-powercfg-%E7%B2%BE%E6%BA%96%E9%97%9C%E6%8E%89%E5%AE%83"><span class="toc-text">第二步：用 powercfg 精準關掉它</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%B2%E9%9A%8E%EF%BC%9A%E7%94%A8-WMI-%E6%89%B9%E6%AC%A1%E8%99%95%E7%90%86%E8%97%8D%E7%89%99%E8%A3%9D%E7%BD%AE"><span class="toc-text">進階：用 WMI 批次處理藍牙裝置</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A2%BA%E8%AA%8D%E8%A8%AD%E5%AE%9A%E7%9C%9F%E7%9A%84%E7%94%9F%E6%95%88"><span class="toc-text">確認設定真的生效</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%8D%E6%83%B3%E7%A2%B0%E5%91%BD%E4%BB%A4%E5%88%97%EF%BC%9F%E8%A3%9D%E7%BD%AE%E7%AE%A1%E7%90%86%E5%93%A1%E4%B8%80%E6%A8%A3%E8%83%BD%E8%A8%AD"><span class="toc-text">不想碰命令列？裝置管理員一樣能設</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%90%E6%9E%9C"><span class="toc-text">成果</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>昨天我又被這個問題坑了一次。筆電關蓋放進背包，騎車到咖啡廳，打開包準備開工——機器燙手、電量歸零、已經自動關機。整個下午的計畫泡湯。</p>
+<p>這不是第一次。我的 Steam Deck 也中過同樣的招：放包裡沒事，拿出來卻發燙、掉電掉得莫名其妙。元凶我早就懷疑過，這次決定把它揪出來釘死：<strong>藍牙滑鼠在背包裡被擠壓、滾動，被系統當成「使用者想喚醒電腦」的訊號，於是它就在密閉的包包裡偷偷醒過來，自己跑了一整個下午。</strong></p>
+<h2 id="罪魁禍首：藍牙裝置的喚醒權限">罪魁禍首：藍牙裝置的喚醒權限</h2>
+<p>Windows 預設讓不少連接的裝置具有「喚醒電腦」的權限，滑鼠和鍵盤尤其常見。這在桌機上有用——按一下滑鼠就把睡眠的機器叫起來。但對天天把筆電丟進背包移動的人來說，它是個災難。</p>
+<p>藍牙滑鼠在包裡稍微移動或被按到，系統就判定該醒了。結果電腦在沒有散熱空間的背包裡開機運轉，電力白白燒掉，長時間悶著還可能因為過熱傷到硬體。</p>
+<p>要解決它，得先搞清楚一件事：到底哪些裝置現在「有權限」叫醒你的電腦。</p>
+<h2 id="第一步：先看清楚誰能喚醒電腦">第一步：先看清楚誰能喚醒電腦</h2>
+<p>別急著寫一大段腳本掃全部裝置。Windows 內建的 <code>powercfg</code> 有一個指令，直接列出當下被授權喚醒系統的裝置清單，而且這份清單通常很短：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">powercfg /devicequery wake_armed</span><br></pre></td></tr></table></figure>
+<p>跑完你會看到類似這樣的輸出（裝置名稱依你的硬體而定）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">HID-compliant mouse (002)</span><br><span class="line">Logitech MX Master 3</span><br><span class="line">Intel(R) Wireless Bluetooth(R)</span><br></pre></td></tr></table></figure>
+<p>這份清單就是真正的問題來源。不在清單上的裝置根本沒有喚醒權限，不用碰。我第一次跑的時候才發現，能叫醒我筆電的其實只有兩個——藍牙滑鼠和藍牙介面卡，根本不需要動到其他幾十個裝置。</p>
+<h2 id="第二步：用-powercfg-精準關掉它">第二步：用 powercfg 精準關掉它</h2>
+<p>知道名字之後，停用就是一行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 名稱要跟 wake_armed 列出來的「完全一致」，含括號編號，用引號包起來</span></span><br><span class="line">powercfg /devicedisablewake <span class="string">&quot;Logitech MX Master 3&quot;</span></span><br></pre></td></tr></table></figure>
+<p>要注意兩件事，這是我踩過的坑：</p>
+<ul>
+<li><strong>必須用系統管理員身分執行 PowerShell。</strong> 一般權限跑會直接吐 <code>You do not have the permission to enable or disable device wake</code>。</li>
+<li><strong>裝置名稱要跟 <code>wake_armed</code> 列出來的字串一字不差</strong>，包含結尾的 <code>(002)</code> 這種編號。複製貼上最保險，別自己手打。</li>
+</ul>
+<p>如果哪天想反悔、把喚醒權限加回來，對應指令是 <code>powercfg /deviceenablewake &quot;&lt;裝置名稱&gt;&quot;</code>。</p>
+<p>對大多數人來說，<code>powercfg</code> 這條路就夠了：列出來、挑出藍牙那幾個、一個個 disable。它是官方工具、最可靠，也不會誤傷其他裝置。</p>
+<h2 id="進階：用-WMI-批次處理藍牙裝置">進階：用 WMI 批次處理藍牙裝置</h2>
+<p>如果你像我一樣常常換不同的藍牙滑鼠、鍵盤，每次重新配對後又得重跑一遍 <code>powercfg</code>，那可以走 WMI 這條路，直接針對「所有藍牙裝置」批次關閉喚醒。</p>
+<p>喚醒權限在驅動層對應的是 <code>root\wmi</code> 命名空間下的 <code>MSPower_DeviceWakeEnable</code> 類別，它有一個 <code>Enable</code> 屬性——<code>$true</code> 是允許喚醒，<code>$false</code> 是停用。做法是先用 <code>Get-PnpDevice</code> 抓出所有藍牙裝置的 PnP ID，再去 WMI 裡比對對應的實例：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 需以系統管理員身分執行</span></span><br><span class="line"><span class="comment"># 取得所有目前在線的藍牙裝置</span></span><br><span class="line"><span class="variable">$bluetoothDevices</span> = <span class="built_in">Get-PnpDevice</span> <span class="literal">-Class</span> Bluetooth <span class="literal">-PresentOnly</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 一次抓出所有可設定喚醒的 WMI 實例</span></span><br><span class="line"><span class="variable">$wakeInstances</span> = <span class="built_in">Get-CimInstance</span> <span class="literal">-Namespace</span> root/wmi <span class="literal">-ClassName</span> MSPower_DeviceWakeEnable</span><br><span class="line"></span><br><span class="line"><span class="keyword">foreach</span> (<span class="variable">$device</span> <span class="keyword">in</span> <span class="variable">$bluetoothDevices</span>) &#123;</span><br><span class="line">    <span class="variable">$pnpId</span> = <span class="variable">$device</span>.InstanceId</span><br><span class="line"></span><br><span class="line">    <span class="comment"># 關鍵：InstanceName 的大小寫與反斜線格式和 PnP ID 不一定一致，</span></span><br><span class="line">    <span class="comment"># 用 [regex]::escape 比對才不會因為 \ 被當成特殊字元而漏掉。</span></span><br><span class="line">    <span class="variable">$match</span> = <span class="variable">$wakeInstances</span> | <span class="built_in">Where-Object</span> &#123;</span><br><span class="line">        <span class="variable">$_</span>.InstanceName <span class="operator">-match</span> [<span class="type">regex</span>]::escape(<span class="variable">$pnpId</span>)</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (<span class="variable">$match</span>) &#123;</span><br><span class="line">        <span class="keyword">foreach</span> (<span class="variable">$inst</span> <span class="keyword">in</span> <span class="variable">$match</span>) &#123;</span><br><span class="line">            <span class="variable">$inst</span>.Enable = <span class="variable">$false</span></span><br><span class="line">            <span class="built_in">Set-CimInstance</span> <span class="literal">-InputObject</span> <span class="variable">$inst</span></span><br><span class="line">            <span class="built_in">Write-Host</span> <span class="string">&quot;已關閉喚醒：<span class="variable">$</span>(<span class="variable">$device</span>.FriendlyName)&quot;</span> <span class="literal">-ForegroundColor</span> Yellow</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;藍牙裝置喚醒權限處理完成&quot;</span> <span class="literal">-ForegroundColor</span> Green</span><br></pre></td></tr></table></figure>
+<p>這裡有個我繞了一段路才搞懂的細節：<code>MSPower_DeviceWakeEnable</code> 的 <code>InstanceName</code> 通常是大寫、結尾還會多帶一個 <code>_0</code>，而 <code>Get-PnpDevice</code> 給的 <code>InstanceId</code> 是含反斜線的原始格式，兩者直接用 <code>LIKE '%...%'</code> 比常常對不上。<code>[regex]::escape($pnpId)</code> 把反斜線等特殊字元跳脫掉，搭配 <code>-match</code> 才穩。如果你看到腳本跑完卻一個裝置都沒命中，十之八九就是卡在這。</p>
+<blockquote>
+<p>這個腳本有兩個會漏抓的情況，務必知道。第一，<code>Get-PnpDevice -Class Bluetooth</code> 抓的是「藍牙」類別的節點，但有些藍牙滑鼠／鍵盤的喚醒能力其實掛在它的 HID 層子節點上（InstanceId 是 <code>HID\...</code> 開頭、跟藍牙節點的 <code>BTHENUM\...</code> 對不起來），這種就比對不到、會被跳過。第二，<code>MSPower_DeviceWakeEnable</code> 只涵蓋驅動有暴露這個 WMI 介面的裝置，少數裝置根本查不到實例。所以<strong>跑完一定要用下一步的 <code>wake_armed</code> 再確認一次</strong>，還留在清單上的，就回頭用 <code>powercfg /devicedisablewake</code> 一個個補。WMI 這條是「能批次處理掉大部分」，不是「保證全部」。</p>
+</blockquote>
+<p>如果你偏好舊式的 <code>Get-WmiObject</code>，邏輯一樣，只是提交改動用的是 <code>psbase.Put()</code>：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$inst</span> = <span class="built_in">Get-WmiObject</span> <span class="literal">-Namespace</span> root\wmi <span class="literal">-Class</span> MSPower_DeviceWakeEnable |</span><br><span class="line">    <span class="built_in">Where-Object</span> &#123; <span class="variable">$_</span>.InstanceName <span class="operator">-match</span> [<span class="type">regex</span>]::escape(<span class="variable">$pnpId</span>) &#125;</span><br><span class="line"><span class="variable">$inst</span>.Enable = <span class="variable">$false</span></span><br><span class="line"><span class="variable">$inst</span>.psbase.Put()</span><br></pre></td></tr></table></figure>
+<h2 id="確認設定真的生效">確認設定真的生效</h2>
+<p>改完別憑感覺，回頭再跑一次第一步那條指令：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">powercfg /devicequery wake_armed</span><br></pre></td></tr></table></figure>
+<p>如果處理成功，剛剛關掉的藍牙裝置就不會再出現在這份清單裡。清單變短，甚至空了，就代表沒有任何裝置能在背包裡偷偷叫醒你的電腦了。這是最直接的驗證——比去查每個裝置的 <code>Enable</code> 屬性快得多。</p>
+<h2 id="不想碰命令列？裝置管理員一樣能設">不想碰命令列？裝置管理員一樣能設</h2>
+<p>如果你不熟命令列，圖形介面也做得到，只是要一個一個點：</p>
+<ol>
+<li>按 <code>Win + X</code>，選「裝置管理員」</li>
+<li>展開「藍牙」分類</li>
+<li>對你的藍牙滑鼠（或其他裝置）按右鍵，選「內容」</li>
+<li>切到「電源管理」分頁</li>
+<li>取消勾選「允許這個裝置喚醒電腦」</li>
+<li>按「確定」</li>
+<li>對每個藍牙裝置重複一次</li>
+</ol>
+<p>如果某個裝置的內容裡<strong>找不到「電源管理」分頁</strong>，代表它的驅動根本沒有暴露喚醒設定——這種裝置本來就不會出現在 <code>wake_armed</code> 清單裡，不用理它。</p>
+<p>裝置不多的話，這方法其實夠快，也最不容易出錯。要批次或常常重設才值得寫腳本。</p>
+<h2 id="成果">成果</h2>
+<p>設定完到現在，筆電再也沒在背包裡自己開過機。滑鼠在包裡怎麼滾、按鍵怎麼被壓，機器都安安靜靜睡著。我也順手把 Steam Deck 的同類設定處理掉，兩台帶出門的裝置都不再背著我偷偷耗電。</p>
+<p>說真的，這問題小到很容易被當成「電池本來就不耐」而忽略，但對天天背筆電移動的人，差別是「到了地方能直接開工」還是「先找插座續命半小時」。<code>powercfg /devicequery wake_armed</code> 這一條指令，是我覺得最該先記下來的——先看清楚誰有權限，剩下的都好辦。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/PowerShell/">PowerShell</a></li><li><a href="/tags/%E8%97%8D%E7%89%99%E8%A3%9D%E7%BD%AE/">藍牙裝置</a></li><li><a href="/tags/%E9%9B%BB%E6%B1%A0%E7%AE%A1%E7%90%86/">電池管理</a></li><li><a href="/tags/Windows-%E6%8A%80%E5%B7%A7/">Windows 技巧</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/365c9a4d/">https://kyosora.github.io/posts/365c9a4d/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F365c9a4d%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F365c9a4d%2F&amp;text=%E5%91%8A%E5%88%A5%E8%83%8C%E5%8C%85%E4%B8%AD%E8%87%AA%E5%8B%95%E5%96%9A%E9%86%92%E7%9A%84%E7%AD%86%E9%9B%BB%EF%BC%9A%E7%94%A8%20PowerShell%20%E4%B8%80%E9%8D%B5%E9%97%9C%E9%96%89%E8%97%8D%E7%89%99%E8%A3%9D%E7%BD%AE%E5%96%9A%E9%86%92%E5%8A%9F%E8%83%BD" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F365c9a4d%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/365c9a4d/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/365c9a4d/" data-title="告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/bf4f4549/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">IIS 401.3 權限錯誤完全解析：為什麼新增 IUSR 是救命關鍵</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/84f27add/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">告別Python套件地獄：為何資深工程師都在改用uv取代venv和conda？</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/3a7f9c21/">
+          <img src="/images/posts/legacy-3a7f9c21-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇</span>
+          <span class="related-date">2026-04-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8b54f310/">
+          <img src="/images/posts/legacy-8b54f310-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chocolatey 神技：兩行 PowerShell 搞定所有軟體重裝的煩惱</span>
+          <span class="related-date">2025-03-20</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ccd08425/">
+          <img src="/images/posts/iis-host-change-monitoring-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</span>
+          <span class="related-date">2026-12-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/e56ad1a1/">
+          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/28917f6b/">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</a><time datetime="2026-12-16T08:30:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/365c9a4d/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

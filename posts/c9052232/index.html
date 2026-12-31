@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hexo 圖片外掛套件使用教學與踩雷指南 | kyosora 筆記</title>
+<meta name="description" content="Hexo 用 hexo-asset-image、hexo-image-link 處理本地圖片，卻碰上路徑重複、發布後圖片掛掉、莫名多出資料夾層級？拆解兩套件在新版的相容性 BUG，附暫時性繞道與更穩定的替代方案，幫你少走除錯冤枉路。">
+<link rel="canonical" href="https://kyosora.github.io/posts/c9052232/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hexo 圖片外掛套件使用教學與踩雷指南">
+<meta property="og:description" content="Hexo 用 hexo-asset-image、hexo-image-link 處理本地圖片，卻碰上路徑重複、發布後圖片掛掉、莫名多出資料夾層級？拆解兩套件在新版的相容性 BUG，附暫時性繞道與更穩定的替代方案，幫你少走除錯冤枉路。">
+<meta property="og:url" content="https://kyosora.github.io/posts/c9052232/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-c9052232-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-c9052232-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-11-07T02:39:52.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="Hexo">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Hexo 圖片外掛套件使用教學與踩雷指南","description":"Hexo 用 hexo-asset-image、hexo-image-link 處理本地圖片，卻碰上路徑重複、發布後圖片掛掉、莫名多出資料夾層級？拆解兩套件在新版的相容性 BUG，附暫時性繞道與更穩定的替代方案，幫你少走除錯冤枉路。","url":"https://kyosora.github.io/posts/c9052232/","mainEntityOfPage":"https://kyosora.github.io/posts/c9052232/","image":"https://kyosora.github.io/images/posts/legacy-c9052232-cover.webp","datePublished":"2024-11-07T02:39:52.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"Hexo"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"Hexo 圖片外掛套件使用教學與踩雷指南","item":"https://kyosora.github.io/posts/c9052232/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-c9052232-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Hexo 圖片外掛套件使用教學與踩雷指南</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-11-07T02:39:52.000Z">2024-11-07</time></span>
+        
+        <span>約 2 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E8%A6%81%E7%94%A8%E6%9C%AC%E5%9C%B0%E5%9C%96%E7%89%87%EF%BC%9F"><span class="toc-text">為什麼要用本地圖片？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%AE%E5%89%8D%E9%81%87%E5%88%B0%E7%9A%84%E5%95%8F%E9%A1%8C"><span class="toc-text">目前遇到的問題</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#hexo-asset-image-%E7%9A%84%E7%8B%80%E6%B3%81"><span class="toc-text">hexo-asset-image 的狀況</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#hexo-image-link-%E7%9A%84%E7%8B%80%E6%B3%81"><span class="toc-text">hexo-image-link 的狀況</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%AE%E5%89%8D%E7%9A%84%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88"><span class="toc-text">目前的解決方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9A%AB%E6%99%82%E6%80%A7%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88"><span class="toc-text">暫時性解決方案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%BF%E4%BB%A3%E6%96%B9%E6%A1%88%EF%BC%9Ahexo-asset-img"><span class="toc-text">替代方案：hexo-asset-img</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E6%8F%90%E9%86%92"><span class="toc-text">小提醒</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>最近發現圖片處理真的有夠麻煩 (╯°□°）╯︵ ┻━┻<br>
+特別是在使用 <code>hexo-asset-image</code> 和 <code>hexo-image-link</code> 這兩個套件時，竟然發現它們在最新版本都有 BUG！？<br>
+來分享一下我的經驗，希望能幫大家省下一些除錯時間 (｡･ω･｡)</p>
+<h2 id="為什麼要用本地圖片？">為什麼要用本地圖片？</h2>
+<p>在開始之前，先來聊聊為什麼要選擇在本地存放圖片，而不是使用圖床：</p>
+<ul>
+<li>第三方圖床說不定哪天就掛掉，本地存放穩定多了</li>
+<li>文章和圖片放同一個資料夾，打包備份一次搞定</li>
+<li>離線也能看，不用擔心網路連線</li>
+<li>圖片跟文章放在同名資料夾，管理起來清楚很多</li>
+</ul>
+<h2 id="目前遇到的問題">目前遇到的問題</h2>
+<h3 id="hexo-asset-image-的狀況">hexo-asset-image 的狀況</h3>
+<p>最新版本在處理圖片路徑時會出現以下問題：</p>
+<ul>
+<li>圖片路徑重複出現</li>
+<li>預覽時正常，但發布後圖片掛掉</li>
+<li>有時會莫名其妙多出資料夾層級</li>
+</ul>
+<p>例如原始路徑：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/2024/03/07/文章名稱/圖片.jpg</span><br></pre></td></tr></table></figure>
+<p>結果變成：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/2024/03/07/文章名稱/03/07/文章名稱/圖片.jpg</span><br></pre></td></tr></table></figure>
+<p>或是域名是 <code>xxx.io</code> 的情況下，圖片路徑會從原本的 <code>/xxx.jpg</code> 變成 <code>/.io/xxx.jpg</code>。</p>
+<h3 id="hexo-image-link-的狀況">hexo-image-link 的狀況</h3>
+<p>這個套件也有類似的問題：</p>
+<ul>
+<li>路徑解析錯誤</li>
+<li>某些情況下完全無法顯示圖片</li>
+<li>與新版 Hexo 相容性不佳</li>
+</ul>
+<h2 id="目前的解決方案">目前的解決方案</h2>
+<h3 id="暫時性解決方案">暫時性解決方案</h3>
+<p>如果你一定要繼續用這些套件，可以：</p>
+<ul>
+<li>手動修改圖片路徑</li>
+<li>在 Markdown 中改用絕對路徑</li>
+</ul>
+<h3 id="替代方案：hexo-asset-img">替代方案：hexo-asset-img</h3>
+<p><code>hexo-asset-image</code> 從 Hexo 5 開始就已經失效，套件作者自己也這麼說。<br>
+目前改用 <code>hexo-asset-img</code> 後，圖片上傳到 GitHub Pages 有成功。</p>
+<p>安裝方式：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">npm install hexo-asset-img</span><br></pre></td></tr></table></figure>
+<p>安裝後，在 Markdown 裡用一般的相對路徑語法插圖即可，套件會自動轉換成 <code>asset_img</code> 格式。</p>
+<h2 id="小提醒">小提醒</h2>
+<ul>
+<li>裝套件前先確認跟你的 Hexo 版本相容</li>
+<li>本地跑 <code>hexo server</code> 確認圖片正常後再發布</li>
+<li>善用 Git 版本控制，改壞了還能還原</li>
+</ul>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/yiyungent/hexo-asset-img">hexo-asset-img GitHub</a></li>
+<li><a target="_blank" rel="noopener" href="https://hexo.io/zh-tw/docs/">Hexo 官方文件</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Hexo/">Hexo</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/c9052232/">https://kyosora.github.io/posts/c9052232/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc9052232%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc9052232%2F&amp;text=Hexo%20%E5%9C%96%E7%89%87%E5%A4%96%E6%8E%9B%E5%A5%97%E4%BB%B6%E4%BD%BF%E7%94%A8%E6%95%99%E5%AD%B8%E8%88%87%E8%B8%A9%E9%9B%B7%E6%8C%87%E5%8D%97" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc9052232%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/c9052232/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/c9052232/" data-title="Hexo 圖片外掛套件使用教學與踩雷指南" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/67b75693/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Content Security Policy 實戰：用 nonce、hash 與 strict-dynamic 擋 XSS</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/c2b8c278/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">在 .NET Core + Vue.js 專案中實作 CSRF 防護</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/b225451/">
+          <img src="/images/posts/hexo-view-transition-found-image-bloat-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石</span>
+          <span class="related-date">2026-06-22</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dd7829e1/">
+          <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">寫 HEXO 部落格更有效率！跨平台桌面編輯器推薦</span>
+          <span class="related-date">2024-12-21</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/b5f6bf3b/">
+          <img src="/images/posts/legacy-b5f6bf3b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">用於快速建立個人博客的強大工具-Hexo</span>
+          <span class="related-date">2024-01-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7cf056d5/">
+          <img src="/images/posts/nikke-launcher-cdn-sri-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI</span>
+          <span class="related-date">2026-11-05</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/c9052232/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

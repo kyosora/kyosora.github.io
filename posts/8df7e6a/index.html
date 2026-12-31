@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使用 Python 和 FFmpeg 打造簡易影片轉換器 | kyosora 筆記</title>
+<meta name="description" content="想自己做一個能選檔、轉檔、顯示狀態的影片轉換器？用 Python 的 tkinter 搭起圖形介面，再以 ffmpeg-python 綁定呼叫 FFmpeg 完成格式轉換。逐段解析檔案選擇與轉換核心程式碼，給想結合 GUI 與影音處理練手的 Python 初學者。">
+<link rel="canonical" href="https://kyosora.github.io/posts/8df7e6a/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="使用 Python 和 FFmpeg 打造簡易影片轉換器">
+<meta property="og:description" content="想自己做一個能選檔、轉檔、顯示狀態的影片轉換器？用 Python 的 tkinter 搭起圖形介面，再以 ffmpeg-python 綁定呼叫 FFmpeg 完成格式轉換。逐段解析檔案選擇與轉換核心程式碼，給想結合 GUI 與影音處理練手的 Python 初學者。">
+<meta property="og:url" content="https://kyosora.github.io/posts/8df7e6a/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-8df7e6a-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-8df7e6a-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-09-26T09:56:07.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="FFmpeg">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"使用 Python 和 FFmpeg 打造簡易影片轉換器","description":"想自己做一個能選檔、轉檔、顯示狀態的影片轉換器？用 Python 的 tkinter 搭起圖形介面，再以 ffmpeg-python 綁定呼叫 FFmpeg 完成格式轉換。逐段解析檔案選擇與轉換核心程式碼，給想結合 GUI 與影音處理練手的 Python 初學者。","url":"https://kyosora.github.io/posts/8df7e6a/","mainEntityOfPage":"https://kyosora.github.io/posts/8df7e6a/","image":"https://kyosora.github.io/images/posts/legacy-8df7e6a-cover.webp","datePublished":"2024-09-26T09:56:07.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"Python, FFmpeg"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"使用 Python 和 FFmpeg 打造簡易影片轉換器","item":"https://kyosora.github.io/posts/8df7e6a/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-8df7e6a-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">使用 Python 和 FFmpeg 打造簡易影片轉換器</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-09-26T09:56:07.000Z">2024-09-26</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%88%E6%A1%88%E6%A6%82%E8%BF%B0"><span class="toc-text">專案概述</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E7%9A%84%E6%8A%80%E8%A1%93"><span class="toc-text">使用的技術</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%A8%8B%E5%BC%8F%E7%A2%BC%E8%A7%A3%E6%9E%90"><span class="toc-text">程式碼解析</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8"><span class="toc-text">如何使用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B5%90%E8%AA%9E"><span class="toc-text">結語</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>今天我要跟各位分享一個有趣的小專案 - 使用 Python 和 FFmpeg 製作的簡易影片轉換器。這個應用程式不僅實用，還能讓我們學習到如何結合 Python 的圖形使用者介面（GUI）與強大的影片處理工具。</p>
+<h2 id="專案概述">專案概述</h2>
+<p><img loading="lazy" decoding="async" src="20240926060101745.png" alt=""><br>
+這個影片轉換器具有以下特點：</p>
+<ol>
+<li>簡潔的圖形使用者介面</li>
+<li>可以選擇輸入檔案和指定輸出檔案</li>
+<li>使用 FFmpeg 進行影片轉換</li>
+<li>顯示轉換狀態和錯誤訊息</li>
+</ol>
+<h2 id="使用的技術">使用的技術</h2>
+<ul>
+<li>Python：程式的主要語言</li>
+<li>tkinter：Python 的標準 GUI 函式庫</li>
+<li>ffmpeg-python：FFmpeg 的 Python 綁定，用於影片處理（安裝：<code>pip install ffmpeg-python</code>）</li>
+</ul>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 導入必要的模組</span></span><br><span class="line"><span class="keyword">import</span> ffmpeg  <span class="comment"># 用於處理影片轉換</span></span><br><span class="line"><span class="keyword">import</span> threading  <span class="comment"># 用於背景執行轉換，避免 GUI 凍結</span></span><br><span class="line"><span class="keyword">import</span> tkinter <span class="keyword">as</span> tk  <span class="comment"># 用於建立圖形使用者介面 (GUI)</span></span><br><span class="line"><span class="keyword">from</span> tkinter <span class="keyword">import</span> filedialog  <span class="comment"># 用於檔案選擇</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 定義選擇檔案的函數</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">select_file</span>():</span><br><span class="line">    <span class="comment"># 開啟檔案選擇對話框</span></span><br><span class="line">    filename = filedialog.askopenfilename()</span><br><span class="line">    <span class="comment"># 清除輸入框的現有內容</span></span><br><span class="line">    input_entry.delete(<span class="number">0</span>, tk.END)</span><br><span class="line">    <span class="comment"># 將選擇的檔案路徑插入輸入框</span></span><br><span class="line">    input_entry.insert(<span class="number">0</span>, filename)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 實際執行轉換的函數（在背景執行緒中執行）</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">_run_conversion</span>(<span class="params">input_file, output_file</span>):</span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        <span class="comment"># 讀取輸入檔案</span></span><br><span class="line">        stream = ffmpeg.<span class="built_in">input</span>(input_file)</span><br><span class="line">        <span class="comment"># 設置輸出參數（這裡使用預設參數）</span></span><br><span class="line">        stream = ffmpeg.output(stream, output_file)</span><br><span class="line">        <span class="comment"># 執行 FFmpeg 指令；capture_stderr=True 讓例外物件帶有實際錯誤內容</span></span><br><span class="line">        ffmpeg.run(stream, capture_stdout=<span class="literal">True</span>, capture_stderr=<span class="literal">True</span>)</span><br><span class="line">        <span class="comment"># 回主執行緒更新狀態標籤</span></span><br><span class="line">        root.after(<span class="number">0</span>, <span class="keyword">lambda</span>: status_label.config(text=<span class="string">&quot;轉換成功!&quot;</span>))</span><br><span class="line">    <span class="keyword">except</span> ffmpeg.Error <span class="keyword">as</span> e:</span><br><span class="line">        <span class="comment"># e.stderr 是 bytes，需要 decode 才能取得可讀的錯誤訊息</span></span><br><span class="line">        error_msg = e.stderr.decode() <span class="keyword">if</span> e.stderr <span class="keyword">else</span> <span class="built_in">str</span>(e)</span><br><span class="line">        root.after(<span class="number">0</span>, <span class="keyword">lambda</span>: status_label.config(text=<span class="string">&quot;轉換失敗。錯誤: &quot;</span> + error_msg))</span><br><span class="line"></span><br><span class="line"><span class="comment"># 定義影片轉換的函數</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">convert_video</span>():</span><br><span class="line">    <span class="comment"># 取得輸入和輸出檔案路徑</span></span><br><span class="line">    input_file = input_entry.get()</span><br><span class="line">    output_file = output_entry.get()</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> input_file <span class="keyword">or</span> <span class="keyword">not</span> output_file:</span><br><span class="line">        status_label.config(text=<span class="string">&quot;請先填寫輸入和輸出檔案路徑。&quot;</span>)</span><br><span class="line">        <span class="keyword">return</span></span><br><span class="line">    status_label.config(text=<span class="string">&quot;轉換中...&quot;</span>)</span><br><span class="line">    <span class="comment"># 放到背景執行緒執行，避免轉換期間 GUI 凍結無回應</span></span><br><span class="line">    t = threading.Thread(target=_run_conversion, args=(input_file, output_file), daemon=<span class="literal">True</span>)</span><br><span class="line">    t.start()</span><br><span class="line"></span><br><span class="line"><span class="comment"># 建立主視窗</span></span><br><span class="line">root = tk.Tk()</span><br><span class="line">root.title(<span class="string">&quot;影片轉換器 (使用 ffmpeg-python)&quot;</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 建立並放置控制項</span></span><br><span class="line"><span class="comment"># 輸入檔案部分</span></span><br><span class="line">tk.Label(root, text=<span class="string">&quot;輸入檔案:&quot;</span>).grid(row=<span class="number">0</span>, column=<span class="number">0</span>, sticky=<span class="string">&quot;e&quot;</span>)</span><br><span class="line">input_entry = tk.Entry(root, width=<span class="number">50</span>)</span><br><span class="line">input_entry.grid(row=<span class="number">0</span>, column=<span class="number">1</span>)</span><br><span class="line">tk.Button(root, text=<span class="string">&quot;瀏覽&quot;</span>, command=select_file).grid(row=<span class="number">0</span>, column=<span class="number">2</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 輸出檔案部分</span></span><br><span class="line">tk.Label(root, text=<span class="string">&quot;輸出檔案:&quot;</span>).grid(row=<span class="number">1</span>, column=<span class="number">0</span>, sticky=<span class="string">&quot;e&quot;</span>)</span><br><span class="line">output_entry = tk.Entry(root, width=<span class="number">50</span>)</span><br><span class="line">output_entry.grid(row=<span class="number">1</span>, column=<span class="number">1</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 轉換按鈕</span></span><br><span class="line">convert_button = tk.Button(root, text=<span class="string">&quot;轉換&quot;</span>, command=convert_video)</span><br><span class="line">convert_button.grid(row=<span class="number">2</span>, column=<span class="number">1</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 狀態標籤</span></span><br><span class="line">status_label = tk.Label(root, text=<span class="string">&quot;&quot;</span>)</span><br><span class="line">status_label.grid(row=<span class="number">3</span>, column=<span class="number">1</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment"># 啟動主循環</span></span><br><span class="line">root.mainloop()</span><br></pre></td></tr></table></figure>
+<h2 id="程式碼解析">程式碼解析</h2>
+<p>讓我們來看看這個應用程式的主要組成部分：</p>
+<ol>
+<li>導入必要模組：<br>
+我們導入了 ffmpeg、tkinter 以及 filedialog。這些模組分別用於影片處理、建立 GUI 和處理檔案選擇。</li>
+<li>檔案選擇功能：<br>
+select_file() 函數使用 filedialog.askopenfilename() 來開啟檔案選擇對話框，讓使用者可以輕鬆選擇要轉換的影片檔案。</li>
+<li>影片轉換功能：<br>
+convert_video() 是按鈕的回呼函數，負責做空值防呆、立即顯示「轉換中...」並把實際工作交給背景執行緒。真正的轉換邏輯在 _run_conversion() 中：呼叫 ffmpeg.run() 時傳入 capture_stderr=True，確保轉換失敗時能透過 e.stderr.decode() 取得 FFmpeg 的實際錯誤輸出，而不只是一句通用的 &quot;ffmpeg error&quot;。完成後用 root.after(0, ...) 回到主執行緒更新 UI，這是 tkinter 的線程安全做法。</li>
+<li>建立 GUI：<br>
+我們使用 tkinter 建立了一個簡單的視窗，包含輸入檔案和輸出檔案的輸入框、瀏覽按鈕、轉換按鈕和狀態標籤。</li>
+</ol>
+<h2 id="如何使用">如何使用</h2>
+<ol>
+<li>啟動應用程式後，你會看到一個簡單的視窗。</li>
+<li>點擊「瀏覽」按鈕選擇要轉換的影片檔案。</li>
+<li>在「輸出檔案」欄位中輸入想要的輸出檔案名稱（記得加上副檔名）。</li>
+<li>點擊「轉換」按鈕開始轉換過程。</li>
+<li>轉換完成後，狀態標籤會顯示成功或失敗的訊息。</li>
+</ol>
+<h2 id="注意事項">注意事項</h2>
+<p>請確保你的系統上已安裝 FFmpeg。<br>
+這個程式使用了 FFmpeg 的預設參數進行轉換。如果你需要更多自訂選項，可以修改 _run_conversion() 函數中的 ffmpeg.output() 部分。<br>
+轉換時 GUI 會顯示「轉換中...」而不是凍結，這是因為轉換跑在背景執行緒；如果要加上取消按鈕或進度條，可以在此基礎上擴展。</p>
+<h2 id="結語">結語</h2>
+<p>這個影片轉換器把 FFmpeg 的指令列能力包進 tkinter GUI，輸入路徑、按轉換、等完成。輸出檔案欄位目前需要手動輸入完整路徑（含副檔名），若想加上「另存新檔」對話框，可參考 filedialog.asksaveasfilename() 自行擴充。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Python/">Python</a></li><li><a href="/tags/FFmpeg/">FFmpeg</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/8df7e6a/">https://kyosora.github.io/posts/8df7e6a/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8df7e6a%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8df7e6a%2F&amp;text=%E4%BD%BF%E7%94%A8%20Python%20%E5%92%8C%20FFmpeg%20%E6%89%93%E9%80%A0%E7%B0%A1%E6%98%93%E5%BD%B1%E7%89%87%E8%BD%89%E6%8F%9B%E5%99%A8" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8df7e6a%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/8df7e6a/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/8df7e6a/" data-title="使用 Python 和 FFmpeg 打造簡易影片轉換器" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/860c1b9/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/f84b91fe/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">SQL優化：處理百萬級資料表的結構修改</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/84f27add/">
+          <img src="/images/posts/legacy-84f27add-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">告別Python套件地獄：為何資深工程師都在改用uv取代venv和conda？</span>
+          <span class="related-date">2025-04-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8d59eebe/">
+          <img src="https://images.unsplash.com/photo-1526379095098-d400fd0bf935" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式</span>
+          <span class="related-date">2024-12-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6acecdaf/">
+          <img src="/images/posts/legacy-6acecdaf-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Mojo 號稱比 Python 快幾萬倍：拆解這個數字，認識這個語言真正的樣子</span>
+          <span class="related-date">2024-08-22</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ce7143a6/">
+          <img src="/images/posts/legacy-ce7143a6-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">深入解析:使用Python構建全面的市場風險監測工具</span>
+          <span class="related-date">2024-08-06</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/8df7e6a/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

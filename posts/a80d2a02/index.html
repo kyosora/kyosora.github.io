@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>密碼或大檔推上 Git？用 git-filter-repo 重寫歷史並清理殘留 | kyosora 筆記</title>
+<meta name="description" content="密碼推上 Git，git rm 清不掉歷史副本。本文用 git-filter-repo 重寫提交，補齊金鑰撤銷、遠端 refs、fork、快取與協作者 clone 清理。">
+<link rel="canonical" href="https://kyosora.github.io/posts/a80d2a02/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="密碼或大檔推上 Git？用 git-filter-repo 重寫歷史並清理殘留">
+<meta property="og:description" content="密碼推上 Git，git rm 清不掉歷史副本。本文用 git-filter-repo 重寫提交，補齊金鑰撤銷、遠端 refs、fork、快取與協作者 clone 清理。">
+<meta property="og:url" content="https://kyosora.github.io/posts/a80d2a02/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-a80d2a02-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-a80d2a02-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-11-21T10:18:16.000Z">
+<meta property="article:modified_time" content="2026-10-22T10:19:37.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="Git">
+<meta property="article:tag" content="git-filter-repo">
+<meta property="article:tag" content="版本控制">
+<meta property="article:tag" content="資安">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"密碼或大檔推上 Git？用 git-filter-repo 重寫歷史並清理殘留","description":"密碼推上 Git，git rm 清不掉歷史副本。本文用 git-filter-repo 重寫提交，補齊金鑰撤銷、遠端 refs、fork、快取與協作者 clone 清理。","url":"https://kyosora.github.io/posts/a80d2a02/","mainEntityOfPage":"https://kyosora.github.io/posts/a80d2a02/","image":"https://kyosora.github.io/images/posts/legacy-a80d2a02-cover.webp","datePublished":"2024-11-21T10:18:16.000Z","dateModified":"2026-10-22T10:19:37.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"Git, git-filter-repo, 版本控制, 資安"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"密碼或大檔推上 Git？用 git-filter-repo 重寫歷史並清理殘留","item":"https://kyosora.github.io/posts/a80d2a02/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-a80d2a02-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">密碼或大檔推上 Git？用 git-filter-repo 重寫歷史並清理殘留</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-11-21T10:18:16.000Z">2024-11-21</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%80%E9%BA%BC%E6%98%AF-git-filter-repo"><span class="toc-text">什麼是 git-filter-repo</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E8%A3%9D"><span class="toc-text">安裝</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%83%85%E5%A2%83%E4%B8%80%EF%BC%9A%E7%A7%BB%E9%99%A4%E6%84%8F%E5%A4%96%E6%8E%A8%E9%80%81%E7%9A%84%E6%95%8F%E6%84%9F%E8%B3%87%E6%96%99"><span class="toc-text">情境一：移除意外推送的敏感資料</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%83%85%E5%A2%83%E4%BA%8C%EF%BC%9A%E7%A7%BB%E9%99%A4%E5%A4%A7%E5%9E%8B%E6%AA%94%E6%A1%88"><span class="toc-text">情境二：移除大型檔案</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%83%85%E5%A2%83%E4%B8%89%EF%BC%9A%E4%BF%AE%E6%94%B9%E4%BD%9C%E8%80%85-email"><span class="toc-text">情境三：修改作者 email</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%83%85%E5%A2%83%E5%9B%9B%EF%BC%9A%E6%8A%8A%E5%AD%90%E7%9B%AE%E9%8C%84%E8%AE%8A%E6%88%90%E6%A0%B9%E7%9B%AE%E9%8C%84"><span class="toc-text">情境四：把子目錄變成根目錄</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8%E4%B9%8B%E5%89%8D%E8%A6%81%E7%9F%A5%E9%81%93%E7%9A%84%E5%B9%BE%E4%BB%B6%E4%BA%8B"><span class="toc-text">用之前要知道的幾件事</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%B2%E9%9A%8E%EF%BC%9A%E7%94%A8-callback-%E6%94%B9%E6%AA%94%E6%A1%88%E5%85%A7%E5%AE%B9"><span class="toc-text">進階：用 callback 改檔案內容</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%9F-filter-branch-%E6%AF%94"><span class="toc-text">跟 filter-branch 比</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%B6%E5%B0%BE"><span class="toc-text">收尾</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%B8%E9%97%9C%E6%96%87%E7%AB%A0"><span class="toc-text">相關文章</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>把密碼、API 金鑰或一個幾百 MB 的檔案不小心 commit 進 Git、又推上遠端——這時候光 <code>git rm</code> 沒用，它還躺在歷史裡，任何人 clone 下來都翻得到。要真正清掉，得重寫 Git 歷史。</p>
+<p>Git 內建的 <code>filter-branch</code> 能做，但它慢、容易出錯，官方文件自己都標示不建議用了。目前官方文件普遍建議改用 <code>git-filter-repo</code>。</p>
+<h2 id="什麼是-git-filter-repo">什麼是 git-filter-repo</h2>
+<p>用 Python 寫的開源工具，專門重寫 Git 歷史，是 <code>filter-branch</code> 的官方推薦替代品。比起 filter-branch，它快上一個量級、命令更直覺，還會自動做安全檢查（例如要求你在乾淨的 clone 上操作）。</p>
+<h2 id="安裝">安裝</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">pip install git-filter-repo</span><br><span class="line"><span class="comment"># 或 Ubuntu/Debian</span></span><br><span class="line"><span class="built_in">sudo</span> apt install git-filter-repo</span><br></pre></td></tr></table></figure>
+<h2 id="情境一：移除意外推送的敏感資料">情境一：移除意外推送的敏感資料</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 移除符合 glob 的檔案</span></span><br><span class="line">git filter-repo --path-glob <span class="string">&#x27;*config.json&#x27;</span> --invert-paths</span><br><span class="line"><span class="comment"># 或移除特定一個檔案</span></span><br><span class="line">git filter-repo --path <span class="string">&#x27;src/config/secret.js&#x27;</span> --invert-paths</span><br></pre></td></tr></table></figure>
+<p><code>--invert-paths</code> 是「保留以外的全部」，配合 <code>--path</code> 就是把這些路徑從整個歷史刪掉。</p>
+<p>但有件事要先講清楚：<strong>把檔案從歷史移除，不等於敏感資料安全了。</strong> 只要它曾經推上遠端，就要當作已經外洩。先撤銷金鑰，再重寫歷史；順序反過來只是在延長可被使用的時間。</p>
+<ul>
+<li>立刻撤銷並更換所有外洩的密碼、金鑰</li>
+<li>檢查其他分支、fork、CI 日誌是否也有</li>
+<li>之後用 <code>.gitignore</code> + pre-commit hook（如 git-secrets）擋住下一次</li>
+</ul>
+<p>清歷史是止血，換金鑰才是真正解決。</p>
+<p>如果安裝的是 git-filter-repo 2.47 以上，敏感資料清除建議加上專用旗標：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">git filter-repo --sensitive-data-removal \</span><br><span class="line">  --path <span class="string">&#x27;src/config/secret.js&#x27;</span> \</span><br><span class="line">  --invert-paths</span><br></pre></td></tr></table></figure>
+<p>檔案曾改名或搬家時，每一個舊路徑都要列入；git-filter-repo 不會自動沿著 rename 追蹤。若只要移除檔案裡的密碼、其他內容要保留，改用 <code>--replace-text</code>，不要把整個檔案歷史刪掉。</p>
+<h2 id="情境二：移除大型檔案">情境二：移除大型檔案</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git filter-repo --path-glob <span class="string">&#x27;*.zip&#x27;</span> --invert-paths</span><br></pre></td></tr></table></figure>
+<h2 id="情境三：修改作者-email">情境三：修改作者 email</h2>
+<p>這裡是最多人踩的坑。git-filter-repo 的 callback 拿到的 <code>email</code>、<code>name</code>、<code>message</code> 全都是 <strong>bytes</strong>，不是字串——因為 Git 的內容本質是位元組。所以字串字面量一定要加 <code>b</code> 前綴：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># ✅ 正確：email 是 bytes，用 b&quot;...&quot;</span></span><br><span class="line">git filter-repo --email-callback <span class="string">&#x27;return email.replace(b&quot;old@email.com&quot;, b&quot;new@email.com&quot;)&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># ❌ 錯誤：用一般字串會 TypeError: a bytes-like object is required</span></span><br><span class="line">git filter-repo --email-callback <span class="string">&#x27;return email.replace(&quot;old@email.com&quot;, &quot;new@email.com&quot;)&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>改提交訊息的 <code>--message-callback</code> 同樣是 bytes：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git filter-repo --message-callback <span class="string">&#x27;return message.replace(b&quot;[WIP]&quot;, b&quot;[DONE]&quot;)&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>記住「全部加 <code>b</code>」就對了，這是 callback 最常見的報錯來源。</p>
+<h2 id="情境四：把子目錄變成根目錄">情境四：把子目錄變成根目錄</h2>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git filter-repo --subdirectory-filter folder_name</span><br></pre></td></tr></table></figure>
+<p>常用在從 monorepo 拆出一個獨立專案，連歷史一起搬走。</p>
+<h2 id="用之前要知道的幾件事">用之前要知道的幾件事</h2>
+<ol>
+<li>在全新的 clone 操作，並讓所有協作者暫停 push。原始 clone 留著當離線備份，但不要再把舊歷史推回遠端。</li>
+<li>重寫後 commit ID、tag 簽章與 PR diff 都可能改變，先盤點 CI、部署與自動化是否依賴舊 SHA。</li>
+<li>先用 <code>git log --all -- 路徑</code> 或 <code>git log -S'敏感字串' --all -p</code> 驗證真的清乾淨。</li>
+<li>更新遠端時要覆蓋所有可寫 refs，敏感資料清除通常使用 <code>git push --force --mirror origin</code>，不能只 force push 目前分支。</li>
+<li>不用手動下 <code>git gc</code>。git-filter-repo 跑完會 expire reflog、repack 本機物件；遠端主機、fork 與其他人的 clone 仍要另外處理。</li>
+</ol>
+<p>GitHub 的 <code>refs/pull/*</code> 是唯讀，force push 不會清掉 PR 參照與快取頁面。憑證已撤銷但內容仍屬敏感資料時，可依 <a target="_blank" rel="noopener" href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository">GitHub 官方清除流程</a> 聯絡 Support；現有 fork 與協作者 clone 也必須各自清理或重新 clone。</p>
+<h2 id="進階：用-callback-改檔案內容">進階：用 callback 改檔案內容</h2>
+<p>要動的不只是路徑、還包括檔案內容時，用 <code>--blob-callback</code>，body 直接操作 blob（一樣是 bytes，而且是 in-place 修改、不用 return）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">git filter-repo --blob-callback <span class="string">&#x27;</span></span><br><span class="line"><span class="string">    if b&quot;old_text&quot; in blob.data:</span></span><br><span class="line"><span class="string">        blob.data = blob.data.replace(b&quot;old_text&quot;, b&quot;new_text&quot;)</span></span><br><span class="line"><span class="string">&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>整個 git-filter-repo 的世界都是位元組——路徑、email、訊息、檔案內容全是 bytes，這點一致。</p>
+<h2 id="跟-filter-branch-比">跟 filter-branch 比</h2>
+<table>
+<thead>
+<tr>
+<th>特性</th>
+<th>git-filter-repo</th>
+<th>git filter-branch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>速度</td>
+<td>快</td>
+<td>慢</td>
+</tr>
+<tr>
+<td>上手難度</td>
+<td>簡單</td>
+<td>複雜</td>
+</tr>
+<tr>
+<td>新 clone 安全檢查</td>
+<td>有</td>
+<td>無</td>
+</tr>
+<tr>
+<td>官方態度</td>
+<td>推薦</td>
+<td>不建議使用</td>
+</tr>
+</tbody>
+</table>
+<h2 id="收尾">收尾</h2>
+<p>git-filter-repo 解決的是「重寫 Git 物件」，不會替你撤銷憑證，也碰不到別人的 clone、fork 與平台快取。我會先換金鑰，再停掉團隊 push，最後才做全 refs 重寫。callback 的 bytes 是操作上的坑；把本機跑成功誤認成資料已從世界上消失，才是資安上的坑。</p>
+<h2 id="相關文章">相關文章</h2>
+<p>收尾說的「先換金鑰」，換哪幾把、換完怎麼確認舊的失效，另外寫在這篇：<a href="/posts/aee4a987/">Zeabur、Railway 環境變數外洩之後：先換哪把金鑰，換完怎麼確認舊的真的失效</a>。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Git/">Git</a></li><li><a href="/tags/git-filter-repo/">git-filter-repo</a></li><li><a href="/tags/%E7%89%88%E6%9C%AC%E6%8E%A7%E5%88%B6/">版本控制</a></li><li><a href="/tags/%E8%B3%87%E5%AE%89/">資安</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/a80d2a02/">https://kyosora.github.io/posts/a80d2a02/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa80d2a02%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa80d2a02%2F&amp;text=%E5%AF%86%E7%A2%BC%E6%88%96%E5%A4%A7%E6%AA%94%E6%8E%A8%E4%B8%8A%20Git%EF%BC%9F%E7%94%A8%20git-filter-repo%20%E9%87%8D%E5%AF%AB%E6%AD%B7%E5%8F%B2%E4%B8%A6%E6%B8%85%E7%90%86%E6%AE%98%E7%95%99" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa80d2a02%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/a80d2a02/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/a80d2a02/" data-title="密碼或大檔推上 Git？用 git-filter-repo 重寫歷史並清理殘留" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/2cbb7640/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">API 介面限流完整技術指南</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/a029444e/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Visual Studio 除錯別只會按 F5：中斷點、符號與遠端除錯實戰</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/dc759226/">
+          <img src="/images/posts/anthropic-scion-git-svn-tfvc-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Anthropic 用 Scion 換掉 Git：版本控制繞回中央式，但回不去 SVN</span>
+          <span class="related-date">2026-10-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4c7ace6a/">
+          <img src="/images/posts/legacy-4c7ace6a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Git分支管理規範：提升團隊協作效率</span>
+          <span class="related-date">2024-02-17</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2be5992f/">
+          <img src="/images/posts/legacy-2be5992f-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Git基礎使用與實務流程</span>
+          <span class="related-date">2024-02-06</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/faaafd38/">
+          <img src="/images/posts/korea-bank-artex-claude-md-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走</span>
+          <span class="related-date">2026-10-12</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/a80d2a02/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

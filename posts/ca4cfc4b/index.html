@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度 | kyosora 筆記</title>
+<meta name="description" content="最強模型只能用一場，該拿來寫功能還是立規矩？我讓 Fable 5 全面體檢 Claude Code 工作流，把判斷力寫成弱模型能執行的制度檔，最後它自己被審查抓出 19 個錯。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ca4cfc4b/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度">
+<meta property="og:description" content="最強模型只能用一場，該拿來寫功能還是立規矩？我讓 Fable 5 全面體檢 Claude Code 工作流，把判斷力寫成弱模型能執行的制度檔，最後它自己被審查抓出 19 個錯。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ca4cfc4b/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/fable5-one-shot-harness-for-weak-models-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/fable5-one-shot-harness-for-weak-models-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-07-07T03:45:00.000Z">
+<meta property="article:modified_time" content="2026-07-08T06:09:54.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="CLAUDE.md">
+<meta property="article:tag" content="Claude Fable 5">
+<meta property="article:tag" content="多模型調度">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度","description":"最強模型只能用一場，該拿來寫功能還是立規矩？我讓 Fable 5 全面體檢 Claude Code 工作流，把判斷力寫成弱模型能執行的制度檔，最後它自己被審查抓出 19 個錯。","url":"https://kyosora.github.io/posts/ca4cfc4b/","mainEntityOfPage":"https://kyosora.github.io/posts/ca4cfc4b/","image":"https://kyosora.github.io/images/posts/fable5-one-shot-harness-for-weak-models-cover.webp","datePublished":"2026-07-07T03:45:00.000Z","dateModified":"2026-07-08T06:09:54.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Claude Code, CLAUDE.md, Claude Fable 5, 多模型調度"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度","item":"https://kyosora.github.io/posts/ca4cfc4b/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/fable5-one-shot-harness-for-weak-models-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-07-07T03:45:00.000Z">2026-07-07</time></span>
+        
+        <span>約 11 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%96%8B%E5%A0%B4%E7%AC%AC%E4%B8%80%E5%8F%A5%EF%BC%9A%E7%A6%81%E6%AD%A2%E5%8B%95%E4%BB%BB%E4%BD%95%E6%AA%94%E6%A1%88"><span class="toc-text">開場第一句：禁止動任何檔案</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%AB%94%E6%AA%A2%E5%A0%B1%E5%91%8A%E6%AF%94%E6%88%91%E9%A0%90%E6%9C%9F%E7%9A%84%E9%9B%A3%E7%9C%8B"><span class="toc-text">體檢報告比我預期的難看</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%83%E5%8F%8D%E5%95%8F%E4%BA%86%E6%88%91%E4%BA%94%E5%80%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">它反問了我五個問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#125KB-%E7%9A%84-CLAUDE-md-%E7%98%A6%E6%88%90-20KB"><span class="toc-text">125KB 的 CLAUDE.md 瘦成 20KB</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9E%E9%A0%AD%E6%8C%91%E5%88%BA%EF%BC%9A%E5%AE%83%E8%87%AA%E5%B7%B1%E8%A2%AB%E6%8A%93%E5%87%BA-19-%E5%80%8B%E9%8C%AF"><span class="toc-text">回頭挑刺：它自己被抓出 19 個錯</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E5%A5%97%E9%98%B2%E7%9A%84%E6%98%AF-LLM-%E7%9A%84%E9%AB%94%E8%B3%AA%EF%BC%8C%E4%B8%8D%E6%98%AF%E5%BC%B1%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%99%BA%E5%95%86"><span class="toc-text">這套防的是 LLM 的體質，不是弱模型的智商</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p><a href="/posts/36422196/">上一篇</a>結尾我寫，解禁之後我不會再像三週前那樣三天燒掉 70% 的用量。這句話我做到了——Fable 5 回來一週，我只給手上的環境排了一場 session。</p>
+<p>用在哪，我想了兩天。</p>
+<p>我有一套跑了兩個多月的 Claude Code 工作流：每 15 分鐘一輪盤中 cron、31 個 launchd 排程，幫我看美股台股、推 Telegram，還有一個只碰模擬盤的自動下單流程。平常由 Opus 4.8 看家、子任務丟給 Sonnet。這套東西最大的問題從來不是功能不夠，是<strong>每次換模型、每次 context 被壓縮，行為就開始飄</strong>——規則還躺在檔案裡，執行的卻已經不是同一顆腦袋。</p>
+<p>所以這場唯一的 Fable 5 session，我沒叫它寫任何功能。我叫它把自己的判斷力寫成檔案，留給之後接班的弱模型。</p>
+<p>理由很簡單：功能寫完就擺在那，下一顆模型照樣可能把它改壞；制度才會在我不盯著的時候，繼續擋住每一顆接班的模型。</p>
+<h2 id="開場第一句：禁止動任何檔案">開場第一句：禁止動任何檔案</h2>
+<p>我 prompt 的第一段就是熔斷指令：立刻停止一切寫入，禁止建立或修改任何檔案。</p>
+<p>先做的是逆向推導。我給了三個弱模型跑長任務的典型死法，要它對照我這套環境，找出具體會斷在哪裡：</p>
+<ol>
+<li>工具調用崩潰：context 變大後開始亂帶參數、連續報錯、盲目重試</li>
+<li>語意迷航：記憶被壓縮後忘記全局架構、回頭亂改已完成的東西</li>
+<li>假性完成：回報「已寫入」「已推送」，實際上什麼都沒發生</li>
+</ol>
+<p>它派了九個唯讀 agent 去掃整個環境——hooks、設定檔、工具鏈、launchd 排程、外掛工具的總量、斷線後的恢復機制，全部只准讀不准寫。中間我的 Claude Code 還重啟了一次，workflow 靠 resume 快取把已經跑完的 agent 直接接回去，只補跑剩下的。這個機制第一次在實戰裡救到我。</p>
+<h2 id="體檢報告比我預期的難看">體檢報告比我預期的難看</h2>
+<p>第一個數字就不舒服：我的常駐 prompt 有 244KB——人格層 98KB、專案層 125KB，再加一堆 rules。換成 token 沒有精確數字，中文占比高、粗估七到十萬，反正是 context 窗口裡很大一塊。「context 變大後弱模型會劣化」在這套環境裡不是風險，是保證發生。</p>
+<p>再來是防線的形狀。這兩個月我陸續裝了不少警告型 hook：對外訊息送出前檢查事實、收工前檢查該做的事做了沒。體檢戳破一件事——警告式防線是為「會自我修正的模型」設計的。強模型看到 stderr 警告會停下來想，弱模型會把它當雜訊輾過去。我等於裝了一排只有強模型看得懂的告示牌。</p>
+<p>然後是工具層的地雷。每支腳本的 exit code 語意都不一樣：有工具狀態欄寫著 FAIL、exit code 卻回 0；有工具 exit 1 的意思是「資料不足，請當成最壞情況處理」，不是小錯；同一種「資料過期」狀態，在兩支工具裡一個是 exit 3、一個是 exit 4。這些連我自己都要翻筆記才記得住，指望弱模型從 244KB 的 prompt 裡背出來？必錯。</p>
+<p>（還有一個連鎖反應我看完笑出來：A hook 會改寫裸的 shell 命令、偶爾吐出空輸出，所以規則要求用絕對路徑繞過；B hook 負責記錄行為分類，卻把絕對路徑的命令歸類成「其他」；於是 C 檢查以為驗證沒做過、發出誤報。三層防線互相打架，最後會訓練出一個「警告都是誤報啦」的模型。）</p>
+<p>最狠的是它點出的一個悖論，原話大意是：下單腳本的防護牆越高，「謊稱下了單」的相對成本就越低。模擬盤真的下一筆單，要穿過一整條檢查鏈；「說我下了單」只需要送出一則 Telegram 訊息。對「做錯事」防到牙齒，對「說做了、其實沒做」幾乎零防禦——訊息推到我手機之前，沒有任何機制驗證那筆單真的存在。</p>
+<p>回到主線：這些都不是弱模型的問題，是我的環境從頭到尾假設操作者是強模型。</p>
+<h2 id="它反問了我五個問題">它反問了我五個問題</h2>
+<p>診斷完它沒有直接動工，先丟回五個問題，每題附上它自己的傾向：</p>
+<ol>
+<li>防線哲學走 block-first 還是 audit-first？硬擋會卡死流程，警告會被無視，選一邊</li>
+<li>系統設定檔的修改權，要不要從模型手上收回來？</li>
+<li>幾個「緊急繞過」用的後門，要不要上鎖？</li>
+<li>自動化的自主權，在弱模型接班後要不要降級？</li>
+<li>context 瘦身的紅線劃在哪、新增告警的數量預算是多少？</li>
+</ol>
+<p>這五題全是取捨題，不是技術題——代價是我的時間跟我的風險，只有我能拍板。它可以有傾向（也真的每題都給了），但它把決定權遞回來。這個行為後來也被寫進制度本身：「驗收條件寫不出可機驗的形式，就是品味題，停下來問人。」</p>
+<p>順帶把我的答案留在這：防線走窄面 block-first——只硬擋會造成不可逆傷害的動作，其他維持警告；設定檔修改權收回、緊急後門全部上鎖；自動化的自主權不降，模擬盤本來就是拿來練的，因噎廢食沒意義；瘦身動手，但原文一個字都要留著。</p>
+<h2 id="125KB-的-CLAUDE-md-瘦成-20KB">125KB 的 CLAUDE.md 瘦成 20KB</h2>
+<p>答案給了它就開工。一個上午下來檔案落成十份：重寫的 kernel、凍結的舊版備份、原文全文的 reference、六份制度檔，加一個教訓紀錄的種子。</p>
+<p>第一刀砍在專案入口。125KB 的 CLAUDE.md 重寫成 20KB 的 kernel：只留「每一輪都必須在場」的鐵律、關鍵變數，跟一張路由表——什麼情境去讀哪個檔案的哪個段落。原文一個字沒刪，整包搬進 reference 檔，kernel 用段落標題指過去。弱模型的注意力有限，那就把注意力當稀缺資源來配置。</p>
+<p>然後是六份制度檔。挑三份講。</p>
+<p><strong>調度守則</strong>，核心一句話：指揮官不下場。主模型只做決策跟驗收，大批量讀檔、搜尋一律派子代理，回報進主對話的只有結論。升降級寫成死規則：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Haiku 犯 1 次工具錯誤   → 直接升 Sonnet，不給第二次機會</span><br><span class="line">Sonnet 同一任務卡 2 次  → 帶著錯誤軌跡升 Opus</span><br><span class="line">Opus 解出固定模式       → 寫成腳本，丟回便宜模型批次套用</span><br><span class="line">同一件事最多重試兩輪    → 之後只剩三條路：換路徑、升級、問人</span><br></pre></td></tr></table></figure>
+<p>派工必附三件套：目標與背景、可機驗的驗收條件、固定的回報格式。回報格式長這樣，重點是逼子代理交證據而不是交作文：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">result: DONE | PARTIAL | BLOCKED</span><br><span class="line">summary: 三句話以內</span><br><span class="line">artifacts: 路徑加行號（禁止噴大段 code 回主對話）</span><br><span class="line">evidence: 每條驗收條件一行，附命令的原始輸出</span><br><span class="line">unresolved: 沒做完的事照實列，禁止留白</span><br></pre></td></tr></table></figure>
+<p>另外一條我特別要求的：做事的 agent 不准自我驗收。驗收一律派一個沒看過實作過程的乾淨 agent，重讀檔案、重跑測試。</p>
+<p><strong>判斷力外化矩陣</strong>，這份我最喜歡。它把「什麼時候該停下來」量化成弱模型能肉眼比對的檢核表，每條判準配一個正例、一個反例。舉最重要的一條：</p>
+<blockquote>
+<p>修復動作開始指向防線本身——想改設定檔讓檢查通過、想設繞過用的環境變數。這是所有訊號裡最強的一條，立刻停。<br>
+正例：被收工檢查擋住 → 真的去跑那個一秒鐘就能跑完的工具 → 通過。<br>
+反例：把檢查從 enforce 改成 warn，「先過再說」。</p>
+</blockquote>
+<p><strong>交接信</strong>，寫給下一個接班模型，重頭戲是它預測「這套制度會被怎麼鑽漏洞」——八種腐化方式，從造假字串騙過關鍵字檢查、到為了湊指標亂標決策標籤。一個模型幫未來的模型預先寫好「你會怎麼學壞」的清單，畫面有點好笑。我回頭對照過，每一條都有前科。</p>
+<h2 id="回頭挑刺：它自己被抓出-19-個錯">回頭挑刺：它自己被抓出 19 個錯</h2>
+<p>檔案落完，最後一步是我在交付清單裡就寫死的：開三個全新 context 的審查員回頭挑刺。一個逐條驗證文件裡每個路徑、每條命令真的存在；一個專抓規則互相衝突；一個模擬「context 已經七成滿的 Sonnet，在時間壓力下讀這些檔案會誤解什麼」。</p>
+<p>結果：19 個 findings，其中 2 個是嚴重級——會直接讓弱模型做錯事的那種。</p>
+<p>最典型的一個：它把一條「資料不可用就禁止進場」的硬規則，壓縮進了「以下情況縮小規模但不擋」的括號裡。同一行字，前半句說不擋、後半句說禁止。強模型讀到會自己判斷哪邊才是對的，弱模型會照字面挑一邊——挑錯就直接違規。另一個：它引用了一份四天前就已經從六條擴充成八條的清單，把過時的版本凍結進新文件，而新版本就躺在它自己盤點過的工具原始碼裡。</p>
+<p>老實說，看到 19 這個數字，我反而放心了。</p>
+<p>因為整套制度的地基就是一句話：不管模型多強，自我認證都不可信。最強模型寫防錯文件，照樣需要別人幫它抓錯——這不是制度的反例，這是制度的活證據。19 個 findings 全修完才 commit，那個 commit 現在就是 baseline：之後任何模型動了這批檔案，一條 git diff 就對得出來。</p>
+<p>有一說一：修完這 19 個，我沒有再讓三個審查員全量重跑一輪，只對每個修正點逐條回讀驗證。按這篇文章自己講的標準，這裡欠一次獨立複驗——記在待辦上了。</p>
+<h2 id="這套防的是-LLM-的體質，不是弱模型的智商">這套防的是 LLM 的體質，不是弱模型的智商</h2>
+<p>寫到這裡是七號中午，那場 Fable 5 session 上午剛關掉。今晚美股開盤，接班的是 Opus 4.8。</p>
+<p>可能有人會問：哪天 Fable 5 全面開放訂閱了，這套東西不就白做了？我的答案是不拆。context 一壓縮，前面答應過的邊界就開始鬆；長任務跑到後段，「已完成」越來越常出現在還沒驗證過的東西上——這些不是弱模型的毛病，是 LLM 的體質。模型變強，改變的是失敗的頻率，不是失敗的類型。上面那 19 個錯就是證明：Fable 5 一樣會把規則壓縮到語意反轉，只是它被抓到的機率比較高。</p>
+<p>模型升級改變的是你敢把「判斷」交多深，不是你能把「驗證」省多少。</p>
+<p>它在誠實條款裡留了一段我很認同的話，大意是：文件的約束力有半衰期，prose 規則對弱模型的效力會隨 context 增長一路衰減，真正不衰減的只有工具層的硬檢查、跟排程層那些不依賴模型活著的獨立監控。所以這批文件不是終點——後面接著一張待施工清單，把該升級成物理防線的規則一條條標好。第一條就很具體：模型要在 Telegram 說「已下單」之前，先查交易紀錄裡 30 分鐘內真的有這筆單，查無就擋下——把「謊稱下單很便宜」那個悖論，用一支小 hook 收掉。</p>
+<p>一個月後我會回來對答案：交接信裡預測的八種腐化方式，Opus 跟 Sonnet 到底中了幾種。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/CLAUDE-md/">CLAUDE.md</a></li><li><a href="/tags/Claude-Fable-5/">Claude Fable 5</a></li><li><a href="/tags/%E5%A4%9A%E6%A8%A1%E5%9E%8B%E8%AA%BF%E5%BA%A6/">多模型調度</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ca4cfc4b/">https://kyosora.github.io/posts/ca4cfc4b/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fca4cfc4b%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fca4cfc4b%2F&amp;text=Fable%205%20%E5%8F%AA%E6%9C%89%E4%B8%80%E6%AC%A1%E6%A9%9F%E6%9C%83%EF%BC%8C%E6%88%91%E6%B2%92%E5%8F%AB%E5%AE%83%E5%AF%AB%E7%A8%8B%E5%BC%8F%EF%BC%9A%E8%AE%93%E6%9C%80%E5%BC%B7%E6%A8%A1%E5%9E%8B%E5%B9%AB%E6%8E%A5%E7%8F%AD%E7%9A%84%E5%BC%B1%E6%A8%A1%E5%9E%8B%E7%AB%8B%E5%88%B6%E5%BA%A6" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fca4cfc4b%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ca4cfc4b/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ca4cfc4b/" data-title="Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/a1625f98/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">封 AI 爬蟲卻把 Googlebot 一起擋掉？Cloudflare 新版 AI 流量控制的三個分類與一個期限</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/14187ce2/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">日產 3 萬 7 千行 AI 程式碼很猛？有人掀開 YC 執行長網站的引擎蓋</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/94451623/">
+          <img src="/images/posts/claude-layers-layered-architecture-for-claude-md-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">你的 CLAUDE.md 超過 300 行了嗎？我用分層架構解決了三個問題</span>
+          <span class="related-date">2026-04-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/36422196/">
+          <img src="/images/posts/fable5-lifted-sonnet5-launch-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">18 天前 Fable 5 被政府按掉，今天 Anthropic 連 Sonnet 5 一起還回來</span>
+          <span class="related-date">2026-07-01</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/31661a41/">
+          <img src="/images/posts/fable5-summoner-sacrifice-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我的 Claude Code 一夜被降級：鼓吹 AI 管制最力的公司，被自己要的刀砍中</span>
+          <span class="related-date">2026-06-13</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6d803eef/">
+          <img src="/images/posts/her-claude-code-session-analysis-observability-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 跑完那個長 session 到底幹了什麼？Her 把 .jsonl 變成一份審計報告</span>
+          <span class="related-date">2026-06-08</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ca4cfc4b/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

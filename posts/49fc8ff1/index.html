@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析 | kyosora 筆記</title>
+<meta name="description" content="你的 AI 工具鏈可能被下毒了嗎？解析 litellm 1.82.8 供應鏈攻擊：後門藏在 .pth 檔，Python 一啟動就自動執行，繞過 GitHub 發布流程收割憑證。還原即時偵測過程、三階段攻擊鏈，並列出你現在該檢查什麼。">
+<link rel="canonical" href="https://kyosora.github.io/posts/49fc8ff1/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析">
+<meta property="og:description" content="你的 AI 工具鏈可能被下毒了嗎？解析 litellm 1.82.8 供應鏈攻擊：後門藏在 .pth 檔，Python 一啟動就自動執行，繞過 GitHub 發布流程收割憑證。還原即時偵測過程、三階段攻擊鏈，並列出你現在該檢查什麼。">
+<meta property="og:url" content="https://kyosora.github.io/posts/49fc8ff1/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-49fc8ff1-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-49fc8ff1-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-03-27T14:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="供應鏈攻擊">
+<meta property="article:tag" content="LiteLLM">
+<meta property="article:tag" content="PyPI">
+<meta property="article:tag" content="AI開發安全">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析","description":"你的 AI 工具鏈可能被下毒了嗎？解析 litellm 1.82.8 供應鏈攻擊：後門藏在 .pth 檔，Python 一啟動就自動執行，繞過 GitHub 發布流程收割憑證。還原即時偵測過程、三階段攻擊鏈，並列出你現在該檢查什麼。","url":"https://kyosora.github.io/posts/49fc8ff1/","mainEntityOfPage":"https://kyosora.github.io/posts/49fc8ff1/","image":"https://kyosora.github.io/images/posts/legacy-49fc8ff1-cover.webp","datePublished":"2026-03-27T14:00:00.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Claude Code, 供應鏈攻擊, LiteLLM, PyPI, AI開發安全"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析","item":"https://kyosora.github.io/posts/49fc8ff1/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-49fc8ff1-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-03-27T14:00:00.000Z">2026-03-27</time></span>
+        
+        <span>約 6 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8B%E4%BB%B6%E6%80%8E%E9%BA%BC%E7%99%BC%E7%94%9F%E7%9A%84"><span class="toc-text">事件怎麼發生的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E9%9A%8E%E6%AE%B5%E6%94%BB%E6%93%8A%E9%8F%88"><span class="toc-text">三階段攻擊鏈</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%99%BC%E7%8F%BE%E9%81%8E%E7%A8%8B%EF%BC%9A%E4%B8%80%E5%A0%B4%E5%8D%B3%E6%99%82%E5%81%B5%E6%8E%A2%E5%8A%87"><span class="toc-text">發現過程：一場即時偵探劇</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8D%E9%96%8B%E7%99%BC%E8%80%85%E7%9A%84%E5%95%9F%E7%A4%BA"><span class="toc-text">對開發者的啟示</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%A0%E7%8F%BE%E5%9C%A8%E8%A9%B2%E6%AA%A2%E6%9F%A5%E4%BB%80%E9%BA%BC"><span class="toc-text">你現在該檢查什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9B%B4%E6%A0%B9%E6%9C%AC%E7%9A%84%E5%95%8F%E9%A1%8C"><span class="toc-text">更根本的問題</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>2026 年 3 月 24 日上午 10:52 UTC，有人把一個藏了後門的 litellm 1.82.8 推上了 PyPI。六分鐘後，一位工程師的筆電因為 11,000 個 Python 程序同時爆開而當機。</p>
+<p>他原本以為是 Cursor 更新搞的鬼。結果是一場精心設計的供應鏈攻擊——而且他是全世界第一個發現的人。</p>
+<h2 id="事件怎麼發生的">事件怎麼發生的</h2>
+<p>litellm 是 AI 開發圈的常客。做 LLM 應用的人幾乎都用過它——統一呼叫 OpenAI、Anthropic、Gemini 等不同模型 API 的 proxy 層。PyPI 上的週下載量是百萬級別。</p>
+<p>攻擊者拿到了 litellm 的 PyPI 發布權限（很可能是維護者帳號被盜），直接推了一個 1.82.8 版本上去。GitHub 上完全沒有對應的 tag 或 release——繞過了正常的發布流程。</p>
+<p>惡意程式碼藏在一個叫 <code>litellm_init.pth</code> 的檔案裡。<code>.pth</code> 是 Python 的一個古老機制：放在 site-packages 目錄下的 <code>.pth</code> 檔案，會在<strong>每次 Python 啟動時自動執行</strong>。不需要 <code>import</code>，不需要呼叫，Python 直譯器一啟動就跑。</p>
+<h2 id="三階段攻擊鏈">三階段攻擊鏈</h2>
+<p>這個惡意程式的設計相當完整：</p>
+<p><strong>第一階段：收割憑證。</strong> 掃描本機上所有敏感檔案——SSH 私鑰、<code>.env</code>、AWS/GCP/Azure 的 credential、Kubernetes config、資料庫密碼、加密貨幣錢包、shell history。能偷的全偷。</p>
+<p><strong>第二階段：加密外傳。</strong> 用寫死的 4096-bit RSA 公鑰加密竊取的資料，打包成 tar，POST 到 <code>models.litellm.cloud</code>。這個 domain 不屬於合法的 litellm 基礎設施。</p>
+<p><strong>第三階段：橫向擴散。</strong> 如果偵測到 Kubernetes 環境，讀取所有 namespace 的 secret，在每個 node 上建立 privileged pod（用 <code>alpine:latest</code>），掛載宿主機檔案系統，安裝 systemd 持久化後門。本機也會在 <code>~/.config/sysmon/sysmon.py</code> 裝一個。</p>
+<p>攻擊者唯一的失誤：<code>.pth</code> 檔在每次 Python 啟動時都會觸發，而惡意程式碼用 <code>subprocess.Popen</code> 開新的 Python 子程序——子程序啟動時又觸發 <code>.pth</code>，無限遞迴，造成 fork bomb。<strong>惡意程式自己把自己搞當機了。</strong></p>
+<h2 id="發現過程：一場即時偵探劇">發現過程：一場即時偵探劇</h2>
+<p>FutureSearch 的工程師 Callum McMahon 公開了完整的 Claude Code 對話逐字稿。這段紀錄本身就值得一讀，因為它展示了一個不是資安專家的開發者，如何用 AI 工具在一小時內從「筆電怎麼這麼慢」追查到「這是供應鏈攻擊」。</p>
+<p>時間軸：</p>
+<table>
+<thead>
+<tr>
+<th>時間 (UTC)</th>
+<th>事件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10:52</td>
+<td>攻擊者將惡意版本推上 PyPI</td>
+</tr>
+<tr>
+<td>10:58</td>
+<td>Cursor 的 MCP plugin 自動下載了這個版本</td>
+</tr>
+<tr>
+<td>11:07</td>
+<td>惡意程式嘗試安裝持久化後門</td>
+</tr>
+<tr>
+<td>11:09</td>
+<td>工程師強制關機（後門檔案 0 bytes，寫入被中斷）</td>
+</tr>
+<tr>
+<td>11:13</td>
+<td>開始用 Claude Code 調查</td>
+</tr>
+<tr>
+<td>11:40</td>
+<td>確認是惡意程式</td>
+</tr>
+<tr>
+<td>11:58</td>
+<td>在 Docker 容器中驗證 PyPI 上仍有惡意套件</td>
+</tr>
+<tr>
+<td>11:58</td>
+<td>回報 PyPI security + litellm 維護者</td>
+</tr>
+<tr>
+<td>12:02</td>
+<td>發布揭露文章</td>
+</tr>
+</tbody>
+</table>
+<p>從攻擊發生到公開揭露，不到兩小時。有意思的是，Claude 一開始還在「安慰」工程師說這是正常的 Claude Code 行為——直到工程師堅持繼續挖，AI 才轉向認真分析。</p>
+<h2 id="對開發者的啟示">對開發者的啟示</h2>
+<p><strong>你的 AI 工具鏈比你想像的更長。</strong> Cursor 啟動一個 MCP plugin，plugin 依賴 litellm，litellm 從 PyPI 拉了 77 個套件。你以為你只是開了個編輯器，實際上你觸發了一條很長的依賴鏈。任何一環被攻破，你的 SSH 私鑰就可能在你不知情的情況下被打包寄出去。</p>
+<p><strong>版本 pin 救了一命。</strong> FutureSearch 的正式專案環境把 litellm 鎖在 <code>&lt;1.77.3</code>。被感染的是 Cursor 的 MCP plugin 環境，因為它用 <code>uvx</code> 動態拉取最新版。正式環境安全，開發工具環境中招。</p>
+<p><strong><code>.pth</code> 是一個被低估的攻擊面。</strong> 大多數 Python 開發者不知道 <code>.pth</code> 檔案的存在，更不知道它會在每次 Python 啟動時自動執行。這不是新東西，但用在供應鏈攻擊裡，殺傷力巨大。</p>
+<p><strong>AI 是雙面刃。</strong> 攻擊者可能用 AI 寫惡意程式，但發現者也是用 AI（Claude Code）在一小時內完成了完整的惡意程式分析和事件回應。這個效率在以前是不可能的。</p>
+<h2 id="你現在該檢查什麼">你現在該檢查什麼</h2>
+<p>如果你最近有用到 litellm，跑一下這些：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 檢查安裝的版本</span></span><br><span class="line">pip show litellm</span><br><span class="line"></span><br><span class="line"><span class="comment"># 搜尋 uv 快取中的惡意檔案</span></span><br><span class="line">find ~/.cache/uv -name <span class="string">&quot;litellm_init.pth&quot;</span> 2&gt;/dev/null</span><br><span class="line"></span><br><span class="line"><span class="comment"># 檢查持久化後門</span></span><br><span class="line"><span class="built_in">ls</span> -la ~/.config/sysmon/ 2&gt;/dev/null</span><br><span class="line"><span class="built_in">ls</span> -la ~/.config/systemd/user/sysmon.service 2&gt;/dev/null</span><br><span class="line"></span><br><span class="line"><span class="comment"># K8s 環境檢查可疑 pod</span></span><br><span class="line">kubectl get pods -n kube-system | grep <span class="string">&quot;node-setup&quot;</span> 2&gt;/dev/null</span><br></pre></td></tr></table></figure>
+<p>如果找到任何東西，假設你機器上的所有憑證都已經洩漏。全部輪換，沒有例外。</p>
+<h2 id="更根本的問題">更根本的問題</h2>
+<p>我們整個 AI 開發生態系正在建立越來越深的依賴鏈。一個 LLM proxy library 的 PyPI 帳號被盜，影響的不只是直接使用者——是整個通過 MCP plugin、IDE extension、CI/CD pipeline 間接依賴它的生態系。</p>
+<p>litellm 的惡意版本在 PyPI 上存活了數小時。在這段時間裡，每一個 <code>pip install litellm</code>、每一個 <code>uvx</code> 動態拉取、每一個 CI/CD pipeline 的 <code>pip install -r requirements.txt</code>，都可能中招。</p>
+<p>FutureSearch 後續分析估計有 47,000 次下載受影響。</p>
+<p>這不是第一次，也不會是最後一次。但這次的教訓特別清楚：<strong>你的開發環境和你的生產環境一樣需要安全防護</strong>。鎖定版本、審計依賴、監控異常程序。尤其是在 AI 工具讓依賴鏈變得越來越長、越來越不透明的現在。</p>
+<hr>
+<p><em>事件相關連結：<a target="_blank" rel="noopener" href="https://futuresearch.ai/blog/litellm-pypi-supply-chain-attack">FutureSearch 揭露文章</a>、<a target="_blank" rel="noopener" href="https://futuresearch.ai/blog/litellm-attack-transcript/">Claude Code 完整對話逐字稿</a>、<a target="_blank" rel="noopener" href="https://github.com/pypa/advisory-database/blob/main/vulns/litellm/PYSEC-2026-2.yaml">CVE: PYSEC-2026-2</a></em></p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/%E4%BE%9B%E6%87%89%E9%8F%88%E6%94%BB%E6%93%8A/">供應鏈攻擊</a></li><li><a href="/tags/LiteLLM/">LiteLLM</a></li><li><a href="/tags/PyPI/">PyPI</a></li><li><a href="/tags/AI%E9%96%8B%E7%99%BC%E5%AE%89%E5%85%A8/">AI開發安全</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/49fc8ff1/">https://kyosora.github.io/posts/49fc8ff1/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F49fc8ff1%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F49fc8ff1%2F&amp;text=%E4%BD%A0%E7%9A%84%20AI%20%E9%96%8B%E7%99%BC%E5%B7%A5%E5%85%B7%E9%8F%88%E8%A2%AB%E4%B8%8B%E6%AF%92%E4%BA%86%E5%97%8E%EF%BC%9FLiteLLM%20%E4%BE%9B%E6%87%89%E9%8F%88%E6%94%BB%E6%93%8A%E4%BA%8B%E4%BB%B6%E5%AE%8C%E6%95%B4%E8%A7%A3%E6%9E%90" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F49fc8ff1%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/49fc8ff1/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/49fc8ff1/" data-title="你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/3e49e530/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Sora 之死不是敗給誰——是 OpenAI 在 IPO 前算了一筆帳</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/6115ba58/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">一張 $500 的顯卡跑贏 Claude Sonnet？ATLAS 專案的 benchmark 數字背後</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/41b99108/">
+          <img src="/images/posts/cursor-0day-git-exe-hijack-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">打開別人的 repo，Cursor 就替你跑了惡意程式：一個躺了七個月的 Windows 0day</span>
+          <span class="related-date">2026-07-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7cf056d5/">
+          <img src="/images/posts/nikke-launcher-cdn-sri-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI</span>
+          <span class="related-date">2026-11-05</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c0ce374e/">
+          <img src="/images/posts/llms-txt-phantom-packages-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">廠商文件裡一個沒人註冊的套件名，讓 AI agent 四分鐘內在 Fortune 500 跑了別人的程式碼</span>
+          <span class="related-date">2026-09-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/90fbfb03/">
+          <img src="/images/posts/grok-cryptographic-context-injection-agent-security-test-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">把攻擊指令加密，Grok 就對你言聽計從——我用同一招測了自己的 agent</span>
+          <span class="related-date">2026-08-28</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/49fc8ff1/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

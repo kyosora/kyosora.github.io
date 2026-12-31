@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線 | kyosora 筆記</title>
+<meta name="description" content="20 人同時用，SQL Server 連線池就滿？兇手是查完不關連線的套件。這篇用一個同名 C# 類別包住它，270 處呼叫一行不改，附壓測數字與不適用的情況。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ba1ac67a/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線">
+<meta property="og:description" content="20 人同時用，SQL Server 連線池就滿？兇手是查完不關連線的套件。這篇用一個同名 C# 類別包住它，270 處呼叫一行不改，附壓測數字與不適用的情況。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ba1ac67a/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/sql-server-connection-leak-same-name-class-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/sql-server-connection-leak-same-name-class-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-31T06:33:00.000Z">
+<meta property="article:modified_time" content="2026-12-31T06:41:58.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="前後端開發">
+<meta property="article:tag" content="C#">
+<meta property="article:tag" content="SQL Server">
+<meta property="article:tag" content="效能調校">
+<meta property="article:tag" content="ASP.NET">
+<meta property="article:tag" content="連線池">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線","description":"20 人同時用，SQL Server 連線池就滿？兇手是查完不關連線的套件。這篇用一個同名 C# 類別包住它，270 處呼叫一行不改，附壓測數字與不適用的情況。","url":"https://kyosora.github.io/posts/ba1ac67a/","mainEntityOfPage":"https://kyosora.github.io/posts/ba1ac67a/","image":"https://kyosora.github.io/images/posts/sql-server-connection-leak-same-name-class-cover.webp","datePublished":"2026-12-31T06:33:00.000Z","dateModified":"2026-12-31T06:41:58.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"前後端開發","keywords":"C#, SQL Server, 效能調校, ASP.NET, 連線池"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"前後端開發","item":"https://kyosora.github.io/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/"},{"@type":"ListItem","position":3,"name":"SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線","item":"https://kyosora.github.io/posts/ba1ac67a/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/">前後端開發</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></span>
+        
+        <span>約 9 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E6%B2%92%E9%97%9C%E9%80%A3%E7%B7%9A%EF%BC%8C%E5%B9%B3%E5%B8%B8%E5%8D%BB%E7%9C%8B%E4%B8%8D%E5%87%BA%E4%BE%86%EF%BC%9F"><span class="toc-text">為什麼沒關連線，平常卻看不出來？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E7%A2%BA%E8%AA%8D%E7%B6%B2%E7%AB%99%E6%9C%89%E6%BC%8F%E9%80%A3%E7%B7%9A%EF%BC%9F"><span class="toc-text">怎麼確認網站有漏連線？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E4%B8%8D%E6%94%B9-270-%E8%99%95%EF%BC%8C%E5%B0%B1%E6%8F%9B%E6%8E%89%E5%A5%97%E4%BB%B6%E7%9A%84%E9%A1%9E%E5%88%A5%EF%BC%9F"><span class="toc-text">怎麼不改 270 處，就換掉套件的類別？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#using-%E5%AF%AB%E5%9C%A8-namespace-%E8%A3%A1%E9%9D%A2%EF%BC%8C%E6%9C%83%E6%8A%93%E5%88%B0%E5%A5%97%E4%BB%B6%E7%89%88"><span class="toc-text">using 寫在 namespace 裡面，會抓到套件版</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E7%A2%BA%E8%AA%8D-270-%E8%99%95%E7%9C%9F%E7%9A%84%E9%83%BD%E6%8F%9B%E9%81%8E%E5%8E%BB%E4%BA%86%EF%BC%9F"><span class="toc-text">怎麼確認 270 處真的都換過去了？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8B%95%E6%89%8B%E4%B9%8B%E5%89%8D%E8%A6%81%E5%85%88%E6%9F%A5%E5%93%AA%E4%BA%9B%E5%AF%AB%E6%B3%95%EF%BC%9F"><span class="toc-text">動手之前要先查哪些寫法？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E4%B8%8D%E5%9C%A8%E8%AB%8B%E6%B1%82%E7%B5%90%E6%9D%9F%E6%99%82%E7%B5%B1%E4%B8%80%E9%97%9C%EF%BC%9F"><span class="toc-text">為什麼不在請求結束時統一關？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%AE%E5%AE%8C%E4%B9%8B%E5%BE%8C%E5%BF%AB%E5%A4%9A%E5%B0%91%EF%BC%9F"><span class="toc-text">修完之後快多少？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>有一個 ASP.NET 網站，20 個人同時做一般操作就會卡住。最慢的那 5% 請求要等 15 到 30 秒，再來就是登入失敗。</p>
+<p>原因很老套，查完資料沒有關連線。麻煩的是數量：全站大約 270 處，寫法都是 <code>new DbServer().GetDb(...).Query(...)</code>，用的是一套外部的資料庫套件。</p>
+<p>我沒有去補 270 個 <code>try/finally</code>。做法是在自己的專案裡放一個跟套件同名的 <code>DbServer</code>，把回傳的物件包一層，查完自動關連線。既有的呼叫一行都沒改，同樣 20 人的測試，p95 從 15 秒以上降到 0.1 秒。</p>
+<p>這篇的類別名稱都改過，程式碼是整理過方便分享的版本。</p>
+<h2 id="為什麼沒關連線，平常卻看不出來？">為什麼沒關連線，平常卻看不出來？</h2>
+<p>因為垃圾回收（GC）有時候會幫你收爛攤子，人少的時候剛好來得及。</p>
+<p>連線用完呼叫 <code>Close()</code> 或 <code>Dispose()</code>，才會還給連線池。沒關的連線，要等程式不再用到那個物件、GC 又剛好跑過，才有機會還回去。單一連線池的預設上限是 100 條，借光了，下一個人就排隊，預設等 15 秒，等不到就丟這個錯：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Timeout expired.  The timeout period elapsed prior to obtaining a connection from the pool.</span><br><span class="line">This may have occurred because all pooled connections were in use and max pool size was reached.</span><br></pre></td></tr></table></figure>
+<p>這個套件還有個很容易誤會的地方。新增、更新完，它會自己關連線，偏偏查詢不會。只看過其中一個，很容易以為全部都一樣。</p>
+<h2 id="怎麼確認網站有漏連線？">怎麼確認網站有漏連線？</h2>
+<p>找一個沒有別人在用的環境，同一支 API 連打 10 次，看 SQL Server 上的連線數有沒有跟著增加。前一次的連線有還回去，下一次就會拿來重用，數字不太會動。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 權限：SQL Server 2019 以前要 VIEW SERVER STATE，2022 起是 VIEW SERVER PERFORMANCE STATE</span></span><br><span class="line"><span class="comment">-- host_process_id 是連線那一端的 PID：IIS 看 w3wp.exe，IIS Express 看 iisexpress.exe</span></span><br><span class="line"><span class="keyword">SELECT</span> host_name, host_process_id, program_name, <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="keyword">AS</span> connections</span><br><span class="line"><span class="keyword">FROM</span> sys.dm_exec_sessions</span><br><span class="line"><span class="keyword">WHERE</span> is_user_process <span class="operator">=</span> <span class="number">1</span> <span class="keyword">AND</span> database_id <span class="operator">=</span> DB_ID(N<span class="string">&#x27;你的資料庫&#x27;</span>)</span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> host_name, host_process_id, program_name</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> connections <span class="keyword">DESC</span>;</span><br></pre></td></tr></table></figure>
+<p>我在開發機的 IIS Express 上挑了三支 API，各打 10 次：</p>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>修正前</th>
+<th>修正後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>目前使用者</td>
+<td>2 → 11 條</td>
+<td>維持 1 條</td>
+</tr>
+<tr>
+<td>區間統計</td>
+<td>12 → 21 條</td>
+<td>維持 1 條</td>
+</tr>
+<tr>
+<td>登入</td>
+<td>22 → 32 條</td>
+<td>維持 1 條</td>
+</tr>
+</tbody>
+</table>
+<p>打 10 次多 9 到 10 條，幾乎一次多一條。這個數字包含已經還回池子、閒著等重用的連線，所以光看數量多不能說是漏。可疑的是它每打一次就往上加，再對照套件的查詢方法真的沒關，才能確定。</p>
+<h2 id="怎麼不改-270-處，就換掉套件的類別？">怎麼不改 270 處，就換掉套件的類別？</h2>
+<p>利用 C# 找類別名稱的順序：從目前的命名空間一層一層往外找，每一層先看有沒有同名的類別，再看寫在這一層的 <code>using</code>。檔案最上面的 <code>using</code> 屬於最外層，最後才輪到。網站的程式都在 <code>MySite</code> 底下，所以在 <code>MySite</code> 放一個同名的 <code>DbServer</code>，既有的 <code>new DbServer()</code> 重新編譯之後，用到的就是它。</p>
+<p>我這個寫法剛好有兩個條件可以用：套件的 <code>DbServer</code> 可以繼承、<code>GetDb</code> 可以覆寫，回傳的又是介面，所以中間塞得進自己的實作。</p>
+<p>先提醒一下，如果你的程式會跨好幾次查詢共用同一條連線，先看後面「動手之前要先查哪些寫法」，再決定能不能套。</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">using</span> System;</span><br><span class="line"><span class="keyword">using</span> System.Collections.Generic;</span><br><span class="line"><span class="keyword">using</span> System.Data;</span><br><span class="line"></span><br><span class="line"><span class="keyword">namespace</span> <span class="title">MySite</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="comment">// 跟套件的類別同名是刻意的，既有的 new DbServer() 會改用這一個</span></span><br><span class="line">    <span class="keyword">public</span> <span class="keyword">class</span> <span class="title">DbServer</span> : <span class="title">Vendor.DbServer</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">public</span> <span class="keyword">override</span> Vendor.<span class="function">IDb <span class="title">GetDb</span>(<span class="params"><span class="built_in">string</span> name</span>)</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="keyword">var</span> db = <span class="keyword">base</span>.GetDb(name);</span><br><span class="line">            <span class="keyword">return</span> db == <span class="literal">null</span> ? <span class="literal">null</span> : <span class="keyword">new</span> SelfClosingDb(db);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">internal</span> <span class="keyword">sealed</span> <span class="keyword">class</span> <span class="title">SelfClosingDb</span> : <span class="title">Vendor.IDb</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">private</span> <span class="keyword">readonly</span> Vendor.IDb _db;</span><br><span class="line">        <span class="function"><span class="keyword">public</span> <span class="title">SelfClosingDb</span>(<span class="params">Vendor.IDb db</span>)</span> &#123; _db = db; &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 進來時是關的，做完就關回去；本來就開著（例如自己開了交易）就不動</span></span><br><span class="line">        <span class="function"><span class="keyword">private</span> T <span class="title">Run</span>&lt;<span class="title">T</span>&gt;(<span class="params">Func&lt;T&gt; action</span>)</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="built_in">bool</span> wasOpen = _db.Connection.State == ConnectionState.Open;</span><br><span class="line">            <span class="keyword">try</span> &#123; <span class="keyword">return</span> action(); &#125;</span><br><span class="line">            <span class="keyword">finally</span> &#123; <span class="keyword">if</span> (!wasOpen) _db.Connection.Close(); &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="function"><span class="keyword">public</span> DataTable <span class="title">Query</span>(<span class="params"><span class="built_in">string</span> sql, Dictionary&lt;<span class="built_in">string</span>, <span class="built_in">object</span>&gt; <span class="keyword">args</span> = <span class="literal">null</span></span>)</span></span><br><span class="line">            =&gt; Run(() =&gt; _db.Query(sql, <span class="keyword">args</span>));</span><br><span class="line"></span><br><span class="line">        <span class="function"><span class="keyword">public</span> <span class="built_in">int</span> <span class="title">Execute</span>(<span class="params"><span class="built_in">string</span> sql, Dictionary&lt;<span class="built_in">string</span>, <span class="built_in">object</span>&gt; <span class="keyword">args</span> = <span class="literal">null</span></span>)</span></span><br><span class="line">            =&gt; Run(() =&gt; _db.Execute(sql, <span class="keyword">args</span>));</span><br><span class="line"></span><br><span class="line">        <span class="keyword">public</span> IDbConnection Connection =&gt; _db.Connection;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>「進來時是關的就關回去，本來開著就不動」，是照 <code>DataAdapter.Fill</code> 的規矩。呼叫端自己打開連線、開了交易，這層包裝就不會去關它。它管不到的是套件內部，原本就會自己關連線的新增、更新方法，在交易裡怎麼表現要另外確認。</p>
+<p>這裡我刻意只呼叫 <code>Close()</code>，因為同一個物件可能會接著查第二次，這個套件查詢前會自己檢查並重新打開。</p>
+<p>換成別的套件，有兩件事要先看。一是 <code>Connection</code> 拿到的，是不是實際執行查詢的那條連線。二是查詢回傳什麼：<code>DataTable</code> 在方法結束時已經整份讀完，可以馬上關；回傳 <code>DataReader</code>、等到 <code>foreach</code> 才開始讀的，或是非同步查詢，照抄這個 <code>finally</code> 會在還沒讀完時就關掉。</p>
+<h3 id="using-寫在-namespace-裡面，會抓到套件版">using 寫在 namespace 裡面，會抓到套件版</h3>
+<p>這個坑我是寫這篇時另外測才發現的。同樣是 <code>new DbServer()</code>，四種寫法的結果：</p>
+<table>
+<thead>
+<tr>
+<th>寫法</th>
+<th>用到哪一個</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MySite.Controllers</code>，<code>using Vendor</code> 在檔案最上面</td>
+<td>自己的</td>
+</tr>
+<tr>
+<td><code>MySite.Reports</code>，<code>using Vendor</code> 寫在 namespace 的大括號裡</td>
+<td>套件的</td>
+</tr>
+<tr>
+<td>根命名空間不是 <code>MySite</code></td>
+<td>套件的</td>
+</tr>
+<tr>
+<td>直接寫全名 <code>new Vendor.DbServer()</code></td>
+<td>套件的</td>
+</tr>
+</tbody>
+</table>
+<h3 id="怎麼確認-270-處真的都換過去了？">怎麼確認 270 處真的都換過去了？</h3>
+<p>看編譯結果，不要只用 grep。我用 <code>ildasm</code> 把網站的 DLL 倒成 IL，數 <code>newobj</code>：直接建立套件版的 0 處，建立自己版本的 270 處。編譯器最後選了誰，IL 不會騙人。</p>
+<p>它只能證明類別選對了，連線有沒有真的還回去，要靠前面的連打 10 次和後面的壓測。</p>
+<h2 id="動手之前要先查哪些寫法？">動手之前要先查哪些寫法？</h2>
+<p>查有沒有程式依賴「查完之後連線還開著」。以前沒關，有人可能不知不覺在用這個特性。我查了四種：</p>
+<ol>
+<li>前一次執行 <code>INSERT</code>，下一次才用 <code>@@IDENTITY</code> 拿流水號。</li>
+<li>前一句建 <code>#暫存表</code>，後一句去讀。</li>
+<li>直接拿 <code>db.Connection</code> 下指令，沒有自己先打開。</li>
+<li>在套件的物件上開交易。</li>
+</ol>
+<p>前三種靠的都是同一條連線，中間一關就壞，要改成同一個批次做完，或自己明確打開連線。拿流水號最好把 <code>INSERT</code> 和 <code>SELECT SCOPE_IDENTITY()</code> 放在同一個批次。<code>SCOPE_IDENTITY()</code> 認的是同一個範圍，拆成兩次執行的話，就算連線一直開著，也不保證拿得到。<code>@@IDENTITY</code> 還可能拿到 Trigger 產生的流水號，所以即使連線一直開著，我也不建議這樣拿。</p>
+<p>第四種要一處一處看，確認交易開始前連線已經打開。</p>
+<h2 id="為什麼不在請求結束時統一關？">為什麼不在請求結束時統一關？</h2>
+<p>我考慮過 <code>HttpContext.DisposeOnPipelineCompleted</code>，把連線登記起來，請求結束一起關。程式更少，但有兩個地方管不到。</p>
+<p>批次匯出那種在迴圈裡查上百次的請求，跑到一半就把 100 條借光了，等不到請求結束。背景工作也不屬於任何一個請求，完全管不到。</p>
+<p>把 <code>Max Pool Size</code> 調大也不算修好，只是晚一點才滿。</p>
+<h2 id="修完之後快多少？">修完之後快多少？</h2>
+<p>20 人同時、每回共 400 次輕量操作，新舊版交替各跑兩回：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>修正前</th>
+<th>修正後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>p95 回應時間</td>
+<td>15.2 秒、30.0 秒</td>
+<td>0.09 秒、0.10 秒</td>
+</tr>
+<tr>
+<td>SQL Server 上的連線數</td>
+<td>108、116</td>
+<td>19、20</td>
+</tr>
+</tbody>
+</table>
+<p>這裡數的是 SQL Server 那邊看到的連線總數，可能包含好幾個連線池，所以超過 100 不代表突破了單一池的上限。我沒有再往下拆是哪幾個池。當時只留下 p95 和連線數，沒有記失敗率。</p>
+<p>這是開發機的結果，正式機能快多少還得另外測。單獨一個人依序點，回應時間沒有變慢。</p>
+<p>壓測本身也有一個坑。我一開始混了幾支很重的查詢進去，結果舊版居然也全部成功，只是連線數一直頂在 100 附近。我懷疑是重查詢的結果比較大，塞進 <code>DataTable</code> 時配置了更多記憶體，GC 跑得更勤，順便把漏掉的連線收回來。也可能只是每次查詢都比較久，同樣 20 個人，每秒借走的連線反而比較少。當時沒記 GC 次數，沒辦法確定是哪一個。換成輕量操作，問題才跑出來。</p>
+<h2 id="常見問題">常見問題</h2>
+<p><strong>Q：新專案也該這樣寫嗎？</strong><br>
+不用。新程式直接用 <code>using</code> 包住連線就好。這招是給「呼叫點太多、套件又改不動」的舊系統。</p>
+<p><strong>Q：同名類別不會讓後面接手的人看不懂嗎？</strong><br>
+會，所以類別上面一定要寫註解，說明同名是故意的。我把原因、套件哪些方法不會關都寫在那裡。</p>
+<p><strong>Q：連線池現在就滿了，要先做什麼？</strong><br>
+先救火。怎麼看是誰佔住、怎麼暫時放掉，寫在<a href="/posts/8688d8e/">連線池爆掉的處理方式</a>那篇。</p>
+<p>這次最後只多了一個檔案。270 處呼叫都沒動，之前在兩個地方手動補的關閉連線，反而可以刪掉了。下次再看到同一個錯出現兩百多次，我會先去找它們共用的那個入口。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/C/">C#</a></li><li><a href="/tags/SQL-Server/">SQL Server</a></li><li><a href="/tags/%E6%95%88%E8%83%BD%E8%AA%BF%E6%A0%A1/">效能調校</a></li><li><a href="/tags/ASP-NET/">ASP.NET</a></li><li><a href="/tags/%E9%80%A3%E7%B7%9A%E6%B1%A0/">連線池</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ba1ac67a/">https://kyosora.github.io/posts/ba1ac67a/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fba1ac67a%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fba1ac67a%2F&amp;text=SQL%20Server%20%E9%80%A3%E7%B7%9A%E6%B1%A0%E7%88%86%E6%BB%BF%EF%BC%9A%E6%88%91%E7%94%A8%E4%B8%80%E5%80%8B%E5%90%8C%E5%90%8D%E7%9A%84%20C%23%20%E9%A1%9E%E5%88%A5%EF%BC%8C%E8%AE%93%20270%20%E8%99%95%E5%91%BC%E5%8F%AB%E8%87%AA%E5%8B%95%E9%97%9C%E9%80%A3%E7%B7%9A" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fba1ac67a%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ba1ac67a/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ba1ac67a/" data-title="SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/a55ea09d/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/bb32f6da/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/8688d8e/">
+          <img src="/images/posts/legacy-8688d8e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">資料庫連線池爆掉救火秘笈！如何優雅地處理 SQL Server 連線危機</span>
+          <span class="related-date">2024-10-27</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dfa16eff/">
+          <img src="/images/posts/legacy-dfa16eff-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 資料庫管理必學秘技：快速查詢物件修改時間</span>
+          <span class="related-date">2024-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3c89a868/">
+          <img src="/images/posts/aspnet-session-lock-request-queue-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">API 單獨打 0.09 秒、從瀏覽器按要 20 秒：ASP.NET Session 鎖讓請求排隊</span>
+          <span class="related-date">2026-11-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/87da7885/">
+          <img src="/images/posts/sql-server-serial-number-race-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">流水號重複？SQL Server 只加 UPDLOCK 不夠，每月第一筆還是會撞號</span>
+          <span class="related-date">2026-09-23</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ba1ac67a/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

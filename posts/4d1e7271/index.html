@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正 | kyosora 筆記</title>
+<meta name="description" content="IIS 呼叫 LibreOffice 轉檔常卡在帳號與 profile。改用集區身分搭配 soffice.com，附 C# 逾時、錯誤輸出與獨立 profile 實作。">
+<link rel="canonical" href="https://kyosora.github.io/posts/4d1e7271/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正">
+<meta property="og:description" content="IIS 呼叫 LibreOffice 轉檔常卡在帳號與 profile。改用集區身分搭配 soffice.com，附 C# 逾時、錯誤輸出與獨立 profile 實作。">
+<meta property="og:url" content="https://kyosora.github.io/posts/4d1e7271/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-4d1e7271-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-4d1e7271-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-11-02T10:57:14.000Z">
+<meta property="article:modified_time" content="2026-07-27T09:00:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="C#">
+<meta property="article:tag" content="LibreOffice">
+<meta property="article:tag" content="IIS">
+<meta property="article:tag" content="Windows Server">
+<meta property="article:tag" content="檔案轉換">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正","description":"IIS 呼叫 LibreOffice 轉檔常卡在帳號與 profile。改用集區身分搭配 soffice.com，附 C# 逾時、錯誤輸出與獨立 profile 實作。","url":"https://kyosora.github.io/posts/4d1e7271/","mainEntityOfPage":"https://kyosora.github.io/posts/4d1e7271/","image":"https://kyosora.github.io/images/posts/legacy-4d1e7271-cover.webp","datePublished":"2024-11-02T10:57:14.000Z","dateModified":"2026-07-27T09:00:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"C#, LibreOffice, IIS, Windows Server, 檔案轉換"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正","item":"https://kyosora.github.io/posts/4d1e7271/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-4d1e7271-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-11-02T10:57:14.000Z">2024-11-02</time></span>
+        <span>更新於 <time datetime="2026-07-27T09:00:00.000Z">2026-07-27</time></span>
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E9%87%90%E6%B8%85-Process-Start-%E7%94%A8%E8%AA%B0%E7%9A%84%E8%BA%AB%E5%88%86"><span class="toc-text">先釐清 Process.Start 用誰的身分</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%88%8A%E7%89%88-P-Invoke-%E7%82%BA%E4%BB%80%E9%BA%BC%E6%9C%89%E5%95%8F%E9%A1%8C"><span class="toc-text">舊版 P&#x2F;Invoke 為什麼有問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#IIS-%E8%88%87%E8%B3%87%E6%96%99%E5%A4%BE%E6%AC%8A%E9%99%90"><span class="toc-text">IIS 與資料夾權限</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8-soffice-com-%E6%89%8D%E6%8B%BF%E5%BE%97%E5%88%B0%E9%8C%AF%E8%AA%A4%E8%BC%B8%E5%87%BA"><span class="toc-text">用 soffice.com 才拿得到錯誤輸出</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E5%9F%B7%E8%A1%8C%E7%9A%84-C-%E7%AF%84%E4%BE%8B"><span class="toc-text">可執行的 C# 範例</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%8D%A8%E7%AB%8B-profile-%E8%A7%A3%E6%B1%BA%E7%9A%84%E5%95%8F%E9%A1%8C"><span class="toc-text">獨立 profile 解決的問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%BE%E6%99%82%E4%BB%8D%E6%9C%89%E9%82%8A%E7%95%8C"><span class="toc-text">逾時仍有邊界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%87%BA%E9%8C%AF%E6%99%82%E5%85%88%E7%9C%8B%E9%80%99%E4%BA%94%E9%A0%85"><span class="toc-text">出錯時先看這五項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>我第一次把 LibreOffice 轉檔程式部署到 IIS 時，本機能跑，伺服器卻只留下三種結果：沒有輸出檔、權限不足，或 <code>soffice.exe</code> 卡著不結束。</p>
+<p>我一開始把問題全歸到身分模擬，照網路範例串了 <code>LogonUser</code>、<code>ImpersonateLoggedOnUser</code>、<code>DuplicateTokenEx</code> 和 <code>CreateProcessAsUser</code>。程式變長一大截，權限也越開越多，問題仍然不好查。</p>
+<p>後來我才發現，這個做法把兩件事混在一起了：誰負責執行 LibreOffice，以及程式怎麼確認轉檔成功。固定由同一個帳號轉檔時，最直接的解法是讓 IIS 應用程式集區本身就用那個身分執行，再由 <code>Process.Start</code> 啟動 LibreOffice。這樣不需要在每次請求裡切換 Windows token，也不用把密碼塞進 Web.config。</p>
+<blockquote>
+<p>2026-07-27 修訂：舊版文章把 <code>CreateProcessAsUser</code> 的權限授予對象寫錯，也多做了一次不必要的 <code>DuplicateTokenEx</code>。這次依 Microsoft 與 LibreOffice 官方文件重寫，舊程式碼不建議繼續使用。</p>
+</blockquote>
+<h2 id="先釐清-Process-Start-用誰的身分">先釐清 Process.Start 用誰的身分</h2>
+<p>ASP.NET 的 impersonation 作用在執行緒。Microsoft 明確指出，從 ASP.NET 產生的新程序仍以 worker process 的身分執行，不會自動繼承執行緒的模擬身分。</p>
+<p>所以這段程式：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ImpersonateLoggedOnUser(token);</span><br><span class="line">Process.Start(<span class="string">&quot;soffice.exe&quot;</span>, arguments);</span><br></pre></td></tr></table></figure>
+<p>不能證明 <code>soffice.exe</code> 真的使用 token 代表的帳號。此時列印 <code>WindowsIdentity.GetCurrent().Name</code>，只會看到目前執行緒的身分，不能拿來判斷子程序。</p>
+<p>固定使用一個轉檔帳號時，我現在會從兩種配置選一種：</p>
+<table>
+<thead>
+<tr>
+<th>情境</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>檔案都在本機</td>
+<td>維持 <code>ApplicationPoolIdentity</code>，把必要資料夾 ACL 授給 <code>IIS APPPOOL\&lt;集區名稱&gt;</code></td>
+</tr>
+<tr>
+<td>需要用指定的網域帳號存取檔案伺服器</td>
+<td>把轉檔工作拆到獨立集區或 worker，讓它直接以專用服務帳號執行</td>
+</tr>
+</tbody>
+</table>
+<p>兩種做法的共同點是：w3wp 與它啟動的 LibreOffice 使用同一個可預期身分。若同一套 Web 應用真的需要替多個使用者建立不同身分的程序，那才值得考慮 <code>CreateProcessWithLogonW</code> 或 <code>CreateProcessAsUser</code>。</p>
+<h2 id="舊版-P-Invoke-為什麼有問題">舊版 P/Invoke 為什麼有問題</h2>
+<p>舊稿的主要權杖流程是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">LogonUser(LOGON32_LOGON_BATCH)</span><br><span class="line">→ DuplicateTokenEx</span><br><span class="line">→ CreateProcessAsUser</span><br></pre></td></tr></table></figure>
+<p>這裡有兩個錯誤。</p>
+<p>第一，Microsoft 的 <code>LogonUser</code> 文件寫得很清楚：除了 <code>LOGON32_LOGON_NETWORK</code> 等少數情況，函式通常已回傳可交給 <code>CreateProcessAsUser</code> 的 primary token。本文使用的 <code>LOGON32_LOGON_BATCH</code> 不需要再用 <code>DuplicateTokenEx</code> 轉一次。</p>
+<p>第二，<code>SeIncreaseQuotaPrivilege</code> 與可能需要的 <code>SeAssignPrimaryTokenPrivilege</code> 是 <code>CreateProcessAsUser</code> 呼叫端的條件。舊稿卻叫讀者一律把權限授給目標轉檔帳號，這可能造成錯誤碼 1314 仍然存在，還平白擴大帳號權限。</p>
+<p>Microsoft 對替代憑證的建議是：若 <code>CreateProcessAsUser</code> 因 1314 失敗，可考慮不要求這些特殊權限的 <code>CreateProcessWithLogonW</code>。代價是目標帳號必須能在本機互動登入，密碼也要交給呼叫端。對一個固定用途的 IIS 轉檔服務來說，這通常還是比「直接設定集區身分」更難管。</p>
+<h2 id="IIS-與資料夾權限">IIS 與資料夾權限</h2>
+<p>以下用集區 <code>DocumentConvertPool</code> 為例。</p>
+<p>在 IIS 管理員開啟應用程式集區的「進階設定」：</p>
+<ul>
+<li>識別：<code>ApplicationPoolIdentity</code></li>
+<li>載入使用者設定檔：<code>True</code></li>
+</ul>
+<p><code>Load User Profile=True</code> 讓集區有自己的 Windows profile，但它不會自動解決檔案 ACL。本文另外指定 LibreOffice 的 <code>UserInstallation</code>，因此這個設定也不是轉檔成功的唯一條件。</p>
+<p>權限只給需要的目錄：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">icacls <span class="string">&quot;D:\LoWork\input&quot;</span>    /grant <span class="string">&quot;IIS AppPool\DocumentConvertPool:(OI)(CI)RX&quot;</span></span><br><span class="line">icacls <span class="string">&quot;D:\LoWork\output&quot;</span>   /grant <span class="string">&quot;IIS AppPool\DocumentConvertPool:(OI)(CI)M&quot;</span></span><br><span class="line">icacls <span class="string">&quot;D:\LoWork\profiles&quot;</span> /grant <span class="string">&quot;IIS AppPool\DocumentConvertPool:(OI)(CI)M&quot;</span></span><br></pre></td></tr></table></figure>
+<ul>
+<li>來源目錄只需要讀取。</li>
+<li>輸出與 profile 目錄需要修改權限。</li>
+<li>LibreOffice 安裝目錄只需要讀取與執行，通常既有 ACL 已足夠；不要授予寫入權限。</li>
+</ul>
+<p>如果改用專用帳號，就把上面的 <code>IIS AppPool\DocumentConvertPool</code> 換成那個帳號。不要為了省事把 <code>D:\</code>、網站根目錄或 <code>C:\Program Files</code> 整棵開成 Full Control。</p>
+<h2 id="用-soffice-com-才拿得到錯誤輸出">用 soffice.com 才拿得到錯誤輸出</h2>
+<p>LibreOffice 官方文件在 Windows 範例使用 <code>soffice.com</code>，並說明不需要命令列介面時才改用 <code>soffice.exe</code>。IIS 的轉檔工作正需要 stdout 與 stderr，因為轉換濾鏡錯誤、檔案損壞與 profile 問題都可能寫在裡面。</p>
+<p>舊稿雖然宣稱「把輸出與錯誤導向記錄檔」，實際的 <code>STARTUPINFO</code> 沒有設定 <code>STARTF_USESTDHANDLES</code>，也沒有建立 pipe，所以一個字都沒接到。下面改用 .NET 內建的 <code>ProcessStartInfo</code>，少掉 P/Invoke，也真的能讀取兩個輸出串流。</p>
+<h2 id="可執行的-C-範例">可執行的 C# 範例</h2>
+<p>這個版本給每次轉檔一個獨立 profile，限制可用濾鏡，等待程序結束並檢查輸出檔。程式是同步版，適合低流量或背景工作；高流量網站不要直接在 request thread 大量跑 LibreOffice。</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br><span class="line">121</span><br><span class="line">122</span><br><span class="line">123</span><br><span class="line">124</span><br><span class="line">125</span><br><span class="line">126</span><br><span class="line">127</span><br><span class="line">128</span><br><span class="line">129</span><br><span class="line">130</span><br><span class="line">131</span><br><span class="line">132</span><br><span class="line">133</span><br><span class="line">134</span><br><span class="line">135</span><br><span class="line">136</span><br><span class="line">137</span><br><span class="line">138</span><br><span class="line">139</span><br><span class="line">140</span><br><span class="line">141</span><br><span class="line">142</span><br><span class="line">143</span><br><span class="line">144</span><br><span class="line">145</span><br><span class="line">146</span><br><span class="line">147</span><br><span class="line">148</span><br><span class="line">149</span><br><span class="line">150</span><br><span class="line">151</span><br><span class="line">152</span><br><span class="line">153</span><br><span class="line">154</span><br><span class="line">155</span><br><span class="line">156</span><br><span class="line">157</span><br><span class="line">158</span><br><span class="line">159</span><br><span class="line">160</span><br><span class="line">161</span><br><span class="line">162</span><br><span class="line">163</span><br><span class="line">164</span><br><span class="line">165</span><br><span class="line">166</span><br><span class="line">167</span><br><span class="line">168</span><br><span class="line">169</span><br><span class="line">170</span><br><span class="line">171</span><br><span class="line">172</span><br><span class="line">173</span><br><span class="line">174</span><br><span class="line">175</span><br><span class="line">176</span><br><span class="line">177</span><br><span class="line">178</span><br><span class="line">179</span><br><span class="line">180</span><br><span class="line">181</span><br><span class="line">182</span><br><span class="line">183</span><br><span class="line">184</span><br><span class="line">185</span><br><span class="line">186</span><br><span class="line">187</span><br><span class="line">188</span><br><span class="line">189</span><br><span class="line">190</span><br><span class="line">191</span><br><span class="line">192</span><br><span class="line">193</span><br><span class="line">194</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">using</span> System;</span><br><span class="line"><span class="keyword">using</span> System.Collections.Generic;</span><br><span class="line"><span class="keyword">using</span> System.Diagnostics;</span><br><span class="line"><span class="keyword">using</span> System.IO;</span><br><span class="line"><span class="keyword">using</span> System.Security.Principal;</span><br><span class="line"><span class="keyword">using</span> System.Text;</span><br><span class="line"></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">sealed</span> <span class="keyword">class</span> <span class="title">LibreOfficeResult</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">public</span> <span class="built_in">string</span> OutputPath &#123; <span class="keyword">get</span>; <span class="keyword">private</span> <span class="keyword">set</span>; &#125;</span><br><span class="line">    <span class="keyword">public</span> <span class="built_in">string</span> StandardOutput &#123; <span class="keyword">get</span>; <span class="keyword">private</span> <span class="keyword">set</span>; &#125;</span><br><span class="line">    <span class="keyword">public</span> <span class="built_in">string</span> StandardError &#123; <span class="keyword">get</span>; <span class="keyword">private</span> <span class="keyword">set</span>; &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="title">LibreOfficeResult</span>(<span class="params"><span class="built_in">string</span> outputPath, <span class="built_in">string</span> stdout, <span class="built_in">string</span> stderr</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        OutputPath = outputPath;</span><br><span class="line">        StandardOutput = stdout;</span><br><span class="line">        StandardError = stderr;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">static</span> <span class="keyword">class</span> <span class="title">LibreOfficeConverter</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">const</span> <span class="built_in">string</span> SofficePath =</span><br><span class="line">        <span class="string">@&quot;C:\Program Files\LibreOffice\program\soffice.com&quot;</span>;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">const</span> <span class="built_in">string</span> ProfileRoot = <span class="string">@&quot;D:\LoWork\profiles&quot;</span>;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="keyword">static</span> <span class="keyword">readonly</span> Dictionary&lt;<span class="built_in">string</span>, <span class="built_in">string</span>&gt; Filters =</span><br><span class="line">        <span class="keyword">new</span> Dictionary&lt;<span class="built_in">string</span>, <span class="built_in">string</span>&gt;(StringComparer.OrdinalIgnoreCase)</span><br><span class="line">        &#123;</span><br><span class="line">            <span class="comment">// 只指定副檔名，讓 LibreOffice 依來源文件選擇 PDF filter。</span></span><br><span class="line">            &#123; <span class="string">&quot;pdf&quot;</span>,  <span class="string">&quot;pdf&quot;</span> &#125;,</span><br><span class="line">            &#123; <span class="string">&quot;ods&quot;</span>,  <span class="string">&quot;ods&quot;</span> &#125;,</span><br><span class="line">            &#123; <span class="string">&quot;xlsx&quot;</span>, <span class="string">&quot;xlsx:Calc MS Excel 2007 XML&quot;</span> &#125;</span><br><span class="line">        &#125;;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">static</span> LibreOfficeResult <span class="title">Convert</span>(<span class="params"></span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> sourcePath,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> outputDirectory,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> outputType,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">int</span> timeoutMilliseconds = <span class="number">60000</span></span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="built_in">string</span> filter;</span><br><span class="line">        <span class="keyword">if</span> (!Filters.TryGetValue(outputType, <span class="keyword">out</span> filter))</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> ArgumentException(<span class="string">&quot;不允許的輸出格式&quot;</span>, <span class="string">&quot;outputType&quot;</span>);</span><br><span class="line"></span><br><span class="line">        sourcePath = Path.GetFullPath(sourcePath);</span><br><span class="line">        outputDirectory = Path.GetFullPath(outputDirectory);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (!File.Exists(sourcePath))</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> FileNotFoundException(<span class="string">&quot;找不到來源檔&quot;</span>, sourcePath);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (!File.Exists(SofficePath))</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> FileNotFoundException(<span class="string">&quot;找不到 soffice.com&quot;</span>, SofficePath);</span><br><span class="line"></span><br><span class="line">        Directory.CreateDirectory(outputDirectory);</span><br><span class="line">        Directory.CreateDirectory(ProfileRoot);</span><br><span class="line"></span><br><span class="line">        <span class="built_in">string</span> profileDirectory = Path.Combine(</span><br><span class="line">            ProfileRoot,</span><br><span class="line">            Guid.NewGuid().ToString(<span class="string">&quot;N&quot;</span>));</span><br><span class="line">        Directory.CreateDirectory(profileDirectory);</span><br><span class="line"></span><br><span class="line">        <span class="built_in">string</span> outputPath = Path.Combine(</span><br><span class="line">            outputDirectory,</span><br><span class="line">            Path.GetFileNameWithoutExtension(sourcePath) + <span class="string">&quot;.&quot;</span> +</span><br><span class="line">            outputType.ToLowerInvariant());</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (<span class="built_in">string</span>.Equals(sourcePath, outputPath, StringComparison.OrdinalIgnoreCase))</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> IOException(<span class="string">&quot;來源檔與輸出檔不可使用同一路徑&quot;</span>);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">if</span> (File.Exists(outputPath))</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> IOException(<span class="string">&quot;輸出檔已存在，拒絕用舊檔判定本次轉換成功：&quot;</span> + outputPath);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">var</span> stdout = <span class="keyword">new</span> StringBuilder();</span><br><span class="line">        <span class="keyword">var</span> stderr = <span class="keyword">new</span> StringBuilder();</span><br><span class="line"></span><br><span class="line">        <span class="keyword">try</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="built_in">string</span> profileUri = <span class="keyword">new</span> Uri(</span><br><span class="line">                profileDirectory + Path.DirectorySeparatorChar).AbsoluteUri;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">var</span> startInfo = <span class="keyword">new</span> ProcessStartInfo</span><br><span class="line">            &#123;</span><br><span class="line">                FileName = SofficePath,</span><br><span class="line">                Arguments = BuildArguments(</span><br><span class="line">                    profileUri, sourcePath, outputDirectory, filter),</span><br><span class="line">                WorkingDirectory = Path.GetDirectoryName(sourcePath),</span><br><span class="line">                UseShellExecute = <span class="literal">false</span>,</span><br><span class="line">                RedirectStandardOutput = <span class="literal">true</span>,</span><br><span class="line">                RedirectStandardError = <span class="literal">true</span>,</span><br><span class="line">                CreateNoWindow = <span class="literal">true</span></span><br><span class="line">            &#125;;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">using</span> (<span class="keyword">var</span> process = <span class="keyword">new</span> Process &#123; StartInfo = startInfo &#125;)</span><br><span class="line">            &#123;</span><br><span class="line">                process.OutputDataReceived += <span class="built_in">delegate</span>(<span class="built_in">object</span> sender, DataReceivedEventArgs e)</span><br><span class="line">                &#123;</span><br><span class="line">                    <span class="keyword">if</span> (e.Data != <span class="literal">null</span>)</span><br><span class="line">                        <span class="keyword">lock</span> (stdout) stdout.AppendLine(e.Data);</span><br><span class="line">                &#125;;</span><br><span class="line"></span><br><span class="line">                process.ErrorDataReceived += <span class="built_in">delegate</span>(<span class="built_in">object</span> sender, DataReceivedEventArgs e)</span><br><span class="line">                &#123;</span><br><span class="line">                    <span class="keyword">if</span> (e.Data != <span class="literal">null</span>)</span><br><span class="line">                        <span class="keyword">lock</span> (stderr) stderr.AppendLine(e.Data);</span><br><span class="line">                &#125;;</span><br><span class="line"></span><br><span class="line">                <span class="keyword">if</span> (!process.Start())</span><br><span class="line">                    <span class="keyword">throw</span> <span class="keyword">new</span> InvalidOperationException(<span class="string">&quot;無法啟動 LibreOffice&quot;</span>);</span><br><span class="line"></span><br><span class="line">                process.BeginOutputReadLine();</span><br><span class="line">                process.BeginErrorReadLine();</span><br><span class="line"></span><br><span class="line">                <span class="keyword">if</span> (!process.WaitForExit(timeoutMilliseconds))</span><br><span class="line">                &#123;</span><br><span class="line">                    <span class="keyword">try</span></span><br><span class="line">                    &#123;</span><br><span class="line">                        process.Kill();</span><br><span class="line">                        process.WaitForExit(<span class="number">5000</span>);</span><br><span class="line">                    &#125;</span><br><span class="line">                    <span class="keyword">catch</span> &#123; &#125;</span><br><span class="line"></span><br><span class="line">                    <span class="keyword">throw</span> <span class="keyword">new</span> TimeoutException(</span><br><span class="line">                        <span class="string">&quot;LibreOffice 轉檔超過 &quot;</span> + timeoutMilliseconds + <span class="string">&quot;ms&quot;</span>);</span><br><span class="line">                &#125;</span><br><span class="line"></span><br><span class="line">                <span class="comment">// 等待非同步 stdout / stderr handler 完成。</span></span><br><span class="line">                process.WaitForExit();</span><br><span class="line"></span><br><span class="line">                <span class="keyword">if</span> (process.ExitCode != <span class="number">0</span> || !File.Exists(outputPath))</span><br><span class="line">                &#123;</span><br><span class="line">                    <span class="keyword">throw</span> <span class="keyword">new</span> InvalidOperationException(</span><br><span class="line">                        <span class="string">&quot;LibreOffice 轉檔失敗。身分=&quot;</span> +</span><br><span class="line">                        WindowsIdentity.GetCurrent().Name +</span><br><span class="line">                        <span class="string">&quot;，ExitCode=&quot;</span> + process.ExitCode +</span><br><span class="line">                        <span class="string">&quot;，stdout=&quot;</span> + stdout +</span><br><span class="line">                        <span class="string">&quot;，stderr=&quot;</span> + stderr);</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">return</span> <span class="keyword">new</span> LibreOfficeResult(</span><br><span class="line">                outputPath,</span><br><span class="line">                stdout.ToString(),</span><br><span class="line">                stderr.ToString());</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">finally</span></span><br><span class="line">        &#123;</span><br><span class="line">            TryDeleteDirectory(profileDirectory);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">private</span> <span class="keyword">static</span> <span class="built_in">string</span> <span class="title">BuildArguments</span>(<span class="params"></span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> profileUri,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> sourcePath,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> outputDirectory,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">string</span> filter</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="built_in">string</span>.Join(<span class="string">&quot; &quot;</span>, <span class="keyword">new</span>[]</span><br><span class="line">        &#123;</span><br><span class="line">            Quote(<span class="string">&quot;-env:UserInstallation=&quot;</span> + profileUri),</span><br><span class="line">            <span class="string">&quot;--headless&quot;</span>,</span><br><span class="line">            <span class="string">&quot;--nologo&quot;</span>,</span><br><span class="line">            <span class="string">&quot;--norestore&quot;</span>,</span><br><span class="line">            <span class="string">&quot;--convert-to&quot;</span>,</span><br><span class="line">            Quote(filter),</span><br><span class="line">            <span class="string">&quot;--outdir&quot;</span>,</span><br><span class="line">            Quote(outputDirectory),</span><br><span class="line">            Quote(sourcePath)</span><br><span class="line">        &#125;);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">private</span> <span class="keyword">static</span> <span class="built_in">string</span> <span class="title">Quote</span>(<span class="params"><span class="built_in">string</span> <span class="keyword">value</span></span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">if</span> (<span class="keyword">value</span>.IndexOf(<span class="string">&#x27;&quot;&#x27;</span>) &gt;= <span class="number">0</span>)</span><br><span class="line">            <span class="keyword">throw</span> <span class="keyword">new</span> ArgumentException(<span class="string">&quot;參數不可包含雙引號&quot;</span>, <span class="string">&quot;value&quot;</span>);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> <span class="string">&quot;\&quot;&quot;</span> + <span class="keyword">value</span> + <span class="string">&quot;\&quot;&quot;</span>;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">private</span> <span class="keyword">static</span> <span class="keyword">void</span> <span class="title">TryDeleteDirectory</span>(<span class="params"><span class="built_in">string</span> path</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="keyword">try</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="keyword">if</span> (Directory.Exists(path))</span><br><span class="line">                Directory.Delete(path, <span class="literal">true</span>);</span><br><span class="line">        &#125;</span><br><span class="line">        <span class="keyword">catch</span></span><br><span class="line">        &#123;</span><br><span class="line">            <span class="comment">// 實務上應寫入 log，交給排程清理殘留 profile。</span></span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>呼叫方式：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">LibreOfficeResult result = LibreOfficeConverter.Convert(</span><br><span class="line">    <span class="string">@&quot;D:\LoWork\input\report.docx&quot;</span>,</span><br><span class="line">    <span class="string">@&quot;D:\LoWork\output&quot;</span>,</span><br><span class="line">    <span class="string">&quot;pdf&quot;</span>,</span><br><span class="line">    <span class="number">60000</span>);</span><br></pre></td></tr></table></figure>
+<p><code>outputType</code> 不直接接受使用者輸入，而是從 allowlist 對應到 LibreOffice filter。除了減少拼字錯誤，也避免外部輸入被原封不動塞進命令列。</p>
+<h2 id="獨立-profile-解決的問題">獨立 profile 解決的問題</h2>
+<p>LibreOffice 官方文件要求程序能寫入 user profile。多個轉檔程序共用預設 profile 時，後啟動的程序可能接到既有 instance，或卡在 profile lock。<code>-env:UserInstallation=file:///...</code> 可以指定另一個 profile 位置。</p>
+<p>範例每次建立不同目錄，轉完後再刪除。這會增加啟動成本，但比多個 request 爭同一份 profile 好查。轉檔量變大後，我會改成固定數量的 worker 與 profile，而不是讓每個 HTTP request 無上限地啟動 LibreOffice。</p>
+<h2 id="逾時仍有邊界">逾時仍有邊界</h2>
+<p><code>Process.Kill()</code> 只保證嘗試終止目前拿到的程序，不是完整的 process-tree 管理。如果特定 LibreOffice 版本另開子程序，或轉檔工作不能接受強制終止，正式環境應把它放進獨立 worker，搭配 Windows Job Object 或外部工作排程器做整棵程序樹的生命週期管理。</p>
+<p>這也是我不建議在同步 HTTP request 裡大量轉檔的原因。LibreOffice 是大型文件解析器，來源檔又通常不可信。比較安全的配置是低權限 worker、固定輸入與輸出目錄、併發上限，再由 Web 應用查詢工作結果。</p>
+<h2 id="出錯時先看這五項">出錯時先看這五項</h2>
+<ol>
+<li>log 裡的 <code>WindowsIdentity.GetCurrent().Name</code> 是否為預期的集區身分。</li>
+<li>來源目錄有沒有 Read，輸出與 profile 目錄有沒有 Modify。</li>
+<li>伺服器是否存在 <code>soffice.com</code>；若只有 <code>soffice.exe</code>，先確認 LibreOffice 版本與命令列行為。</li>
+<li>stdout、stderr 與 exit code 實際寫了什麼，不要只用「輸出檔不存在」猜原因。</li>
+<li>同一時間是否啟動太多 LibreOffice，或意外共用同一個 profile。</li>
+</ol>
+<p>我原本想用更多 Windows token API 解決這個坑，最後反而是刪掉 P/Invoke 後比較可靠。讓程序身分在 IIS 設定裡一次決定，程式碼只負責啟動、等待、收錯誤與驗證輸出，責任清楚很多。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/aspnet/development/spawn-process-under-impersonated-user">Microsoft：ASP.NET impersonation 產生子程序的身分</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/iis/manage/configuring-security/application-pool-identities">Microsoft：Application Pool Identities</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-logonuserw">Microsoft：LogonUserW</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessasuserw">Microsoft：CreateProcessAsUserW</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createprocesswithlogonw">Microsoft：CreateProcessWithLogonW</a></li>
+<li><a target="_blank" rel="noopener" href="https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html">LibreOffice：Starting LibreOffice With Parameters</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/C/">C#</a></li><li><a href="/tags/LibreOffice/">LibreOffice</a></li><li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/Windows-Server/">Windows Server</a></li><li><a href="/tags/%E6%AA%94%E6%A1%88%E8%BD%89%E6%8F%9B/">檔案轉換</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/4d1e7271/">https://kyosora.github.io/posts/4d1e7271/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4d1e7271%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4d1e7271%2F&amp;text=IIS%20%E7%94%A8%20C%23%20%E5%91%BC%E5%8F%AB%20LibreOffice%EF%BC%9A%E8%BD%89%E6%AA%94%E6%AC%8A%E9%99%90%E8%88%87%E9%80%BE%E6%99%82%E4%BF%AE%E6%AD%A3" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4d1e7271%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/4d1e7271/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/4d1e7271/" data-title="IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/e5401adb/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">SQL Server 空間查詢操作指南</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/67b75693/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Content Security Policy 實戰：用 nonce、hash 與 strict-dynamic 擋 XSS</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ccd08425/">
+          <img src="/images/posts/iis-host-change-monitoring-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</span>
+          <span class="related-date">2026-12-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/e56ad1a1/">
+          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/28917f6b/">
+          <img src="/images/posts/iis-nemesiis-vhdx-forensics-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7463bf4c/">
+          <img src="/images/posts/windows-openssh-key-only-four-machines-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Windows Server 開 OpenSSH 只用金鑰登入：四台機器，四種卡法</span>
+          <span class="related-date">2026-11-12</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/6d0f0daf/">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</a><time datetime="2026-12-11T04:00:00.000Z">2026-12-11</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/4d1e7271/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

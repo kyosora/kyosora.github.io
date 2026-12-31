@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System.Text.Json 與 Newtonsoft.Json 的深入比較 | kyosora 筆記</title>
+<meta name="description" content=".NET 專案到底該選 System.Text.Json 還是 Newtonsoft.Json？從歷史背景、序列化效能、記憶體用量到功能完整性逐項拆解，附自訂命名規則與動態物件的程式碼對照，幫你依效能需求或彈性需求做出正確的 JSON 序列化選型。">
+<link rel="canonical" href="https://kyosora.github.io/posts/973fead9/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="System.Text.Json 與 Newtonsoft.Json 的深入比較">
+<meta property="og:description" content=".NET 專案到底該選 System.Text.Json 還是 Newtonsoft.Json？從歷史背景、序列化效能、記憶體用量到功能完整性逐項拆解，附自訂命名規則與動態物件的程式碼對照，幫你依效能需求或彈性需求做出正確的 JSON 序列化選型。">
+<meta property="og:url" content="https://kyosora.github.io/posts/973fead9/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-973fead9-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-973fead9-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-06-26T10:51:01.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="C#">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"System.Text.Json 與 Newtonsoft.Json 的深入比較","description":".NET 專案到底該選 System.Text.Json 還是 Newtonsoft.Json？從歷史背景、序列化效能、記憶體用量到功能完整性逐項拆解，附自訂命名規則與動態物件的程式碼對照，幫你依效能需求或彈性需求做出正確的 JSON 序列化選型。","url":"https://kyosora.github.io/posts/973fead9/","mainEntityOfPage":"https://kyosora.github.io/posts/973fead9/","image":"https://kyosora.github.io/images/posts/legacy-973fead9-cover.webp","datePublished":"2024-06-26T10:51:01.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"C#"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"System.Text.Json 與 Newtonsoft.Json 的深入比較","item":"https://kyosora.github.io/posts/973fead9/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-973fead9-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">System.Text.Json 與 Newtonsoft.Json 的深入比較</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-06-26T10:51:01.000Z">2024-06-26</time></span>
+        
+        <span>約 6 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%AD%B7%E5%8F%B2%E8%83%8C%E6%99%AF"><span class="toc-text">歷史背景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%88%E8%83%BD"><span class="toc-text">效能</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8A%9F%E8%83%BD%E5%B7%AE%E7%95%B0"><span class="toc-text">功能差異</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BE%AA%E7%92%B0%E5%8F%83%E8%80%83%E8%99%95%E7%90%86"><span class="toc-text">循環參考處理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%9A%E5%9E%8B-%E6%B4%BE%E7%94%9F%E5%9E%8B%E5%88%A5%E5%BA%8F%E5%88%97%E5%8C%96"><span class="toc-text">多型 &#x2F; 派生型別序列化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Source-Generator-%E6%94%AF%E6%8F%B4"><span class="toc-text">Source Generator 支援</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E8%A8%82%E5%91%BD%E5%90%8D%E8%A6%8F%E5%89%87"><span class="toc-text">自訂命名規則</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8B%95%E6%85%8B%E7%89%A9%E4%BB%B6%E8%99%95%E7%90%86"><span class="toc-text">動態物件處理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%87%AA%E8%A8%82%E5%9E%8B%E5%88%A5%E8%BD%89%E6%8F%9B"><span class="toc-text">自訂型別轉換</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9D%9E%E5%90%8C%E6%AD%A5%E6%94%AF%E6%8F%B4"><span class="toc-text">非同步支援</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%81%B7%E7%A7%BB%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">遷移注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%81%B8%E5%9E%8B%E5%BB%BA%E8%AD%B0"><span class="toc-text">選型建議</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>上一篇文章提到從 Newtonsoft.Json 遷移到 System.Text.Json 的實際經驗，這篇專注在兩者的功能與行為差異，讓你在選型時有具體依據。</p>
+<h2 id="歷史背景">歷史背景</h2>
+<p><strong>Newtonsoft.Json</strong>（又稱 Json.NET）由 James Newton-King 於 2006 年首次發布，長期是 .NET 生態系的預設 JSON 工具。ASP.NET Core 2.x 的 MVC 框架預設使用它進行模型序列化，直到 ASP.NET Core 3.0 才改為 System.Text.Json。</p>
+<p><strong>System.Text.Json</strong> 隨 .NET Core 3.0（2019 年）一起推出，由微軟直接整合進執行時期，設計目標是效能與低配置開銷——代價是功能集比 Newtonsoft.Json 精簡。</p>
+<h2 id="效能">效能</h2>
+<p>根據 BenchmarkDotNet 的公開測試，System.Text.Json 的序列化吞吐量約比 Newtonsoft.Json 快 20–35%。記憶體配置差距因資料形狀差異很大：小物件可能只差一點，大批次 JSON 串流場景下 System.Text.Json 因避免中間字串配置，記憶體佔用明顯更低。不建議直接套用任何網路上的數字——用 BenchmarkDotNet 在自己的資料結構上實測最準。</p>
+<p>效能差距較明顯的情境：</p>
+<ul>
+<li>高吞吐量 Web API（大量小物件反覆序列化）</li>
+<li>串流處理大型 JSON 檔案（<code>Utf8JsonReader</code> / <code>Utf8JsonWriter</code>）</li>
+</ul>
+<p>效能差距不明顯的情境：</p>
+<ul>
+<li>一次性批次工作</li>
+<li>JSON 結構複雜、需要大量自訂轉換邏輯（轉換成本蓋過引擎差距）</li>
+</ul>
+<h2 id="功能差異">功能差異</h2>
+<h3 id="循環參考處理">循環參考處理</h3>
+<p>這是兩者行為差距最大的地方之一。</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// Newtonsoft.Json：可設定忽略循環參考</span></span><br><span class="line"><span class="keyword">var</span> settings = <span class="keyword">new</span> JsonSerializerSettings</span><br><span class="line">&#123;</span><br><span class="line">    ReferenceLoopHandling = ReferenceLoopHandling.Ignore</span><br><span class="line">&#125;;</span><br><span class="line"><span class="keyword">var</span> json = JsonConvert.SerializeObject(myObject, settings);</span><br><span class="line"></span><br><span class="line"><span class="comment">// System.Text.Json：預設遇到循環參考直接拋例外</span></span><br><span class="line"><span class="comment">// 需明確設定才能處理</span></span><br><span class="line"><span class="keyword">var</span> options = <span class="keyword">new</span> JsonSerializerOptions</span><br><span class="line">&#123;</span><br><span class="line">    ReferenceHandler = ReferenceHandler.IgnoreCycles  <span class="comment">// .NET 6+</span></span><br><span class="line">&#125;;</span><br><span class="line"><span class="keyword">var</span> json = JsonSerializer.Serialize(myObject, options);</span><br></pre></td></tr></table></figure>
+<p>如果你的物件圖有循環參考（例如 EF Core 的導覽屬性雙向關聯），遷移時這個差異最容易炸。</p>
+<h3 id="多型-派生型別序列化">多型 / 派生型別序列化</h3>
+<p>Newtonsoft.Json 透過 <code>TypeNameHandling</code> 或自訂 <code>JsonConverter</code> 長期支援多型序列化。System.Text.Json 要到 .NET 7 才內建 <code>[JsonDerivedType]</code> 屬性：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// System.Text.Json（.NET 7+）</span></span><br><span class="line">[<span class="meta">JsonDerivedType(typeof(Dog), typeDiscriminator: <span class="string">&quot;dog&quot;</span>)</span>]</span><br><span class="line">[<span class="meta">JsonDerivedType(typeof(Cat), typeDiscriminator: <span class="string">&quot;cat&quot;</span>)</span>]</span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">Animal</span> &#123; <span class="keyword">public</span> <span class="built_in">string</span> Name &#123; <span class="keyword">get</span>; <span class="keyword">set</span>; &#125; &#125;</span><br></pre></td></tr></table></figure>
+<p>.NET 6 以下若需要多型序列化，只能自己實作 <code>JsonConverter&lt;T&gt;</code>，或繼續用 Newtonsoft.Json。</p>
+<h3 id="Source-Generator-支援">Source Generator 支援</h3>
+<p>System.Text.Json 從 .NET 6 起支援 Source Generator 模式，在編譯期產生序列化程式碼，完全避開執行期反射：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">[<span class="meta">JsonSerializable(typeof(MyModel))</span>]</span><br><span class="line"><span class="keyword">internal</span> <span class="keyword">partial</span> <span class="keyword">class</span> <span class="title">MyJsonContext</span> : <span class="title">JsonSerializerContext</span> &#123; &#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 使用時傳入 context，完全無反射</span></span><br><span class="line"><span class="keyword">var</span> json = JsonSerializer.Serialize(myModel, MyJsonContext.Default.MyModel);</span><br></pre></td></tr></table></figure>
+<p>這對 AOT 編譯（Native AOT）和啟動效能要求高的場景幾乎是必選。Newtonsoft.Json 目前不支援 Source Generator，AOT 相容性也較差。</p>
+<h3 id="自訂命名規則">自訂命名規則</h3>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// System.Text.Json</span></span><br><span class="line"><span class="keyword">var</span> options = <span class="keyword">new</span> JsonSerializerOptions</span><br><span class="line">&#123;</span><br><span class="line">    PropertyNamingPolicy = JsonNamingPolicy.CamelCase</span><br><span class="line">&#125;;</span><br><span class="line"><span class="keyword">var</span> json = JsonSerializer.Serialize(myObject, options);</span><br><span class="line"></span><br><span class="line"><span class="comment">// Newtonsoft.Json</span></span><br><span class="line"><span class="keyword">var</span> settings = <span class="keyword">new</span> JsonSerializerSettings</span><br><span class="line">&#123;</span><br><span class="line">    ContractResolver = <span class="keyword">new</span> CamelCasePropertyNamesContractResolver()</span><br><span class="line">&#125;;</span><br><span class="line"><span class="keyword">var</span> json = JsonConvert.SerializeObject(myObject, settings);</span><br></pre></td></tr></table></figure>
+<h3 id="動態物件處理">動態物件處理</h3>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// System.Text.Json（.NET 6+ JsonNode API）</span></span><br><span class="line"><span class="keyword">using</span> System.Text.Json.Nodes;</span><br><span class="line"><span class="keyword">var</span> jsonNode = JsonNode.Parse(jsonString);</span><br><span class="line"><span class="comment">// 注意：若 property 不存在，jsonNode[&quot;property&quot;] 回傳 null</span></span><br><span class="line"><span class="comment">// 直接呼叫 GetValue&lt;T&gt;() 會拋 NullReferenceException</span></span><br><span class="line"><span class="keyword">var</span> <span class="keyword">value</span> = jsonNode[<span class="string">&quot;property&quot;</span>]?.GetValue&lt;<span class="built_in">string</span>&gt;();</span><br><span class="line"></span><br><span class="line"><span class="comment">// Newtonsoft.Json（JObject）</span></span><br><span class="line"><span class="keyword">using</span> Newtonsoft.Json.Linq;</span><br><span class="line"><span class="keyword">var</span> jObject = JObject.Parse(jsonString);</span><br><span class="line"><span class="keyword">var</span> <span class="keyword">value</span> = jObject[<span class="string">&quot;property&quot;</span>]?.Value&lt;<span class="built_in">string</span>&gt;();  <span class="comment">// 同樣需要 null 檢查</span></span><br></pre></td></tr></table></figure>
+<h3 id="自訂型別轉換">自訂型別轉換</h3>
+<p>兩者都有泛型版本的 Converter，型別安全性相當：</p>
+<figure class="highlight csharp"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// System.Text.Json</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">CustomConverter</span> : <span class="title">JsonConverter</span>&lt;<span class="title">CustomType</span>&gt;</span><br><span class="line">&#123;</span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">override</span> CustomType <span class="title">Read</span>(<span class="params"><span class="keyword">ref</span> Utf8JsonReader reader,</span></span></span><br><span class="line"><span class="params"><span class="function">        Type typeToConvert, JsonSerializerOptions options</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 讀取邏輯</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">override</span> <span class="keyword">void</span> <span class="title">Write</span>(<span class="params">Utf8JsonWriter writer,</span></span></span><br><span class="line"><span class="params"><span class="function">        CustomType <span class="keyword">value</span>, JsonSerializerOptions options</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 寫入邏輯</span></span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// Newtonsoft.Json（泛型版，現代寫法）</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title">CustomConverter</span> : <span class="title">JsonConverter</span>&lt;<span class="title">CustomType</span>&gt;</span><br><span class="line">&#123;</span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">override</span> CustomType <span class="title">ReadJson</span>(<span class="params">JsonReader reader,</span></span></span><br><span class="line"><span class="params"><span class="function">        Type objectType, CustomType existingValue,</span></span></span><br><span class="line"><span class="params"><span class="function">        <span class="built_in">bool</span> hasExistingValue, JsonSerializer serializer</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 讀取邏輯</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="function"><span class="keyword">public</span> <span class="keyword">override</span> <span class="keyword">void</span> <span class="title">WriteJson</span>(<span class="params">JsonWriter writer,</span></span></span><br><span class="line"><span class="params"><span class="function">        CustomType <span class="keyword">value</span>, JsonSerializer serializer</span>)</span></span><br><span class="line">    &#123;</span><br><span class="line">        <span class="comment">// 寫入邏輯</span></span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<h2 id="非同步支援">非同步支援</h2>
+<p>System.Text.Json 設計上就以串流為核心，<code>JsonSerializer.DeserializeAsync</code> 直接接受 <code>Stream</code>，不需要先讀成字串。Newtonsoft.Json 也有 <code>JsonTextReader</code> 搭配 <code>StreamReader</code> 的非同步用法，但 API 層次不同，使用起來較繁瑣。高吞吐量 API 若在意配置開銷，這個差距值得測試。</p>
+<h2 id="遷移注意事項">遷移注意事項</h2>
+<p>從 Newtonsoft.Json 換到 System.Text.Json，常見踩坑點：</p>
+<ul>
+<li><strong>屬性名稱大小寫</strong>：Newtonsoft 預設 case-insensitive 反序列化，STJ 預設 case-sensitive，要加 <code>PropertyNameCaseInsensitive = true</code></li>
+<li><strong><code>[JsonProperty]</code> 屬性</strong>：Newtonsoft 的標記在 STJ 無效，要換成 <code>[JsonPropertyName]</code></li>
+<li><strong><code>[JsonIgnore]</code> 條件</strong>：STJ 的 <code>[JsonIgnore(Condition = ...)]</code> 語義和 Newtonsoft 不完全相同</li>
+<li><strong>循環參考</strong>：如前述，Newtonsoft 預設不報錯，STJ 預設拋例外</li>
+<li><strong><code>object</code> 型別反序列化</strong>：Newtonsoft 遇到 <code>object</code> 屬性會推斷成 <code>JObject</code>/<code>JArray</code>，STJ 推斷成 <code>JsonElement</code></li>
+<li><strong><code>DateTime</code> 格式</strong>：兩者對非標準日期格式的容忍度不同，手動指定格式是最保險的做法</li>
+</ul>
+<h2 id="選型建議">選型建議</h2>
+<p>新專案用 System.Text.Json，理由很直接：效能更好、是 .NET 執行時期的一部分、Native AOT 相容、長期方向明確。</p>
+<p>以下情境考慮繼續用 Newtonsoft.Json 或延後遷移：</p>
+<ul>
+<li>現有程式碼大量依賴 <code>JObject</code>/<code>JToken</code> 動態操作</li>
+<li>需要 <code>ReferenceLoopHandling.Ignore</code> 且無法修改物件圖</li>
+<li>用到 Newtonsoft 特有的 <code>JsonConverter</code> 生態（如 <code>Newtonsoft.Json.Schema</code>）</li>
+<li>目標框架低於 .NET 6，或需要相容 .NET Framework</li>
+</ul>
+<p>兩者並存也是選項：ASP.NET Core 可以只在特定端點或服務層換成 STJ，其餘保留 Newtonsoft.Json，不需要一次全換。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/C/">C#</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/973fead9/">https://kyosora.github.io/posts/973fead9/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F973fead9%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F973fead9%2F&amp;text=System.Text.Json%20%E8%88%87%20Newtonsoft.Json%20%E7%9A%84%E6%B7%B1%E5%85%A5%E6%AF%94%E8%BC%83" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F973fead9%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/973fead9/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/973fead9/" data-title="System.Text.Json 與 Newtonsoft.Json 的深入比較" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/ea27f93e/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">防駭客必學！一次搞懂 IIS HSTS 設定，告別 HTTPS 降級攻擊</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/8ee0d3bc/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">從Newtonsoft.Json遷移到System.Text.Json的經驗分享</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/2a83fb82/">
+          <img src="/images/posts/legacy-2a83fb82-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">圖解 C# yield - 5分鐘讓你輕鬆掌握迭代器</span>
+          <span class="related-date">2024-12-19</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4d1e7271/">
+          <img src="/images/posts/legacy-4d1e7271-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正</span>
+          <span class="related-date">2024-11-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c073a9b5/">
+          <img src="/images/posts/legacy-c073a9b5-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">C# 常用命名空間參考指南</span>
+          <span class="related-date">2024-09-05</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ba1ac67a/">
+          <img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/973fead9/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

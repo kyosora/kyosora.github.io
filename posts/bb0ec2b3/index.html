@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>為甚麼應該從.Net Framework跳到.Net Core? | kyosora 筆記</title>
+<meta name="description" content="還守著只能跑 Windows 的 .NET Framework？比較 .NET Core 在跨平台、效能優化、部署彈性與資源利用上的優勢，說明為何遷移到 .NET 是聰明選擇，給評估是否升級舊框架的團隊一份清楚的決策參考。">
+<link rel="canonical" href="https://kyosora.github.io/posts/bb0ec2b3/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="為甚麼應該從.Net Framework跳到.Net Core?">
+<meta property="og:description" content="還守著只能跑 Windows 的 .NET Framework？比較 .NET Core 在跨平台、效能優化、部署彈性與資源利用上的優勢，說明為何遷移到 .NET 是聰明選擇，給評估是否升級舊框架的團隊一份清楚的決策參考。">
+<meta property="og:url" content="https://kyosora.github.io/posts/bb0ec2b3/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-bb0ec2b3-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-bb0ec2b3-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-04-01T05:59:27.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="職涯與反思">
+<meta property="article:tag" content="Net">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"為甚麼應該從.Net Framework跳到.Net Core?","description":"還守著只能跑 Windows 的 .NET Framework？比較 .NET Core 在跨平台、效能優化、部署彈性與資源利用上的優勢，說明為何遷移到 .NET 是聰明選擇，給評估是否升級舊框架的團隊一份清楚的決策參考。","url":"https://kyosora.github.io/posts/bb0ec2b3/","mainEntityOfPage":"https://kyosora.github.io/posts/bb0ec2b3/","image":"https://kyosora.github.io/images/posts/legacy-bb0ec2b3-cover.webp","datePublished":"2024-04-01T05:59:27.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"職涯與反思","keywords":"Net"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"職涯與反思","item":"https://kyosora.github.io/categories/%E8%81%B7%E6%B6%AF%E8%88%87%E5%8F%8D%E6%80%9D/"},{"@type":"ListItem","position":3,"name":"為甚麼應該從.Net Framework跳到.Net Core?","item":"https://kyosora.github.io/posts/bb0ec2b3/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-bb0ec2b3-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%81%B7%E6%B6%AF%E8%88%87%E5%8F%8D%E6%80%9D/">職涯與反思</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">為甚麼應該從.Net Framework跳到.Net Core?</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-04-01T05:59:27.000Z">2024-04-01</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BE%9E-NET-Framework-%E5%88%B0-NET-Core%EF%BC%9A%E4%B8%80%E5%80%8B%E5%BF%85%E8%A6%81%E7%9A%84%E8%BD%89%E8%AE%8A"><span class="toc-text">從 .NET Framework 到 .NET Core：一個必要的轉變</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%B7%A8%E5%B9%B3%E5%8F%B0"><span class="toc-text">跨平台</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%95%88%E8%83%BD"><span class="toc-text">效能</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%83%A8%E7%BD%B2"><span class="toc-text">部署</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%96%8B%E7%99%BC%E7%94%9F%E6%85%8B%E8%88%87%E5%BE%8C%E7%BA%8C%E7%B6%AD%E8%AD%B7"><span class="toc-text">開發生態與後續維護</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B%E6%87%89%E7%94%A8%E9%81%B7%E7%A7%BB%E6%AF%94%E8%BC%83%E9%BA%BB%E7%85%A9"><span class="toc-text">哪些應用遷移比較麻煩</span></a></li></ol></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="從-NET-Framework-到-NET-Core：一個必要的轉變">從 .NET Framework 到 .NET Core：一個必要的轉變</h2>
+<p>.NET Framework 和 .NET Core（現稱 .NET）不是競爭的替代品——它們代表不同世代的設計決策。.NET Framework 誕生於 2002 年，綁死在 Windows 上；.NET Core 從 2016 年起重新設計，跨平台、開源、模組化。微軟已明確宣告 .NET Framework 4.8.1 是最後一個主要版本，不再加入新功能，只做安全性修補。這個時間點對正在評估是否遷移的團隊來說是最實際的理由。</p>
+<p>以下從四個面向說明差異。</p>
+<hr>
+<h3 id="跨平台">跨平台</h3>
+<p>.NET Core 從設計之初就以跨平台為目標，同一份程式碼可以在 Windows、Linux 和 macOS 上建置與執行。這對想把工作負載搬上 Linux 容器或雲端的團隊影響最直接：容器基底映像可以選更精簡的 Linux 版本，不必帶著 Windows Server 授權費。</p>
+<p>.NET Framework 本身只支援 Windows。Mono 是另一個獨立的開源 .NET 實作（最初由 Novell/Xamarin 開發，2016 年 Microsoft 收購 Xamarin 後納入管理），可以讓 C# 程式碼跑在 Linux 和 macOS 上，但它和 .NET Framework 是兩套分開的 runtime，API 相容程度並非百分之百，遇到 Windows-only API 仍然會踩坑。原生跨平台和「透過另一套 runtime 間接相容」是完全不同的事。</p>
+<hr>
+<h3 id="效能">效能</h3>
+<p>.NET Core 歷代版本在效能上有系統性投入，從 JIT 編譯器（RyuJIT）、<code>Span&lt;T&gt;</code> 低配置 API，到 ASP.NET Core 的 HTTP pipeline 重寫，都有可量測的改進。TechEmpower Web Framework Benchmarks 的 plaintext 項目中，ASP.NET Core 長期排在各主流框架的前段，並不是行銷語言。</p>
+<p>.NET Framework 的效能受限於當年的設計選擇，很多低層實作難以在不破壞向下相容的前提下替換，這也是微軟決定從頭重寫的根本原因之一。</p>
+<hr>
+<h3 id="部署">部署</h3>
+<p>.NET Core 提供兩種主要部署模式：</p>
+<ul>
+<li><strong>SCD（自包含部署）</strong>：把 runtime 和應用程式一起打包。目標機器不需要預裝 .NET，可以完全控制所用的 runtime 版本，代價是產出物較大。</li>
+<li><strong>FDD（框架依賴部署）</strong>：只打包應用程式本身，目標機器必須預裝對應版本的 .NET runtime。產出物小，但環境必須先備妥。</li>
+</ul>
+<p>值得注意的是：FDD <strong>不是</strong>「不必擔心目標環境的 .NET 版本」——恰恰相反，FDD 高度依賴目標機器的 runtime 版本。只有 SCD 才能完全隔離環境差異。.NET 5 之後還加入了 Single-file publish（整個應用打成單一執行檔）和 ReadyToRun（預編譯降低冷啟動時間）等選項，可以視需求疊加使用。</p>
+<p>.NET Framework 的部署綁在 Windows Update 和系統預裝的 .NET Framework 版本上，升版本時往往需要依賴作業系統的更新週期，彈性較低。</p>
+<hr>
+<h3 id="開發生態與後續維護">開發生態與後續維護</h3>
+<p>.NET Core 是 Microsoft 目前的主線開發平台，新版 C# 語言特性、新的 BCL API、效能改進都只在這條線上出現。.NET Framework 維持在 4.8.1，微軟的官方立場是：只做安全性修補，不加功能。</p>
+<p>長期來看，留在 .NET Framework 等於接受技術凍結。套件生態也在往 .NET 5+ 傾斜，部分 NuGet 套件已停止發布支援 .NET Framework 的版本。</p>
+<hr>
+<h3 id="哪些應用遷移比較麻煩">哪些應用遷移比較麻煩</h3>
+<p>並非所有 .NET Framework 應用都能順利搬過去。幾類典型的高難度情況：</p>
+<ul>
+<li><strong>WCF 服務端</strong>：.NET 上沒有內建的 WCF 服務端實作。CoreWCF 是社群維護的替代方案，覆蓋率不完整。</li>
+<li><strong>WebForms</strong>：架構差異太大，沒有對應的 .NET Core 版本，只能改寫。</li>
+<li><strong>WinForms / WPF</strong>：.NET 5+ 起正式支援，但必須跑在 Windows 上，跨平台優勢在此情境不適用。</li>
+<li><strong>COM Interop / Windows 特定 API</strong>：仍然可以跑，但有些行為和 .NET Framework 不完全一致。</li>
+</ul>
+<p>評估遷移時，微軟的 <a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/dotnet/core/porting/upgrade-assistant-overview">.NET Upgrade Assistant</a> 可以掃描現有專案、標出相容性問題，給出遷移難度的初步估計。工具本身不能全自動完成遷移，但可以省掉很多手動排查的時間。</p>
+<hr>
+<p>新專案幾乎沒有理由選 .NET Framework。舊系統是否值得遷移，主要取決於是否踩到上面幾類高難度情況，以及維護成本和遷移成本的比較。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Net/">Net</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/bb0ec2b3/">https://kyosora.github.io/posts/bb0ec2b3/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbb0ec2b3%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbb0ec2b3%2F&amp;text=%E7%82%BA%E7%94%9A%E9%BA%BC%E6%87%89%E8%A9%B2%E5%BE%9E.Net%20Framework%E8%B7%B3%E5%88%B0.Net%20Core%3F" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbb0ec2b3%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/bb0ec2b3/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/bb0ec2b3/" data-title="為甚麼應該從.Net Framework跳到.Net Core?" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/12f680f0/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">CSS實現DOM節點水平居中的多種方式</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/c2810439/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">.NET Core 中的依賴注入和控制反轉</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/87da7885/">
+          <img src="/images/posts/sql-server-serial-number-race-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">流水號重複？SQL Server 只加 UPDLOCK 不夠，每月第一筆還是會撞號</span>
+          <span class="related-date">2026-09-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/11879e22/">
+          <img src="/images/posts/sql-server-datetime-dateformat-trap-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 日期轉換失敗？先查 DATEFORMAT</span>
+          <span class="related-date">2026-09-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/84e70c1e/">
+          <img src="/images/posts/legacy-84e70c1e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Quartz.NET 入門指南 - 打造可靠的.NET排程系統</span>
+          <span class="related-date">2025-01-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2cbb7640/">
+          <img src="/images/posts/legacy-2cbb7640-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">API 介面限流完整技術指南</span>
+          <span class="related-date">2024-11-20</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/bb0ec2b3/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

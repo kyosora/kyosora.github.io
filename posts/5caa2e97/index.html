@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WebSocket通訊過程詳解 | kyosora 筆記</title>
+<meta name="description" content="WebSocket 從建立連線到斷線到底發生了什麼？逐步拆解 HTTP 升級握手、Sec-WebSocket-Key 標頭、101 狀態碼回應、資料傳輸與心跳機制，比較它和傳統請求—回應模式的差異與適用場景，幫想搞懂協定底層的前後端工程師建立完整概念。">
+<link rel="canonical" href="https://kyosora.github.io/posts/5caa2e97/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="WebSocket通訊過程詳解">
+<meta property="og:description" content="WebSocket 從建立連線到斷線到底發生了什麼？逐步拆解 HTTP 升級握手、Sec-WebSocket-Key 標頭、101 狀態碼回應、資料傳輸與心跳機制，比較它和傳統請求—回應模式的差異與適用場景，幫想搞懂協定底層的前後端工程師建立完整概念。">
+<meta property="og:url" content="https://kyosora.github.io/posts/5caa2e97/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-5caa2e97-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-5caa2e97-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-06-25T09:36:24.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="WebSocket">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"WebSocket通訊過程詳解","description":"WebSocket 從建立連線到斷線到底發生了什麼？逐步拆解 HTTP 升級握手、Sec-WebSocket-Key 標頭、101 狀態碼回應、資料傳輸與心跳機制，比較它和傳統請求—回應模式的差異與適用場景，幫想搞懂協定底層的前後端工程師建立完整概念。","url":"https://kyosora.github.io/posts/5caa2e97/","mainEntityOfPage":"https://kyosora.github.io/posts/5caa2e97/","image":"https://kyosora.github.io/images/posts/legacy-5caa2e97-cover.webp","datePublished":"2024-06-25T09:36:24.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"WebSocket"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"WebSocket通訊過程詳解","item":"https://kyosora.github.io/posts/5caa2e97/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-5caa2e97-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">WebSocket通訊過程詳解</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-06-25T09:36:24.000Z">2024-06-25</time></span>
+        
+        <span>約 3 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#WebSocket%E6%98%AF%E4%BB%80%E9%BA%BC"><span class="toc-text">WebSocket是什麼?</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#WebSocket%E9%80%9A%E8%A8%8A%E9%81%8E%E7%A8%8B"><span class="toc-text">WebSocket通訊過程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%BB%BA%E7%AB%8B%E9%80%A3%E7%B7%9A"><span class="toc-text">1. 建立連線</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E4%BC%BA%E6%9C%8D%E5%99%A8%E5%9B%9E%E6%87%89"><span class="toc-text">2. 伺服器回應</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E9%80%A3%E7%B7%9A%E5%BB%BA%E7%AB%8B%E5%AE%8C%E6%88%90"><span class="toc-text">3. 連線建立完成</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E8%B3%87%E6%96%99%E5%82%B3%E8%BC%B8"><span class="toc-text">4. 資料傳輸</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E5%BF%83%E8%B7%B3%E6%A9%9F%E5%88%B6"><span class="toc-text">5. 心跳機制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E9%97%9C%E9%96%89%E9%80%A3%E7%B7%9A"><span class="toc-text">6. 關閉連線</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%92%8C-HTTP-%E8%BC%AA%E8%A9%A2%E7%9B%B8%E6%AF%94"><span class="toc-text">和 HTTP 輪詢相比</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%81%A9%E7%94%A8%E5%A0%B4%E6%99%AF"><span class="toc-text">適用場景</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>WebSocket通訊的握手、傳輸、心跳到關閉，底層到底在做什麼？這篇把整個過程拆開來看。</p>
+<h2 id="WebSocket是什麼">WebSocket是什麼?</h2>
+<p>WebSocket是一種網路通訊協定，能在瀏覽器和伺服器之間建立全雙工的通訊管道。傳統HTTP是請求—回應模式，每次都要重新建立連線；WebSocket一旦握手完成，雙方就可以隨時互相傳送訊息，連線一直維持著。</p>
+<h2 id="WebSocket通訊過程">WebSocket通訊過程</h2>
+<h3 id="1-建立連線">1. 建立連線</h3>
+<p>客戶端（通常是瀏覽器）先發出一個普通的 HTTP GET 請求，帶上升級用的標頭：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Upgrade: websocket</span><br><span class="line">Connection: Upgrade</span><br><span class="line">Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==</span><br><span class="line">Sec-WebSocket-Version: 13</span><br></pre></td></tr></table></figure>
+<p><code>Sec-WebSocket-Key</code> 是瀏覽器隨機產生的 16 bytes，經 base64 編碼後放進去，作用是讓伺服器證明它確實理解 WebSocket 協定。</p>
+<h3 id="2-伺服器回應">2. 伺服器回應</h3>
+<p>伺服器若支援 WebSocket，回傳 HTTP 101（Switching Protocols）：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Upgrade: websocket</span><br><span class="line">Connection: Upgrade</span><br><span class="line">Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=</span><br></pre></td></tr></table></figure>
+<p><code>Sec-WebSocket-Accept</code> 的計算方式：把客戶端的 key 和固定 GUID <code>258EAFA5-E914-47DA-95CA-C5AB0DC85B11</code> 串接後，SHA-1 雜湊，再 base64 編碼。這個設計是為了防止不懂 WebSocket 的 HTTP 代理或快取意外完成握手。</p>
+<h3 id="3-連線建立完成">3. 連線建立完成</h3>
+<p>客戶端驗證 <code>Sec-WebSocket-Accept</code> 正確後，握手完成。從這一刻起，HTTP 協定退場，同一條 TCP 連線就變成 WebSocket 通道。</p>
+<h3 id="4-資料傳輸">4. 資料傳輸</h3>
+<p>WebSocket 用「幀（Frame）」傳資料，幀標頭記錄了類型（文字或二進位）和長度。有一個細節值得注意：<strong>客戶端送往伺服器的幀必須做遮罩（masking）</strong>，遮罩金鑰是每幀隨機產生的 32 bits；伺服器回傳的幀則不需要遮罩。這是 RFC 6455 強制規定的，伺服器收到沒有遮罩的客戶端幀必須直接關閉連線。</p>
+<p>雙方都可以在不等待對方回應的情況下傳資料，這就是全雙工的意思。</p>
+<h3 id="5-心跳機制">5. 心跳機制</h3>
+<p>長時間沒有流量時，NAT 或防火牆可能靜悄悄地把連線砍掉。WebSocket 的 Ping/Pong 控制幀就是用來偵測這件事：任何一方都可以發 Ping，對方收到後必須立刻回 Pong。實務上通常是伺服器定期對所有連線發 Ping，超時沒收到 Pong 就主動關閉，釋放資源。</p>
+<h3 id="6-關閉連線">6. 關閉連線</h3>
+<p>關閉是有序的四步握手：</p>
+<ol>
+<li>任何一方發出帶狀態碼的關閉幀</li>
+<li>另一方收到後，回一個關閉幀</li>
+<li>雙方都確認後，底層 TCP 連線才正式關閉</li>
+</ol>
+<p>這樣可以確保兩端都知道連線結束，避免資料在關閉過程中遺失。</p>
+<h2 id="和-HTTP-輪詢相比">和 HTTP 輪詢相比</h2>
+<p>傳統做法是讓前端每隔幾秒發一次 HTTP 請求問「有新資料嗎？」，每次都要建立連線、帶上完整的 HTTP 標頭、等待回應，就算伺服器沒有新東西也是一樣的成本。</p>
+<p>WebSocket 握手只做一次，之後的每筆訊息只有幾個 bytes 的幀標頭，伺服器也可以主動推資料，不用等客戶端來問。對需要高頻更新的場景，這個差距很明顯。</p>
+<h2 id="適用場景">適用場景</h2>
+<p>WebSocket特別適合需要即時更新的應用，例如：</p>
+<ul>
+<li>線上遊戲</li>
+<li>即時聊天室</li>
+<li>股票行情顯示器</li>
+<li>線上協作工具</li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/WebSocket/">WebSocket</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/5caa2e97/">https://kyosora.github.io/posts/5caa2e97/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F5caa2e97%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F5caa2e97%2F&amp;text=WebSocket%E9%80%9A%E8%A8%8A%E9%81%8E%E7%A8%8B%E8%A9%B3%E8%A7%A3" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F5caa2e97%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/5caa2e97/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/5caa2e97/" data-title="WebSocket通訊過程詳解" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/6c5d6830/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">使用 NSSM 將 EXE 包裝成 Windows 服務</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/ea27f93e/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">防駭客必學！一次搞懂 IIS HSTS 設定，告別 HTTPS 降級攻擊</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ca226438/">
+          <img src="/images/posts/legacy-ca226438-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">WebSocket 教學：用 Python 與 JavaScript 建一個即時聊天室</span>
+          <span class="related-date">2024-08-19</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/5caa2e97/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

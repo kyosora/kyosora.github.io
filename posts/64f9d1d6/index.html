@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南 | kyosora 筆記</title>
+<meta name="description" content="資安事件頻傳，資料庫檔案外洩怎麼防？SQL Server 透明資料加密 TDE 能在資料寫入磁碟時自動加密、讀取時解密，對程式碼完全透明。從建立主金鑰、憑證到啟用加密一步步實作，並剖析優缺點，給重視靜態資料保護的工程師。">
+<link rel="canonical" href="https://kyosora.github.io/posts/64f9d1d6/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南">
+<meta property="og:description" content="資安事件頻傳，資料庫檔案外洩怎麼防？SQL Server 透明資料加密 TDE 能在資料寫入磁碟時自動加密、讀取時解密，對程式碼完全透明。從建立主金鑰、憑證到啟用加密一步步實作，並剖析優缺點，給重視靜態資料保護的工程師。">
+<meta property="og:url" content="https://kyosora.github.io/posts/64f9d1d6/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-64f9d1d6-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-64f9d1d6-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-12-20T10:43:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="SQL Server">
+<meta property="article:tag" content="資料庫安全">
+<meta property="article:tag" content="加密">
+<meta property="article:tag" content="TDE">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南","description":"資安事件頻傳，資料庫檔案外洩怎麼防？SQL Server 透明資料加密 TDE 能在資料寫入磁碟時自動加密、讀取時解密，對程式碼完全透明。從建立主金鑰、憑證到啟用加密一步步實作，並剖析優缺點，給重視靜態資料保護的工程師。","url":"https://kyosora.github.io/posts/64f9d1d6/","mainEntityOfPage":"https://kyosora.github.io/posts/64f9d1d6/","image":"https://kyosora.github.io/images/posts/legacy-64f9d1d6-cover.webp","datePublished":"2024-12-20T10:43:00.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"SQL Server, 資料庫安全, 加密, TDE"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南","item":"https://kyosora.github.io/posts/64f9d1d6/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-64f9d1d6-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-12-20T10:43:00.000Z">2024-12-20</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E8%A8%80"><span class="toc-text">前言</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#TDE%E9%81%8B%E4%BD%9C%E5%8E%9F%E7%90%86"><span class="toc-text">TDE運作原理</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#TDE%E5%84%AA%E7%BC%BA%E9%BB%9E%E5%88%86%E6%9E%90"><span class="toc-text">TDE優缺點分析</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%84%AA%E9%BB%9E"><span class="toc-text">優點</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%BA%E9%BB%9E"><span class="toc-text">缺點</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E4%BD%9C%E6%AD%A5%E9%A9%9F"><span class="toc-text">實作步驟</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%BB%BA%E7%AB%8B%E4%B8%BB%E9%87%91%E9%91%B0-Master-Key"><span class="toc-text">1. 建立主金鑰(Master Key)</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%BB%BA%E7%AB%8B%E6%86%91%E8%AD%89"><span class="toc-text">2. 建立憑證</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%BB%BA%E7%AB%8B%E8%B3%87%E6%96%99%E5%BA%AB%E5%8A%A0%E5%AF%86%E9%87%91%E9%91%B0"><span class="toc-text">3. 建立資料庫加密金鑰</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%95%9F%E7%94%A8%E8%B3%87%E6%96%99%E5%BA%AB%E5%8A%A0%E5%AF%86"><span class="toc-text">4. 啟用資料庫加密</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%88%E8%83%BD%E8%80%83%E9%87%8F"><span class="toc-text">效能考量</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E5%8B%99%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">實務注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8F%E7%B5%90"><span class="toc-text">小結</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="前言">前言</h2>
+<p>資料庫檔案外洩的成本往往不在攻擊當下，而在事後。SQL Server 的透明資料加密（Transparent Data Encryption，TDE）能在資料寫入磁碟時自動加密、讀取時自動解密，對應用程式完全透明，不需改一行程式碼。本文從建立主金鑰到啟用加密逐步實作，並說明實務上需要注意的地方。</p>
+<h2 id="TDE運作原理">TDE運作原理</h2>
+<p>TDE 保護的是磁碟上的靜態資料，也就是 <code>.mdf</code>、<code>.ldf</code> 等資料庫檔案本身。寫入磁碟時加密、從磁碟讀取時解密，整個流程發生在資料庫引擎層，應用程式完全不感知。</p>
+<p>金鑰階層如下：</p>
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
+    <!-- 背景 -->
+    <rect width="800" height="400" fill="#f8f9fa"/>
+    <!-- 資料庫檔案 -->
+    <rect x="50" y="50" width="160" height="80" rx="10" fill="#fff" stroke="#333" stroke-width="2"/>
+    <text x="130" y="95" text-anchor="middle" font-family="Arial" font-size="14">資料庫檔案</text>
+    <!-- 資料庫引擎 -->
+    <rect x="320" y="50" width="160" height="80" rx="10" fill="#fff" stroke="#333" stroke-width="2"/>
+    <text x="400" y="95" text-anchor="middle" font-family="Arial" font-size="14">資料庫引擎</text>
+    <!-- 記憶體 -->
+    <rect x="590" y="50" width="160" height="80" rx="10" fill="#fff" stroke="#333" stroke-width="2"/>
+    <text x="670" y="95" text-anchor="middle" font-family="Arial" font-size="14">記憶體</text>
+    <!-- Database Encryption Key -->
+    <rect x="320" y="200" width="160" height="80" rx="10" fill="#fff" stroke="#333" stroke-width="2"/>
+    <text x="400" y="245" text-anchor="middle" font-family="Arial" font-size="14">資料庫加密金鑰</text>
+    <!-- Certificate -->
+    <rect x="320" y="300" width="160" height="80" rx="10" fill="#fff" stroke="#333" stroke-width="2"/>
+    <text x="400" y="345" text-anchor="middle" font-family="Arial" font-size="14">憑證</text>
+    <!-- 箭頭 -->
+    <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+        </marker>
+    </defs>
+    <!-- 資料流向箭頭 -->
+    <line x1="210" y1="90" x2="320" y2="90" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <line x1="480" y1="90" x2="590" y2="90" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- 加密金鑰關係箭頭 -->
+    <line x1="400" y1="130" x2="400" y2="200" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <line x1="400" y1="280" x2="400" y2="300" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <!-- 說明文字 -->
+    <text x="265" y="80" font-family="Arial" font-size="12">加密</text>
+    <text x="535" y="80" font-family="Arial" font-size="12">解密</text>
+</svg>
+<h2 id="TDE優缺點分析">TDE優缺點分析</h2>
+<h3 id="優點">優點</h3>
+<ul>
+<li>對應用程式透明，不需修改程式碼</li>
+<li>保護整個資料庫檔案，包含交易日誌</li>
+<li>備份檔案也跟著加密，不需額外設定</li>
+</ul>
+<h3 id="缺點">缺點</h3>
+<ul>
+<li>效能略有影響（通常在 5% 以內，I/O 密集的工作負載較明顯）</li>
+<li>只保護靜態資料，記憶體中的資料仍是明文</li>
+<li>金鑰管理需要額外規劃，搬移到其他執行個體時必須一起帶走憑證</li>
+</ul>
+<h2 id="實作步驟">實作步驟</h2>
+<h3 id="1-建立主金鑰-Master-Key">1. 建立主金鑰(Master Key)</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 在master資料庫建立主金鑰</span></span><br><span class="line"><span class="comment">-- 請修改自己的密碼</span></span><br><span class="line">USE master;</span><br><span class="line">GO</span><br><span class="line"><span class="keyword">CREATE</span> MASTER KEY ENCRYPTION <span class="keyword">BY</span> PASSWORD <span class="operator">=</span> <span class="string">&#x27;YourStrongPassword123!&#x27;</span>;</span><br><span class="line">GO</span><br></pre></td></tr></table></figure>
+<h3 id="2-建立憑證">2. 建立憑證</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 建立用於TDE的憑證</span></span><br><span class="line"><span class="comment">-- 請記得定期備份憑證</span></span><br><span class="line"><span class="keyword">CREATE</span> CERTIFICATE TDECert</span><br><span class="line"><span class="keyword">WITH</span> SUBJECT <span class="operator">=</span> <span class="string">&#x27;TDE Certificate&#x27;</span>;</span><br><span class="line">GO</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 備份憑證和私鑰</span></span><br><span class="line">BACKUP CERTIFICATE TDECert</span><br><span class="line"><span class="keyword">TO</span> FILE <span class="operator">=</span> <span class="string">&#x27;C:\TDECert.cer&#x27;</span></span><br><span class="line"><span class="keyword">WITH</span> PRIVATE KEY</span><br><span class="line">(</span><br><span class="line">    FILE <span class="operator">=</span> <span class="string">&#x27;C:\TDECert_PrivateKey.pvk&#x27;</span>,</span><br><span class="line">    ENCRYPTION <span class="keyword">BY</span> PASSWORD <span class="operator">=</span> <span class="string">&#x27;YourStrongPassword123!&#x27;</span></span><br><span class="line">);</span><br><span class="line">GO</span><br></pre></td></tr></table></figure>
+<h3 id="3-建立資料庫加密金鑰">3. 建立資料庫加密金鑰</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 切換到要加密的資料庫</span></span><br><span class="line">USE YourDatabase;</span><br><span class="line">GO</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 建立資料庫加密金鑰</span></span><br><span class="line"><span class="keyword">CREATE</span> DATABASE ENCRYPTION KEY</span><br><span class="line"><span class="keyword">WITH</span> ALGORITHM <span class="operator">=</span> AES_256</span><br><span class="line">ENCRYPTION <span class="keyword">BY</span> SERVER CERTIFICATE TDECert;</span><br><span class="line">GO</span><br></pre></td></tr></table></figure>
+<h3 id="4-啟用資料庫加密">4. 啟用資料庫加密</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 啟用資料庫加密</span></span><br><span class="line"><span class="keyword">ALTER</span> DATABASE YourDatabase</span><br><span class="line"><span class="keyword">SET</span> ENCRYPTION <span class="keyword">ON</span>;</span><br><span class="line">GO</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 檢查加密狀態</span></span><br><span class="line"><span class="keyword">SELECT</span> </span><br><span class="line">    db.name,</span><br><span class="line">    db.is_encrypted,</span><br><span class="line">    dm.encryption_state,</span><br><span class="line">    dm.percent_complete,</span><br><span class="line">    dm.key_algorithm,</span><br><span class="line">    dm.key_length</span><br><span class="line"><span class="keyword">FROM</span> sys.databases db</span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> sys.dm_database_encryption_keys dm</span><br><span class="line"><span class="keyword">ON</span> db.database_id <span class="operator">=</span> dm.database_id</span><br><span class="line"><span class="keyword">WHERE</span> db.name <span class="operator">=</span> <span class="string">&#x27;YourDatabase&#x27;</span>;</span><br></pre></td></tr></table></figure>
+<h2 id="效能考量">效能考量</h2>
+<p>Microsoft 的測試結果顯示 TDE 的效能影響通常在 5% 以內，但實際情況差異很大。影響最大的因素是實體 I/O 的比例——如果資料大量從記憶體的緩衝池讀取，解密幾乎沒有成本；若大量發生實體讀寫（例如全表掃描、大型備份），影響就會比較明顯。</p>
+<p>其他影響因素：</p>
+<ul>
+<li>CPU 規格與核心數（加解密是 CPU 密集操作）</li>
+<li>資料庫大小與存取模式</li>
+<li>工作負載類型（OLTP vs 批次報表）</li>
+</ul>
+<h2 id="實務注意事項">實務注意事項</h2>
+<p><strong>金鑰備份是頭號優先。</strong> 憑證一旦遺失，加密的資料庫就無法還原。備份憑證和私鑰後，把這些檔案存放在與資料庫伺服器分離的安全位置（不要都放在同一台機器上）。</p>
+<p><strong>還原到新執行個體必須先還原憑證。</strong> TDE 的備份檔案本身是加密的，還原到另一台 SQL Server 時，必須先在目標執行個體建立主金鑰、還原憑證，再還原資料庫，否則會直接報錯。這一點在 DR 演練時最容易踩到。</p>
+<p><strong>定期確認加密狀態。</strong> 可以用以下查詢檢查：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> </span><br><span class="line">    db.name,</span><br><span class="line">    db.is_encrypted,</span><br><span class="line">    dm.encryption_state,</span><br><span class="line">    dm.percent_complete</span><br><span class="line"><span class="keyword">FROM</span> sys.databases db</span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> sys.dm_database_encryption_keys dm</span><br><span class="line">    <span class="keyword">ON</span> db.database_id <span class="operator">=</span> dm.database_id;</span><br></pre></td></tr></table></figure>
+<p><code>encryption_state = 3</code> 表示完全加密。初次啟用加密時 <code>percent_complete</code> 會從 0 爬升，大型資料庫可能需要幾分鐘到幾小時。</p>
+<p><strong>建立金鑰輪換計畫。</strong> 憑證建議每年或依公司資安政策定期輪換，輪換後重新備份新憑證。</p>
+<h2 id="常見問題">常見問題</h2>
+<p><strong>無法啟用 TDE</strong></p>
+<p>通常是以下其中一個原因：權限不足（需要 <code>CONTROL DATABASE</code>）、主金鑰不存在、憑證建立失敗。執行前先確認主金鑰與憑證都在 <code>master</code> 資料庫裡，並查 SQL Server 錯誤日誌取得詳細訊息。</p>
+<p><strong>啟用加密後效能下降明顯</strong></p>
+<p>先確認是 CPU 還是 I/O 瓶頸。若是 I/O，考慮調整緩衝池大小讓更多資料留在記憶體；若是 CPU，檢查有無其他同時跑的高 CPU 作業。TDE 本身不建議降低加密演算法規格來換效能，AES_256 在現代硬體上的負擔已很小。</p>
+<h2 id="小結">小結</h2>
+<p>TDE 的啟用流程本身不複雜，四個步驟就能完成。真正需要花心思的是金鑰管理：憑證備份、還原流程驗證、金鑰輪換週期。這些沒做好，加密反而可能變成資料復原的阻礙。</p>
+<h2 id="參考資料">參考資料</h2>
+<ol>
+<li><a target="_blank" rel="noopener" href="https://docs.microsoft.com/zh-tw/sql/relational-databases/security/encryption/transparent-data-encryption">Microsoft官方文件: Transparent Data Encryption (TDE)</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.mssqltips.com/sqlservertip/3253/sql-server-transparent-data-encryption-tde-best-practices/">SQL Server TDE Best Practices</a></li>
+</ol>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/SQL-Server/">SQL Server</a></li><li><a href="/tags/%E8%B3%87%E6%96%99%E5%BA%AB%E5%AE%89%E5%85%A8/">資料庫安全</a></li><li><a href="/tags/%E5%8A%A0%E5%AF%86/">加密</a></li><li><a href="/tags/TDE/">TDE</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/64f9d1d6/">https://kyosora.github.io/posts/64f9d1d6/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F64f9d1d6%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F64f9d1d6%2F&amp;text=SQL%20Server%E8%B3%87%E6%96%99%E5%BA%AB%E5%8A%A0%E5%AF%86%E5%AF%A6%E6%88%B0%3A%E9%80%8F%E6%98%8E%E8%B3%87%E6%96%99%E5%8A%A0%E5%AF%86(TDE)%E5%AE%8C%E6%95%B4%E5%AF%A6%E4%BD%9C%E6%8C%87%E5%8D%97" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F64f9d1d6%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/64f9d1d6/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/64f9d1d6/" data-title="SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/2a83fb82/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">圖解 C# yield - 5分鐘讓你輕鬆掌握迭代器</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/dd7829e1/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">寫 HEXO 部落格更有效率！跨平台桌面編輯器推薦</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ba1ac67a/">
+          <img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/34296c7f/">
+          <img src="/images/posts/idcf-cloud-ransomware-snapshot-is-not-backup-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">快照算備份嗎？IDCF 被勒索後，我查了自己的 SQL Server 備份放哪</span>
+          <span class="related-date">2026-10-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/87da7885/">
+          <img src="/images/posts/sql-server-serial-number-race-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">流水號重複？SQL Server 只加 UPDLOCK 不夠，每月第一筆還是會撞號</span>
+          <span class="related-date">2026-09-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/11879e22/">
+          <img src="/images/posts/sql-server-datetime-dateformat-trap-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 日期轉換失敗？先查 DATEFORMAT</span>
+          <span class="related-date">2026-09-18</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/64f9d1d6/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

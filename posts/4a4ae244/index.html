@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案 | kyosora 筆記</title>
+<meta name="description" content="瀏覽器書籤累積上千筆、資料夾巢狀到找不到網站？整套流程帶你匯出 HTML、用 Python BeautifulSoup 把書籤結構扁平化、重新匯入，再以擴充功能與 JavaScript 批次清掉重複項目。給被書籤淹沒、想一次整理乾淨的重度瀏覽器使用者。">
+<link rel="canonical" href="https://kyosora.github.io/posts/4a4ae244/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案">
+<meta property="og:description" content="瀏覽器書籤累積上千筆、資料夾巢狀到找不到網站？整套流程帶你匯出 HTML、用 Python BeautifulSoup 把書籤結構扁平化、重新匯入，再以擴充功能與 JavaScript 批次清掉重複項目。給被書籤淹沒、想一次整理乾淨的重度瀏覽器使用者。">
+<meta property="og:url" content="https://kyosora.github.io/posts/4a4ae244/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-4a4ae244-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-4a4ae244-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-11-26T08:44:43.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="書籤管理">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案","description":"瀏覽器書籤累積上千筆、資料夾巢狀到找不到網站？整套流程帶你匯出 HTML、用 Python BeautifulSoup 把書籤結構扁平化、重新匯入，再以擴充功能與 JavaScript 批次清掉重複項目。給被書籤淹沒、想一次整理乾淨的重度瀏覽器使用者。","url":"https://kyosora.github.io/posts/4a4ae244/","mainEntityOfPage":"https://kyosora.github.io/posts/4a4ae244/","image":"https://kyosora.github.io/images/posts/legacy-4a4ae244-cover.webp","datePublished":"2024-11-26T08:44:43.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"書籤管理"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案","item":"https://kyosora.github.io/posts/4a4ae244/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-4a4ae244-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-11-26T08:44:43.000Z">2024-11-26</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%E8%83%8C%E6%99%AF"><span class="toc-text">問題背景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88%E6%A6%82%E8%BF%B0"><span class="toc-text">解決方案概述</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A9%B3%E7%B4%B0%E6%AD%A5%E9%A9%9F%E8%AA%AA%E6%98%8E"><span class="toc-text">詳細步驟說明</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%8C%AF%E5%87%BA%E6%9B%B8%E7%B1%A4"><span class="toc-text">1. 匯出書籤</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-Python-%E7%A8%8B%E5%BC%8F%E8%99%95%E7%90%86"><span class="toc-text">2. Python 程式處理</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E9%87%8D%E6%96%B0%E5%8C%AF%E5%85%A5%E7%80%8F%E8%A6%BD%E5%99%A8"><span class="toc-text">3. 重新匯入瀏覽器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E4%BD%BF%E7%94%A8-Bookmarks-clean-up-%E5%B0%8B%E6%89%BE%E9%87%8D%E8%A4%87"><span class="toc-text">4. 使用 Bookmarks clean up 尋找重複</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-JavaScript-%E6%89%B9%E6%AC%A1%E8%99%95%E7%90%86"><span class="toc-text">5. JavaScript 批次處理</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E7%94%A8%E6%93%B4%E5%85%85%E6%8E%A8%E8%96%A6"><span class="toc-text">實用擴充推薦</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9B%B8%E7%B1%A4%E7%AE%A1%E7%90%86%E5%B8%B8%E7%94%A8%E6%93%B4%E5%85%85%E5%8A%9F%E8%83%BD"><span class="toc-text">書籤管理常用擴充功能</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B9%BE%E5%80%8B%E5%BE%8C%E7%BA%8C%E7%B6%AD%E8%AD%B7%E7%9A%84%E5%BB%BA%E8%AD%B0"><span class="toc-text">幾個後續維護的建議</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>你是否也有瀏覽器書籤雜亂無章的困擾？資料夾一層又一層，想找個網站卻要翻找半天？本文將分享一個實用的書籤整理方法，讓你輕鬆管理數千筆書籤！</p>
+<h2 id="問題背景">問題背景</h2>
+<p>在日常使用瀏覽器的過程中，我們常常會儲存各種有用的網頁。隨著時間推移，書籤數量暴增，資料夾結構也越來越複雜。就像我遇到的情況：</p>
+<ul>
+<li>4,000+ 筆書籤</li>
+<li>400+ 個資料夾</li>
+<li>多層巢狀結構</li>
+<li>找尋特定書籤耗時費力</li>
+</ul>
+<h2 id="解決方案概述">解決方案概述</h2>
+<p>為了徹底解決這個問題，我設計了一個完整的書籤整理流程：</p>
+<ol>
+<li>匯出所有書籤</li>
+<li>使用 Python 程式將書籤結構扁平化</li>
+<li>重新匯入瀏覽器</li>
+<li>使用擴充功能找出重複書籤</li>
+<li>透過 JavaScript 批次處理重複項目</li>
+</ol>
+<h2 id="詳細步驟說明">詳細步驟說明</h2>
+<h3 id="1-匯出書籤">1. 匯出書籤</h3>
+<p>在 Chrome 書籤管理員（<code>chrome://bookmarks/</code>）右上角點三點選單 → <strong>匯出書籤</strong>，會下載一個 <code>.html</code> 檔案，包含所有書籤的網址、標題、加入時間等資訊。</p>
+<h3 id="2-Python-程式處理">2. Python 程式處理</h3>
+<p>先安裝相依套件：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pip install beautifulsoup4</span><br></pre></td></tr></table></figure>
+<p>使用 BeautifulSoup 處理匯出的 HTML 檔案，把所有書籤拉到同一層：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> bs4 <span class="keyword">import</span> BeautifulSoup</span><br><span class="line"><span class="keyword">import</span> re</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">process_bookmarks</span>(<span class="params">html_content</span>):</span><br><span class="line">    <span class="comment"># 解析 HTML 內容</span></span><br><span class="line">    soup = BeautifulSoup(html_content, <span class="string">&#x27;html.parser&#x27;</span>)</span><br><span class="line">    </span><br><span class="line">    <span class="comment"># 找出所有書籤項目（注意：只抓 &lt;a&gt; 連結，原有的資料夾名稱與書籤描述會一併捨棄）</span></span><br><span class="line">    bookmarks = soup.find_all(<span class="string">&#x27;a&#x27;</span>)</span><br><span class="line">    </span><br><span class="line">    <span class="comment"># 建立新的 HTML 結構</span></span><br><span class="line">    <span class="comment"># 這個結構符合瀏覽器書籤檔案的標準格式</span></span><br><span class="line">    new_html = <span class="string">&quot;&quot;&quot;&lt;!DOCTYPE NETSCAPE-Bookmark-file-1&gt;</span></span><br><span class="line"><span class="string">&lt;!-- This is an automatically generated file.</span></span><br><span class="line"><span class="string">     It will be read and overwritten.</span></span><br><span class="line"><span class="string">     DO NOT EDIT! --&gt;</span></span><br><span class="line"><span class="string">&lt;META HTTP-EQUIV=&quot;Content-Type&quot; CONTENT=&quot;text/html; charset=UTF-8&quot;&gt;</span></span><br><span class="line"><span class="string">&lt;TITLE&gt;Bookmarks&lt;/TITLE&gt;</span></span><br><span class="line"><span class="string">&lt;H1&gt;Bookmarks&lt;/H1&gt;</span></span><br><span class="line"><span class="string">&lt;DL&gt;&lt;p&gt;</span></span><br><span class="line"><span class="string">    &lt;DT&gt;&lt;H3 ADD_DATE=&quot;1685050416&quot; LAST_MODIFIED=&quot;1732586801&quot; PERSONAL_TOOLBAR_FOLDER=&quot;true&quot;&gt;書籤列&lt;/H3&gt;</span></span><br><span class="line"><span class="string">    &lt;DL&gt;&lt;p&gt;&quot;&quot;&quot;</span></span><br><span class="line">    </span><br><span class="line">    <span class="comment"># 將所有書籤新增到頂層（標準格式：&lt;DT&gt; 直接包 &lt;A&gt;，無閉合 &lt;/DT&gt;）</span></span><br><span class="line">    <span class="keyword">for</span> bookmark <span class="keyword">in</span> bookmarks:</span><br><span class="line">        bookmark_html = <span class="built_in">str</span>(bookmark)</span><br><span class="line">        <span class="keyword">if</span> bookmark_html.strip():</span><br><span class="line">            new_html += <span class="string">f&quot;        &lt;DT&gt;<span class="subst">&#123;bookmark_html&#125;</span>\n&quot;</span></span><br><span class="line">            </span><br><span class="line">    <span class="comment"># 關閉 HTML 結構</span></span><br><span class="line">    new_html += <span class="string">&quot;&quot;&quot;    &lt;/DL&gt;&lt;p&gt;</span></span><br><span class="line"><span class="string">&lt;/DL&gt;&lt;p&gt;&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">return</span> new_html</span><br><span class="line"></span><br><span class="line"><span class="comment"># 讀取匯出的書籤 HTML 檔案（從瀏覽器匯出後的 .html 路徑）</span></span><br><span class="line"><span class="keyword">with</span> <span class="built_in">open</span>(<span class="string">&#x27;bookmarks_export.html&#x27;</span>, <span class="string">&#x27;r&#x27;</span>, encoding=<span class="string">&#x27;utf-8&#x27;</span>) <span class="keyword">as</span> f:</span><br><span class="line">    content = f.read()</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;讀取到的內容長度:&quot;</span>, <span class="built_in">len</span>(content))</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;內容的前100個字元:&quot;</span>, content[:<span class="number">100</span>])</span><br><span class="line"></span><br><span class="line"><span class="comment"># 處理並儲存結果</span></span><br><span class="line">processed_html = process_bookmarks(content)</span><br><span class="line"><span class="keyword">with</span> <span class="built_in">open</span>(<span class="string">&#x27;bookmarks_flattened.html&#x27;</span>, <span class="string">&#x27;w&#x27;</span>, encoding=<span class="string">&#x27;utf-8&#x27;</span>) <span class="keyword">as</span> f:</span><br><span class="line">    f.write(processed_html)</span><br><span class="line"><span class="built_in">print</span>(<span class="string">&quot;已處理完整內容並儲存。&quot;</span>)</span><br></pre></td></tr></table></figure>
+<blockquote>
+<p><strong>注意：</strong> 腳本中 <code>&lt;H3&gt;</code> 的 <code>ADD_DATE</code> 與 <code>LAST_MODIFIED</code> 是範例中的固定值，匯入後書籤列資料夾的時間戳會顯示為這個時間點，但每一筆 <code>&lt;a&gt;</code> 連結本身的 <code>ADD_DATE</code> 屬性會從原始檔保留下來，個別書籤的新增日期不受影響。</p>
+</blockquote>
+<h3 id="3-重新匯入瀏覽器">3. 重新匯入瀏覽器</h3>
+<p>在 Chrome 書籤管理員（<code>chrome://bookmarks/</code>）右上角點三點選單 → <strong>匯入書籤</strong>，選取 <code>bookmarks_flattened.html</code>。匯入後所有書籤都在同一層，方便後續整理。</p>
+<h3 id="4-使用-Bookmarks-clean-up-尋找重複">4. 使用 Bookmarks clean up 尋找重複</h3>
+<p>安裝 Bookmarks clean up 擴充功能後，可以自動找出重複的書籤。但是這個工具沒有批次處理功能，如果重複項目很多（像是超過 2,000 個），一個個點選會非常耗時。</p>
+<h3 id="5-JavaScript-批次處理">5. JavaScript 批次處理</h3>
+<p>開啟 Bookmarks clean up 擴充套件頁面，按 F12 開啟 DevTools，切到 <strong>Console</strong> 分頁，貼入以下程式碼執行。</p>
+<p>腳本會找出路徑包含特定字串的重複項目並自動勾選。<strong>使用前請先把 <code>'//書籤列/已匯入'</code> 改成你自己匯入書籤所在的資料夾路徑</strong>，否則過濾結果會是 0 筆。</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 批次勾選指定路徑下的重複書籤</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">function</span> <span class="title function_">checkDuplicateBookmarks</span>(<span class="params"></span>) &#123;</span><br><span class="line">    <span class="keyword">const</span> folderUrls = <span class="variable language_">document</span>.<span class="title function_">querySelectorAll</span>(<span class="string">&#x27;.folder-url&#x27;</span>);</span><br><span class="line">    <span class="keyword">let</span> count = <span class="number">0</span>;</span><br><span class="line">    </span><br><span class="line">    <span class="comment">// ⚠️ 將下方路徑字串改成你的目標資料夾路徑</span></span><br><span class="line">    <span class="keyword">const</span> targetUrls = <span class="title class_">Array</span>.<span class="title function_">from</span>(folderUrls).<span class="title function_">filter</span>(<span class="function"><span class="params">url</span> =&gt;</span> </span><br><span class="line">        url.<span class="property">textContent</span>.<span class="title function_">includes</span>(<span class="string">&#x27;//書籤列/已匯入&#x27;</span>)</span><br><span class="line">    );</span><br><span class="line">    </span><br><span class="line">    <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`找到 <span class="subst">$&#123;targetUrls.length&#125;</span> 個項目需要處理`</span>);</span><br><span class="line">    </span><br><span class="line">    <span class="keyword">for</span> (<span class="keyword">const</span> url <span class="keyword">of</span> targetUrls) &#123;</span><br><span class="line">        <span class="keyword">const</span> listItem = url.<span class="title function_">closest</span>(<span class="string">&#x27;.list-group-item&#x27;</span>);</span><br><span class="line">        <span class="keyword">const</span> checkbox = listItem?.<span class="title function_">querySelector</span>(<span class="string">&#x27;input[type=&quot;checkbox&quot;]&#x27;</span>);</span><br><span class="line">        </span><br><span class="line">        <span class="keyword">if</span> (checkbox) &#123;</span><br><span class="line">            <span class="comment">// 直接呼叫 .click() 比 dispatchEvent(MouseEvent) 相容性更好</span></span><br><span class="line">            <span class="comment">// 部分以 React/Vue 渲染的擴充套件 UI 不會接收合成的 MouseEvent</span></span><br><span class="line">            checkbox.<span class="title function_">click</span>();</span><br><span class="line">            </span><br><span class="line">            count++;</span><br><span class="line">            <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">`已處理 <span class="subst">$&#123;count&#125;</span>/<span class="subst">$&#123;targetUrls.length&#125;</span> 個項目`</span>);</span><br><span class="line">            </span><br><span class="line">            <span class="comment">// 加入延遲避免處理過快</span></span><br><span class="line">            <span class="keyword">await</span> <span class="keyword">new</span> <span class="title class_">Promise</span>(<span class="function"><span class="params">resolve</span> =&gt;</span> <span class="built_in">setTimeout</span>(resolve, <span class="number">100</span>));</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    </span><br><span class="line">    <span class="variable language_">console</span>.<span class="title function_">log</span>(<span class="string">&#x27;處理完成！&#x27;</span>);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="title function_">checkDuplicateBookmarks</span>().<span class="title function_">catch</span>(<span class="variable language_">console</span>.<span class="property">error</span>);</span><br></pre></td></tr></table></figure>
+<h2 id="實用擴充推薦">實用擴充推薦</h2>
+<h3 id="書籤管理常用擴充功能">書籤管理常用擴充功能</h3>
+<p><strong>Bookmarks clean up</strong>：本文流程的核心工具。可自動找出重複書籤、偵測失效連結、刪除空資料夾、合併資料夾，支援多種比對模式。書籤量大時搭配上面的 JavaScript 腳本批次勾選，比手動一個個點省事很多。</p>
+<p><strong>Sprucemarks</strong>：整理完結構後，用它依名稱、日期或網域自動排序，支援資料夾內部排序。對習慣用鍵盤搜尋書籤的人幫助有限，但如果你常在書籤欄瀏覽，排序後會清楚很多。</p>
+<p><strong>TAB SORTER</strong>：管理分頁而非書籤。開了幾十個分頁時可依網域分組、快速找出重複分頁，跟書籤整理流程是不同層面的需求。</p>
+<h2 id="幾個後續維護的建議">幾個後續維護的建議</h2>
+<p>書籤整理完之後，資料夾層級盡量壓在 2-3 層以內，分類越粗越好維護。書籤量重新累積到失控之前（大概 3-6 個月），跑一次 Bookmarks clean up 清重複、清失效連結，比等到 4,000 筆再一次大掃除省力得多。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/%E6%9B%B8%E7%B1%A4%E7%AE%A1%E7%90%86/">書籤管理</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/4a4ae244/">https://kyosora.github.io/posts/4a4ae244/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4a4ae244%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4a4ae244%2F&amp;text=%E3%80%90%E5%AF%A6%E7%94%A8%E6%95%99%E5%AD%B8%E3%80%91%E5%A6%82%E4%BD%95%E5%84%AA%E9%9B%85%E5%9C%B0%E6%95%B4%E7%90%86%E6%95%B8%E5%8D%83%E7%AD%86%E7%80%8F%E8%A6%BD%E5%99%A8%E6%9B%B8%E7%B1%A4%EF%BC%81Python%20%2B%20JavaScript%20%E5%AE%8C%E6%95%B4%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4a4ae244%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/4a4ae244/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/4a4ae244/" data-title="【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/c371d411/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/8a3be9f2/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">IISCrypto - 資安弱掃的救星！一鍵搞定 TLS 設定</span>
+    </a>
+    
+  </nav>
+  
+
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/4a4ae244/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

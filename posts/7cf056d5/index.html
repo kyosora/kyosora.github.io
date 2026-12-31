@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI | kyosora 筆記</title>
+<meta name="description" content="NIKKE PC 啟動器遭供應鏈攻擊，CDN 上的 JS 被換掉。我回頭查 Hexo 部落格，13 個 jsdelivr 資源沒有一個加 SRI。補 integrity 才發現 hash 不能跟 CDN 要，附 npm 比對腳本與竄改實測。">
+<link rel="canonical" href="https://kyosora.github.io/posts/7cf056d5/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI">
+<meta property="og:description" content="NIKKE PC 啟動器遭供應鏈攻擊，CDN 上的 JS 被換掉。我回頭查 Hexo 部落格，13 個 jsdelivr 資源沒有一個加 SRI。補 integrity 才發現 hash 不能跟 CDN 要，附 npm 比對腳本與竄改實測。">
+<meta property="og:url" content="https://kyosora.github.io/posts/7cf056d5/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/nikke-launcher-cdn-sri-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/nikke-launcher-cdn-sri-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-11-05T05:00:00.000Z">
+<meta property="article:modified_time" content="2026-11-05T05:00:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="Hexo">
+<meta property="article:tag" content="供應鏈攻擊">
+<meta property="article:tag" content="SRI">
+<meta property="article:tag" content="CDN">
+<meta property="article:tag" content="NIKKE">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI","description":"NIKKE PC 啟動器遭供應鏈攻擊，CDN 上的 JS 被換掉。我回頭查 Hexo 部落格，13 個 jsdelivr 資源沒有一個加 SRI。補 integrity 才發現 hash 不能跟 CDN 要，附 npm 比對腳本與竄改實測。","url":"https://kyosora.github.io/posts/7cf056d5/","mainEntityOfPage":"https://kyosora.github.io/posts/7cf056d5/","image":"https://kyosora.github.io/images/posts/nikke-launcher-cdn-sri-cover.webp","datePublished":"2026-11-05T05:00:00.000Z","dateModified":"2026-11-05T05:00:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"Hexo, 供應鏈攻擊, SRI, CDN, NIKKE"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI","item":"https://kyosora.github.io/posts/7cf056d5/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/nikke-launcher-cdn-sri-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-11-05T05:00:00.000Z">2026-11-05</time></span>
+        
+        <span>約 16 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E8%AC%9B%E4%BA%8B%E4%BB%B6%EF%BC%9A%E4%B8%80%E6%94%AF%E8%A2%AB%E6%8F%9B%E6%8E%89%E7%9A%84-JS-%E6%80%8E%E9%BA%BC%E8%AE%8A%E6%88%90%E5%BE%8C%E9%96%80"><span class="toc-text">先講事件：一支被換掉的 JS 怎麼變成後門</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%9A%84%E9%83%A8%E8%90%BD%E6%A0%BC%EF%BC%9A13-%E5%80%8B-CDN-%E8%B3%87%E6%BA%90%EF%BC%8C0-%E5%80%8B-integrity"><span class="toc-text">我的部落格：13 個 CDN 資源，0 個 integrity</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9D%91%E4%B8%80%EF%BC%9Ahash-%E8%A6%81%E8%B7%9F%E8%AA%B0%E8%A6%81"><span class="toc-text">坑一：hash 要跟誰要</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9D%91%E4%BA%8C%EF%BC%9Amermaid-%E6%98%AF-JS-%E8%87%A8%E6%99%82%E6%8F%92%E9%80%B2%E4%BE%86%E7%9A%84"><span class="toc-text">坑二：mermaid 是 JS 臨時插進來的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%95%85%E6%84%8F%E6%94%B9%E5%A3%9E%E4%B8%80%E5%80%8B-hash"><span class="toc-text">故意改壞一個 hash</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#SRI-%E7%9A%84%E4%BF%9D%E8%AD%B7%E7%AF%84%E5%9C%8D%EF%BC%8C%E5%92%8C%E5%89%A9%E4%B8%8B%E7%9A%84%E7%BC%BA%E5%8F%A3"><span class="toc-text">SRI 的保護範圍，和剩下的缺口</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8D%87%E7%B4%9A%E4%B8%BB%E9%A1%8C%E6%99%82%EF%BC%8C%E9%82%84%E6%9C%89%E4%B8%80%E6%AC%A1%E6%AA%A2%E6%9F%A5%E8%A6%81%E5%81%9A"><span class="toc-text">升級主題時，還有一次檢查要做</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>2026 年 11 月 4 日，《勝利女神：NIKKE》的發行商 Level Infinite 在 X 上發了一則很短的聲明：PC 啟動器的腳本檔案可能遭第三方竄改，已經推出修正，影響範圍還在調查。</p>
+<p>讓我停下來的是研究者報告裡的一個細節。被改的檔案裡有一支叫 <code>images.7fec4c32.js</code>，檔名看起來帶著打包工具產生的 hash。但那串字只是網址的一部分，瀏覽器不會拿它驗證檔案內容。有人直接覆寫 CDN 上同一個路徑，檔名不變，啟動器照樣載入。</p>
+<p>我沒裝 PC 版，不用擔心中招。我問 Claude Code 這件事值不值得寫，它沒先回答，直接去搜我部落格 build 出來的 HTML 裡有沒有 <code>integrity</code>。</p>
+<p>零筆。</p>
+<h2 id="先講事件：一支被換掉的-JS-怎麼變成後門">先講事件：一支被換掉的 JS 怎麼變成後門</h2>
+<p>以下截至 11/5。官方表示腳本可能遭第三方竄改、已推出修正；下面的攻擊鏈細節來自研究者 MotherSphere 的<a target="_blank" rel="noopener" href="https://gist.github.com/MotherSphere/b21b00095e367e208304967c0f081007">靜態分析報告</a>，他附了檔案 hash 和時間線，但還不是官方說法。</p>
+<ol>
+<li>9 月 27 日，Level Infinite CDN 上有四支 JS 被改。啟動器內嵌了瀏覽器，介面有一部分是從 CDN 載入的網頁。</li>
+<li>注入的程式碼在頁面插一個 <code>&lt;script&gt;</code>，去載 <code>insightjs.com/l.js</code>，載完把標籤刪掉。</li>
+<li><code>l.js</code> 呼叫啟動器開放給網頁的 JS 橋接 <code>Srv_DownloadFile</code>，下載一支 LuaJIT 後門在啟動器裡執行，再用 COM 劫持留在電腦上。</li>
+<li>後門能偷 NIKKE 帳密、瀏覽器存的密碼和 Cookie、28 種加密貨幣錢包擴充功能的資料，也能截圖。</li>
+</ol>
+<p>報告裡最早的感染紀錄在 10 月 23 日。官方修正之後，研究者還觀察到部分 CDN 邊緣節點繼續送舊檔，啟動器的快取又設了 90 天。攻擊者怎麼取得修改這些檔案的能力，公開資料還沒有交代。</p>
+<p>依研究者描述的攻擊鏈，這是透過官方發行管道投毒的供應鏈攻擊。玩家不必另外下載來路不明的程式，正常打開官方啟動器、連上官方 CDN，就可能收到被植入後門的檔案。</p>
+<blockquote>
+<p>如果你有裝 PC 版：研究者建議先查安裝目錄下的 <code>Launcher/intl_service/debug.log</code> 有沒有 <code>k2f_chan registered</code>。沒查到也不能就此判定沒中，完整的自查步驟和工具在他的報告裡。</p>
+</blockquote>
+<p>做桌面程式的人應該看得出第三步有多致命：從網路載入的網頁內容摸得到原生功能，啟動器又要求系統管理員權限。CDN 一被改，就等於能在玩家電腦上遠端執行程式。Electron 和 WebView 社群講了很多年的教訓，這次又上演一次。</p>
+<p>回到網頁這端。這條攻擊鏈提醒我，從信任的 CDN 載入，不代表檔案內容沒被換過。而我自己的部落格，也沒有用 SRI 驗證任何一個外部資源。</p>
+<h2 id="我的部落格：13-個-CDN-資源，0-個-integrity">我的部落格：13 個 CDN 資源，0 個 integrity</h2>
+<p>部落格是 Hexo 7.3.0 加 Butterfly 5.5.4 主題，部署在 GitHub Pages，build 用 Node 22。build 完直接搜產出：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">grep -c <span class="string">&#x27;integrity=&#x27;</span> public/posts/100dadfe/index.html</span><br><span class="line"><span class="comment"># 0（-c 算的是符合的行數，0 就代表整頁一個都沒有）</span></span><br><span class="line"></span><br><span class="line">grep -rhoE <span class="string">&quot;https://cdn\.jsdelivr\.net/npm/[^\&quot;&#x27; )]+&quot;</span> public --include=<span class="string">&#x27;*.html&#x27;</span> | <span class="built_in">sort</span> -u</span><br></pre></td></tr></table></figure>
+<p>第二行是純文字盤點，再對照標籤和主題裡的動態載入呼叫，確認實際用到 13 個 jsdelivr 網址。10 個寫在 <code>&lt;script&gt;</code> 和 <code>&lt;link&gt;</code> 標籤裡：Butterfly 自己的 4 支 JS、fancybox 的 JS 和 CSS、Font Awesome、分享按鈕的 JS 和 CSS、instant.page。另外 3 個是 mermaid、chart.js、infinitegrid，頁面需要時才由 JS 臨時插進來。</p>
+<p>13 個，沒有一個帶 integrity。jsdelivr 上任何一支被換掉，每個讀者的瀏覽器都會照單全收。</p>
+<p>Subresource Integrity（SRI）做的事很單純：你先把檔案的 hash 寫進標籤，瀏覽器下載完自己算一次，對不上就不執行。</p>
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">&lt;!-- ❌ 沒有 integrity：CDN 送什麼，瀏覽器就跑什麼 --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">script</span> <span class="attr">src</span>=<span class="string">&quot;https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.9/dist/fancybox/fancybox.umd.js&quot;</span>&gt;</span><span class="tag">&lt;/<span class="name">script</span>&gt;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">&lt;!-- ✅ 有 integrity：瀏覽器先算 sha384，跟屬性對不上就擋下 --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">script</span> <span class="attr">src</span>=<span class="string">&quot;https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.9/dist/fancybox/fancybox.umd.js&quot;</span></span></span><br><span class="line"><span class="tag">        <span class="attr">integrity</span>=<span class="string">&quot;sha384-gxImbXBiSbxiZ81MBKincxlzfmdjvLfzyAvwe2hUA/rhcWB88+gfX+uzi8K/rw84&quot;</span></span></span><br><span class="line"><span class="tag">        <span class="attr">crossorigin</span>=<span class="string">&quot;anonymous&quot;</span>&gt;</span><span class="tag">&lt;/<span class="name">script</span>&gt;</span></span><br></pre></td></tr></table></figure>
+<p>跨來源的 script 和 stylesheet 要加 <code>crossorigin=&quot;anonymous&quot;</code>，瀏覽器才會走 CORS 請求、拿得到內容驗 hash。CDN 那端也要回傳允許跨來源存取的標頭，jsdelivr 有；換成自架的 CDN，只加屬性、伺服器不配合，檔案一樣載不進來。</p>
+<p>先說清楚 SRI 的邊界。hash 寫在 HTML 裡，所以它防的是「HTML 沒事、外部檔案被換」。如果攻擊者連 HTML 都改得到，把 hash 一起換掉就好。NIKKE 那邊載入四支 JS 的頁面放在哪、攻擊者的權限有多大，報告裡沒有答案，所以我不確定 SRI 救不救得了他們。</p>
+<p>我的情況單純很多：HTML 在 GitHub Pages，JS 在 jsdelivr，兩邊分開。jsdelivr 出事，HTML 裡的 hash 還在，正好是 SRI 擋得住的情況。對我來說 jsdelivr 是供應商，SRI 防的就是這一段供應鏈。</p>
+<h2 id="坑一：hash-要跟誰要">坑一：hash 要跟誰要</h2>
+<p>實作我交給 Claude Code，它寫了兩支腳本：一支手動跑，算 hash 寫成 lock 檔；一支掛在 Hexo build 流程裡，把 hash 補進 HTML。方案是它提的，我拍板兩件事：Butterfly 內部腳本改由自己的站送（原因下面講）；lock 檔沒登錄的網址只在 build 時警告、不擋 build。</p>
+<p>聽起來是半小時的事，結果大半時間卡在第一個問題：hash 從哪裡來。網路上教 SRI，最常見的算法是這樣：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 跟 CDN 要內容來算 hash</span></span><br><span class="line"><span class="built_in">set</span> -o pipefail</span><br><span class="line">digest=$(</span><br><span class="line">  curl -fsS https://cdn.jsdelivr.net/npm/xxx@1.0.0/dist/xxx.min.js |</span><br><span class="line">    openssl dgst -sha384 -binary |</span><br><span class="line">    openssl <span class="built_in">base64</span> -A</span><br><span class="line">) &amp;&amp; <span class="built_in">printf</span> <span class="string">&#x27;sha384-%s\n&#x27;</span> <span class="string">&quot;<span class="variable">$digest</span>&quot;</span></span><br></pre></td></tr></table></figure>
+<p>（<code>pipefail</code> 加上分開賦值是必要的。拿一個不存在的網址試過一行版的 <code>echo &quot;sha384-$(curl ... | openssl ...)&quot;</code>：curl 失敗了，它照樣印出 <code>sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb</code>，exit code 還是 0。那串是空字串的 SHA-384，看起來跟正常的 hash 一模一樣。）</p>
+<p>問題在於它跟 CDN 要內容。如果 CDN 這時候已經被動過，你就把惡意版本的 hash 鎖進自己的 HTML，之後瀏覽器反而會確保每個讀者拿到的都是惡意版。</p>
+<p>需要一個跟 jsdelivr 無關的比對基準。套件裡實際存在的檔案，jsdelivr 的 <code>/npm/</code> 路徑會原樣送出，所以拿 npm registry 上同版本的 tarball 來比。<code>npm pack</code> 下載時會用 registry 記錄的 integrity 驗過整包 tarball，解壓後再對單一檔案算 SRI 用的 hash。Claude Code 寫的 <code>sri-pin.js</code> 核心長這樣（節錄，完整版多了錯誤處理和報告輸出）：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// pkg、version、file 來自本站設定產出的 HTML；這支工具以 repo 裡的設定可信為前提</span></span><br><span class="line"><span class="comment">// 1. 從 npm registry 拿 tarball（Windows 上 npm 是 .cmd，所以要 shell: true）</span></span><br><span class="line"><span class="comment">//    實際版本會先檢查 npm pack 有沒有成功，才解壓讀檔</span></span><br><span class="line"><span class="title function_">spawnSync</span>(<span class="string">&#x27;npm&#x27;</span>, [<span class="string">&#x27;pack&#x27;</span>, <span class="string">`<span class="subst">$&#123;pkg&#125;</span>@<span class="subst">$&#123;version&#125;</span>`</span>, <span class="string">&#x27;--json&#x27;</span>, <span class="string">&#x27;--pack-destination&#x27;</span>, <span class="string">&#x27;.&#x27;</span>], &#123; <span class="attr">cwd</span>: tmp, <span class="attr">shell</span>: <span class="literal">true</span> &#125;)</span><br><span class="line"></span><br><span class="line"><span class="comment">// 2. 解壓後讀套件裡的原檔</span></span><br><span class="line"><span class="keyword">const</span> npmBytes = fs.<span class="title function_">readFileSync</span>(path.<span class="title function_">join</span>(pkgDir, file))</span><br><span class="line"></span><br><span class="line"><span class="comment">// 3. 跟 jsdelivr 實際送出的內容逐 byte 比對</span></span><br><span class="line"><span class="keyword">const</span> res = <span class="keyword">await</span> <span class="title function_">fetch</span>(url)</span><br><span class="line"><span class="keyword">if</span> (!res.<span class="property">ok</span>) <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">Error</span>(<span class="string">`HTTP <span class="subst">$&#123;res.status&#125;</span>: <span class="subst">$&#123;url&#125;</span>`</span>)</span><br><span class="line"><span class="keyword">const</span> cdnBytes = <span class="title class_">Buffer</span>.<span class="title function_">from</span>(<span class="keyword">await</span> res.<span class="title function_">arrayBuffer</span>())</span><br><span class="line"><span class="keyword">if</span> (!npmBytes.<span class="title function_">equals</span>(cdnBytes)) <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">Error</span>(<span class="string">&#x27;jsdelivr 內容跟 npm tarball 不一致，不寫入&#x27;</span>)</span><br><span class="line"></span><br><span class="line"><span class="comment">// 4. 兩邊一致才算 hash</span></span><br><span class="line"><span class="keyword">const</span> integrity = <span class="string">&#x27;sha384-&#x27;</span> + crypto.<span class="title function_">createHash</span>(<span class="string">&#x27;sha384&#x27;</span>).<span class="title function_">update</span>(npmBytes).<span class="title function_">digest</span>(<span class="string">&#x27;base64&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>要注意這個比對能證明的範圍：它只能確認 CDN 沒有送出跟 npm 不同的內容。如果發佈到 npm 的那個版本本身就被下毒，兩邊會一模一樣，這個檢查抓不到。</p>
+<p>腳本還沒寫完，Butterfly 那 4 支就先出問題。網址指的是 <code>main.min.js</code>，可是打開 <code>node_modules/hexo-theme-butterfly/source/js/</code>，只有 <code>main.js</code>，套件裡根本沒有 <code>.min</code> 檔。jsdelivr 遇到不存在的 <code>.min</code> 檔會自動壓一份並保存起來，所以這 4 支在 npm 上找不到對應的檔案，hash 只能跟 jsdelivr 本人要。</p>
+<p>以為只有主題這樣，腳本跑下去，第三方套件又掛了 3 個：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ERR https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.9/dist/fancybox/fancybox.umd.min.js</span><br><span class="line">    npm 套件裡沒有 dist/fancybox/fancybox.umd.min.js，多半是 jsdelivr 自動壓縮產生的 .min 檔；改指向套件裡實際存在的檔案</span><br></pre></td></tr></table></figure>
+<p>另外兩個是 <code>fancybox.min.css</code> 和 <code>instantpage.min.js</code>，原因一樣。算下來，13 個網址裡有 7 個是 jsdelivr 自動壓縮產生的檔案，npm 套件裡沒有對應的成品。</p>
+<p>最好笑的是 fancybox：jsdelivr 自動壓的 <code>fancybox.umd.min.js</code> 是 104,864 bytes，套件裡的原檔 <code>fancybox.umd.js</code> 是 104,403 bytes。原檔本來就壓過，jsdelivr 再壓一次，反而多了 461 bytes。</p>
+<p>解法分兩路。Butterfly 內部腳本改由自己的站送，這 4 支就不再依賴第三方 CDN。我把自己的站和 build 流程當作信任範圍，所以沒替它們加 SRI。第三方套件則在主題設定裡改指原檔：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># _config.butterfly.yml</span></span><br><span class="line"><span class="attr">CDN:</span></span><br><span class="line">  <span class="attr">internal_provider:</span> <span class="string">local</span>   <span class="comment"># 原本是 custom（走 jsdelivr）</span></span><br><span class="line">  <span class="attr">third_party_provider:</span> <span class="string">custom</span></span><br><span class="line">  <span class="attr">option:</span></span><br><span class="line">    <span class="attr">fancybox:</span> <span class="string">https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.9/dist/fancybox/fancybox.umd.js</span></span><br><span class="line">    <span class="attr">fancybox_css:</span> <span class="string">https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.9/dist/fancybox/fancybox.css</span></span><br><span class="line">    <span class="attr">instantpage:</span> <span class="string">https://cdn.jsdelivr.net/npm/instant.page@5.2.0/instantpage.js</span></span><br></pre></td></tr></table></figure>
+<p>instant.page 的原檔沒壓過，gzip 後從 1,699 bytes 變成 4,051 bytes，多 2.3KB，可以接受。代價是這三個版本號寫死了，之後 Butterfly 升級，這裡要自己手動跟著改。</p>
+<h2 id="坑二：mermaid-是-JS-臨時插進來的">坑二：mermaid 是 JS 臨時插進來的</h2>
+<p>扣掉改成自己送的 4 支，標籤裡剩下 6 個 CDN 資源。Butterfly 5.5.4 原始碼裡完全沒有 integrity 支援，所以寫一個 Hexo 的 <code>after_generate</code> filter，build 時掃每頁 HTML，命中 lock 檔的網址就補上 <code>integrity</code> 和 <code>crossorigin</code>。</p>
+<p>（lock 檔原本想放在 filter 旁邊，結果發現 Hexo 會把 <code>scripts/</code> 底下每個檔案都當 plugin 載入，不看副檔名，JSON 放進去會被當 JS 執行。最後 lock 放 repo 根目錄，算 hash 的腳本放 <code>tools/</code>。）</p>
+<p>剩下的 3 個麻煩多了。mermaid、chart.js、infinitegrid 在 HTML 裡只有一段 inline script，頁面有圖表時才呼叫 <code>btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js')</code> 臨時插入 <code>&lt;script&gt;</code>。filter 改的是 HTML 標籤，改不到這種。</p>
+<p>翻主題原始碼，<code>btf.getScript(url, attr)</code> 會把第二個參數的每個屬性 <code>setAttribute</code> 到 script 元素上，再插進頁面。所以不用改主題，包一層就好：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">(<span class="keyword">function</span> (<span class="params"></span>) &#123;</span><br><span class="line">  <span class="keyword">var</span> map = &#123;</span><br><span class="line">    <span class="string">&#x27;https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js&#x27;</span>:</span><br><span class="line">      <span class="string">&#x27;sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ&#x27;</span></span><br><span class="line">  &#125;</span><br><span class="line">  <span class="keyword">var</span> btf = <span class="variable language_">window</span>.<span class="property">btf</span></span><br><span class="line">  <span class="keyword">if</span> (!btf || <span class="keyword">typeof</span> btf.<span class="property">getScript</span> !== <span class="string">&#x27;function&#x27;</span>) <span class="keyword">return</span></span><br><span class="line">  <span class="keyword">var</span> original = btf.<span class="property">getScript</span></span><br><span class="line">  btf.<span class="property">getScript</span> = <span class="keyword">function</span> (<span class="params">url, attr</span>) &#123;</span><br><span class="line">    <span class="keyword">var</span> hash = map[url]</span><br><span class="line">    <span class="keyword">if</span> (!hash) <span class="keyword">return</span> original.<span class="title function_">call</span>(btf, url, attr)</span><br><span class="line">    <span class="keyword">return</span> original.<span class="title function_">call</span>(btf, url, <span class="title class_">Object</span>.<span class="title function_">assign</span>(&#123;&#125;, attr, &#123; <span class="attr">integrity</span>: hash, <span class="attr">crossorigin</span>: <span class="string">&#x27;anonymous&#x27;</span> &#125;))</span><br><span class="line">  &#125;</span><br><span class="line">&#125;)()</span><br></pre></td></tr></table></figure>
+<p>實際注入的是 filter 依每頁內容產生、壓成一行的版本，map 裡只放那頁用得到的網址。</p>
+<p>這段的執行時機有講究：要在 <code>btf</code> 定義之後、第一次動態載入之前跑。順序錯了，<code>btf</code> 還不存在，函式就直接 <code>return</code>，保護悄悄消失，不會有任何錯誤。Butterfly 把 <code>btf</code> 定義在 <code>&lt;head&gt;</code> 的 inline script 裡，所以插在 <code>&lt;/head&gt;</code> 前面剛好。另外 <code>utils.js</code> 後面會用 <code>window.btf = &#123; ...window.btf, ...btfFn &#125;</code> 重組 <code>btf</code>，如果 <code>btfFn</code> 也有 <code>getScript</code>，包裝就被蓋掉了。查過沒有。我沒開 PJAX；有開的話，記得測從首頁站內切換到圖表頁的情況，不能只測直接開啟。</p>
+<h2 id="故意改壞一個-hash">故意改壞一個 hash</h2>
+<p>全部接好之後，build 結果是 940 頁、4242 個標籤補上 integrity，9 個 jsdelivr 網址全部鎖進 lock 檔。</p>
+<p>先用 Playwright 開首頁和一篇有 mermaid 圖的文章：標籤上的 4 個 CDN 資源都帶了 integrity，動態插入的 mermaid script 也有，圖正常畫出來，console 零錯誤。站上目前沒有用到 chart.js 和 infinitegrid 的頁面，這兩個只確認了 lock 和注入的包裝有寫進去，沒在瀏覽器實際跑過。</p>
+<p>接著做真正想看的測試：複製一份首頁，把 fancybox 那筆 hash 改掉一個字元，用 Playwright 打開。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">Failed to find a valid digest in the &#x27;integrity&#x27; attribute for resource</span><br><span class="line">&#x27;https://cdn.jsdelivr.net/npm/@fancyapps/ui@6.1.9/dist/fancybox/fancybox.umd.js&#x27;</span><br><span class="line">with computed SHA-384 integrity &#x27;gxImbXBiSbxiZ81MBKincxlzfmdjvLfzyAvwe2hUA/rhcWB88+gfX+uzi8K/rw84&#x27;.</span><br><span class="line">The resource has been blocked.</span><br></pre></td></tr></table></figure>
+<p>瀏覽器擋下來了，<code>window.Fancybox</code> 是 undefined。mermaid 那頁照做，動態插入的 script 一樣被擋，圖沒畫出來。</p>
+<p>但 console 裡還有第二個錯誤：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">ReferenceError: Fancybox is not defined</span><br><span class="line">    at Object.loadLightbox (utils.js:191:11)</span><br><span class="line">    at runLightbox (main.js:263:9)</span><br></pre></td></tr></table></figure>
+<p><strong>hash 對不上，SRI 就拒絕載入；我的主題又沒處理依賴缺失，部分初始化跟著中斷。</strong> 前者是 SRI 該做的事，後者是 Butterfly 的 <code>main.js</code> 沒檢查 Fancybox 在不在就直接呼叫。jsdelivr 哪天真的被換檔，我的站會壞掉一部分。頁面少了圖片燈箱，總比在讀者瀏覽器裡跑別人的程式好，這個交換我接受。</p>
+<p>真的遇到這種錯誤，先查是誰變了。不要為了讓頁面恢復，就自動重算 hash 或把 integrity 拿掉，那等於親手把門打開。</p>
+<h2 id="SRI-的保護範圍，和剩下的缺口">SRI 的保護範圍，和剩下的缺口</h2>
+<ul>
+<li>Google Analytics 的 <code>gtag.js</code>：同一個網址的內容會更新。</li>
+<li>Google Fonts 的 CSS：依瀏覽器回傳不同內容。SRI 允許寫多組 hash，但版本和變體很難列全、持續維護，我目前沒有可靠的做法，所以這兩類沒加。</li>
+<li>Font Awesome CSS 再去載的字型檔：SRI 只驗 CSS 本身，管不到它再載入的東西。</li>
+<li>GitHub Pages 本身：HTML 被改，hash 一起被改，SRI 無能為力。</li>
+</ul>
+<p>2024 年的 polyfill.io 事件剛好是對照組。polyfill.io 依瀏覽器回傳不同的 polyfill，要預先列出並維護每一種回應的 hash 很困難，很難套用這篇這種「固定版本、固定內容」的流程。網域換了主人開始下毒時，網站能做的是立刻停止載入，再改用可信的替代來源（Cloudflare 當時就提供了鏡像），或自己 build、自己託管。NIKKE 被改的是四支靜態檔，比較適合預先鎖住 hash；但能不能擋下這次攻擊，還是要看載入頁面和 hash 本身是不是也在攻擊者手裡。</p>
+<p>還有一個一般性的限制：SRI 只驗你標了 integrity 的那支檔案。它如果再去載別的程式碼，那些請求不會自動繼承入口檔的保護。</p>
+<p>CSP 可以再擋一層，但要看政策怎麼寫。如果啟動器有實際生效、只允許指定來源的 CSP，額外去載 <code>insightjs.com</code> 的請求可能會被擋下。問題是只檢查來源的 CSP，看不出白名單 CDN 上的檔案被塞了東西，攻擊者大可把 <code>l.js</code> 整段塞進被改的檔案，不必再去外面載。GitHub Pages 沒有提供自訂回應標頭的設定，不加反向代理，我只能用 <code>&lt;meta&gt;</code> 設 CSP，部分指令（例如 <code>frame-ancestors</code>）用 <code>&lt;meta&gt;</code> 設不了，這部分我還沒動。CSP 的設定方式我之前寫過一篇 <a href="/posts/67b75693/">Content Security Policy 實戰</a>。</p>
+<h2 id="升級主題時，還有一次檢查要做">升級主題時，還有一次檢查要做</h2>
+<p>現在的流程是：升級主題或第三方套件 → build → 跑 <code>sri-pin</code> 更新 lock → 再 build。</p>
+<p>我選了「lock 沒登錄只警告、不擋 build」。這代表哪天我升級完忘了跑 <code>sri-pin</code>，新的 CDN 網址會在沒有 SRI 的情況下上線，只在 build log 裡留一行警告。對個人部落格來說，我接受這個風險；如果是公司專案，要求完整覆蓋，就該讓未登錄的網址直接擋住發佈。</p>
+<p>SRI 聽起來只是每個 script 多加一個屬性。做完才發現，網址上一堆寫著 <code>.min.js</code> 的檔案，npm 套件裡根本沒有，是 CDN 幫我壓出來的。</p>
+<p>NIKKE 事件的細節截至 2026 年 11 月 5 日，官方調查結果出來後我會補在文末。</p>
+<hr>
+<p>附記：過程中還踩到一個 Windows 小坑。Claude Code 用 Git Bash 的 <code>sed -i</code> 改設定檔，整份 CRLF 被轉成 LF，內容只改一個字、檔案卻少了 1.1K 才發現。從備份還原後改用編輯工具處理。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Hexo/">Hexo</a></li><li><a href="/tags/%E4%BE%9B%E6%87%89%E9%8F%88%E6%94%BB%E6%93%8A/">供應鏈攻擊</a></li><li><a href="/tags/SRI/">SRI</a></li><li><a href="/tags/CDN/">CDN</a></li><li><a href="/tags/NIKKE/">NIKKE</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/7cf056d5/">https://kyosora.github.io/posts/7cf056d5/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F7cf056d5%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F7cf056d5%2F&amp;text=NIKKE%20%E5%95%9F%E5%8B%95%E5%99%A8%E8%A2%AB%E4%B8%8B%E6%AF%92%E5%BE%8C%EF%BC%8C%E6%88%91%E5%9B%9E%E9%A0%AD%E6%9F%A5%E9%83%A8%E8%90%BD%E6%A0%BC%EF%BC%9A13%20%E5%80%8B%20CDN%20%E8%B3%87%E6%BA%90%EF%BC%8C0%20%E5%80%8B%E6%9C%89%20SRI" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F7cf056d5%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/7cf056d5/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/7cf056d5/" data-title="NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/34c467cd/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/3c89a868/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">API 單獨打 0.09 秒、從瀏覽器按要 20 秒：ASP.NET Session 鎖讓請求排隊</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/781156c4/">
+          <img src="/images/posts/legacy-781156c4-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別再讓你的網站裸奔了！Cloudflare 讓你 5 分鐘變身網路防護高手</span>
+          <span class="related-date">2025-05-27</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/41b99108/">
+          <img src="/images/posts/cursor-0day-git-exe-hijack-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">打開別人的 repo，Cursor 就替你跑了惡意程式：一個躺了七個月的 Windows 0day</span>
+          <span class="related-date">2026-07-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/49fc8ff1/">
+          <img src="/images/posts/legacy-49fc8ff1-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">你的 AI 開發工具鏈被下毒了嗎？LiteLLM 供應鏈攻擊事件完整解析</span>
+          <span class="related-date">2026-03-27</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/b225451/">
+          <img src="/images/posts/hexo-view-transition-found-image-bloat-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石</span>
+          <span class="related-date">2026-06-22</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/7cf056d5/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

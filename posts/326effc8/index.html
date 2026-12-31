@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸 | kyosora 筆記</title>
+<meta name="description" content="智譜 GLM-5.1 高速版衝上 400 tokens/s，這數字對工程師到底有沒有用？把推理速度放進正確座標，分析 Agent 工具鏈、語音對話、IDE 補全哪些場景真能解鎖，以及 TileRT 怎麼做到，拆穿行銷與實效的差別。">
+<link rel="canonical" href="https://kyosora.github.io/posts/326effc8/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸">
+<meta property="og:description" content="智譜 GLM-5.1 高速版衝上 400 tokens/s，這數字對工程師到底有沒有用？把推理速度放進正確座標，分析 Agent 工具鏈、語音對話、IDE 補全哪些場景真能解鎖，以及 TileRT 怎麼做到，拆穿行銷與實效的差別。">
+<meta property="og:url" content="https://kyosora.github.io/posts/326effc8/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/glm-5-1-highspeed-400tps-engineering-watershed-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/glm-5-1-highspeed-400tps-engineering-watershed-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-22T08:30:00.000Z">
+<meta property="article:modified_time" content="2026-06-22T02:52:46.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="智譜">
+<meta property="article:tag" content="GLM">
+<meta property="article:tag" content="LLM 推理">
+<meta property="article:tag" content="GPU 優化">
+<meta property="article:tag" content="TileRT">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸","description":"智譜 GLM-5.1 高速版衝上 400 tokens/s，這數字對工程師到底有沒有用？把推理速度放進正確座標，分析 Agent 工具鏈、語音對話、IDE 補全哪些場景真能解鎖，以及 TileRT 怎麼做到，拆穿行銷與實效的差別。","url":"https://kyosora.github.io/posts/326effc8/","mainEntityOfPage":"https://kyosora.github.io/posts/326effc8/","image":"https://kyosora.github.io/images/posts/glm-5-1-highspeed-400tps-engineering-watershed-cover.webp","datePublished":"2026-05-22T08:30:00.000Z","dateModified":"2026-06-22T02:52:46.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"智譜, GLM, LLM 推理, GPU 優化, TileRT"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸","item":"https://kyosora.github.io/posts/326effc8/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/glm-5-1-highspeed-400tps-engineering-watershed-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-22T08:30:00.000Z">2026-05-22</time></span>
+        
+        <span>約 9 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%9F%E5%BA%A6%E5%85%89%E8%AD%9C%E5%AE%9A%E4%BD%8D"><span class="toc-text">速度光譜定位</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E5%B7%A5%E7%A8%8B%E4%B8%8A%E6%9C%89%E5%88%86%E6%B0%B4%E5%B6%BA"><span class="toc-text">為什麼工程上有分水嶺</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A0%B4%E6%99%AF%E4%B8%80%EF%BC%9AAgent-%E5%B7%A5%E5%85%B7%E9%8F%88"><span class="toc-text">場景一：Agent 工具鏈</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A0%B4%E6%99%AF%E4%BA%8C%EF%BC%9A%E8%AA%9E%E9%9F%B3%E5%B0%8D%E8%A9%B1%EF%BC%88speech-to-speech%EF%BC%89"><span class="toc-text">場景二：語音對話（speech-to-speech）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A0%B4%E6%99%AF%E4%B8%89%EF%BC%9AIDE-inline-%E8%A3%9C%E5%85%A8"><span class="toc-text">場景三：IDE inline 補全</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%99%84%E5%B8%B6%E6%94%B6%E7%9B%8A%EF%BC%9A%E6%89%B9%E6%AC%A1%E5%85%A7%E5%AE%B9%E8%99%95%E7%90%86"><span class="toc-text">附帶收益：批次內容處理</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%8B%E8%B5%B7%E4%BE%86%E9%9C%80%E8%A6%81%E4%BD%86%E5%85%B6%E5%AF%A6%E4%B8%8D%E9%9C%80%E8%A6%81%E7%9A%84%E5%A0%B4%E6%99%AF"><span class="toc-text">看起來需要但其實不需要的場景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#TileRT-%E6%80%8E%E9%BA%BC%E5%81%9A%E5%88%B0%E7%9A%84"><span class="toc-text">TileRT 怎麼做到的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E9%80%99%E6%AC%A1%E8%B7%9F%E9%81%8E%E5%8E%BB%E7%9A%84%E3%80%8C%E5%A3%93%E6%A6%A8%E9%80%9F%E5%BA%A6%E3%80%8D%E4%B8%8D%E5%90%8C"><span class="toc-text">為什麼這次跟過去的「壓榨速度」不同</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%80%8B%E6%B2%92%E5%9B%9E%E7%AD%94%E7%9A%84%E5%95%8F%E9%A1%8C"><span class="toc-text">一個沒回答的問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A9%B2%E4%B8%8D%E8%A9%B2%E8%A9%A6%EF%BC%9F"><span class="toc-text">該不該試？</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>智譜 5/22 對部分企業客戶推出 GLM-5.1 高速版，API 輸出速度達 400 tokens/s。新聞標題是「全球最快」，但這個說法不嚴謹——Cerebras 跑 Llama 405B 早就破 900 tps。真正值得單獨講的不是「誰快」，而是 400 tps 在工程上意味著什麼。</p>
+<p>這篇不是寫智譜的 PR 稿。我關心的問題是：旗艦級大模型過了某個速度門檻之後，工程師能做的事會出現質變——這個門檻大概在哪裡？哪些場景真的能因此解鎖？哪些只是看起來很厲害的行銷數字？</p>
+<h2 id="速度光譜定位">速度光譜定位</h2>
+<p>先把 400 tps 放到正確的座標上。市面上幾個常見的推理速度：</p>
+<table>
+<thead>
+<tr>
+<th>模型 / 平台</th>
+<th>輸出速度</th>
+<th>性質</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPT-5 / Claude Sonnet 4.6（標準 API）</td>
+<td>60-120 tps</td>
+<td>旗艦級的「典型」速度</td>
+</tr>
+<tr>
+<td>Groq LPU 跑 Llama 70B</td>
+<td>~280 tps</td>
+<td>中型模型 + 客製晶片</td>
+</tr>
+<tr>
+<td><strong>智譜 GLM-5.1 highspeed</strong></td>
+<td><strong>400 tps</strong></td>
+<td><strong>旗艦級 + 純軟體優化</strong></td>
+</tr>
+<tr>
+<td>Cerebras WSE-3 跑 Llama 405B</td>
+<td>~970 tps</td>
+<td>旗艦級 + 晶圓級晶片</td>
+</tr>
+</tbody>
+</table>
+<p>人類正常閱讀大約 15-20 tps。所以從 80 tps 升到 400 tps，<strong>對「人類在螢幕前讀回答」這件事完全沒有差別</strong>——80 已經夠快、400 也只是更快的「秒回」。</p>
+<p>真正會吃這個速度的，是「不給人看的中間 token」。</p>
+<h2 id="為什麼工程上有分水嶺">為什麼工程上有分水嶺</h2>
+<p>LLM 推理速度的工程意義不是 single call 的延遲，而是 token 出現的速度決定下一個動作多快能被觸發。</p>
+<p>從 80 到 400 tps 的真正意義不是「快五倍」，是讓三件原本做不到的事變可能、再加一個附帶收益。</p>
+<h3 id="場景一：Agent-工具鏈">場景一：Agent 工具鏈</h3>
+<p>Agent 跑一個任務常常要連續 5-20 次 LLM call。每次平均 500 output tokens：</p>
+<ul>
+<li>80 tps：每次 6.25 秒 × 20 = 125 秒</li>
+<li>400 tps：每次 1.25 秒 × 20 = 25 秒</li>
+</ul>
+<p>125 秒會讓使用者切換 tab、忘記在做什麼、跑去看 Twitter；25 秒會讓使用者保持注意力。這是「能不能進入產品主流程」的差別。</p>
+<p>而且這還沒算上 TTFT（time to first token，prefill 階段把 prompt 跑進去的時間）。長 prompt 的 TTFT 通常 200-500ms，串連 20 次就是另外 4-10 秒。實務上要看的是「TTFT + decode + 工具呼叫」全鏈延遲，不是 output tps 單一指標。但 decode 段升速 5 倍仍然是整鏈最大的單一改善。</p>
+<h3 id="場景二：語音對話（speech-to-speech）">場景二：語音對話（speech-to-speech）</h3>
+<p>完整的 voice agent 鏈路：ASR → LLM → TTS。要做到「跟人對話自然」，使用者開口結束後 LLM 要在 800ms 內吐出夠用的 token 給 TTS 接著念（streaming 不必等全部）。</p>
+<p>抓 600ms 給 decode（扣掉 TTFT 約 200ms）：</p>
+<ul>
+<li>80 tps：600ms 吐 48 tokens——一句完整中文話勉強夠</li>
+<li>400 tps：600ms 吐 240 tokens——四五句完整中文話，TTS 邊收邊念</li>
+</ul>
+<p>加上 ASR 跟 TTS 各自的 100-200ms first audio，整鏈延遲從 2-3 秒降到 1-1.5 秒。這是「跟 voice agent 自然對話」跟「在跟客服系統按 1 按 2」的差別。</p>
+<h3 id="場景三：IDE-inline-補全">場景三：IDE inline 補全</h3>
+<p>Cursor、Codeium、Cody 這類產品的 ghost text 補全有個體感上限：你打字打到一半，補全要在 200ms 內出現，否則你已經繼續打下去。短 prompt 的 TTFT 大約 50-100ms，所以實際留給 decode 約 100-150ms。</p>
+<ul>
+<li>80 tps：100ms 吐 8 tokens — 補半行勉強</li>
+<li>400 tps：100ms 吐 40 tokens — 整個函式雛形都出來</li>
+</ul>
+<p>200 tps 是「不打斷思考」的下限，400 tps 是「你還沒打完當前函式，下個函式的雛形已經 ghost 在那」的程度。</p>
+<p>順帶說一句，這也是為什麼 Cursor 自己有 Cursor Tab 模型而不是用 Claude——Tab 模型的設計目標就是極快。Anthropic 跟 OpenAI 的旗艦模型在這場景反而過慢。</p>
+<h3 id="附帶收益：批次內容處理">附帶收益：批次內容處理</h3>
+<p>摘要、翻譯、分類、抽 metadata、生成測試資料——這類「大量短任務」的吞吐量直接 5 倍。一萬筆地名要做 normalize、判斷類別、寫摘要，原本 80 tps 跑要一整夜，400 tps 跑早上來就好了。</p>
+<p>我把這列為「附帶收益」而不是「新產品形態」，因為這場景過去用慢一點的模型也能跑、只是要等更久。前三個場景是「過了 400 tps 才變得實用」，這個是「快了之後更便利」，性質不同。智譜沒公布 highspeed 的定價，所以「快 5 倍但成本不變」的假設不能直接套——實際選用前要算 token 單價 × 任務量。</p>
+<h2 id="看起來需要但其實不需要的場景">看起來需要但其實不需要的場景</h2>
+<p>避免被「全球最快」這個 marketing 詞迷惑。以下這些場景，80 tps 跟 400 tps 對使用者體感差不多：</p>
+<ul>
+<li>ChatGPT 風格的問答：人類閱讀速度跟不上，純粹噱頭</li>
+<li>RAG 問答：瓶頸在 retrieval / reranking（100-500ms），LLM 升速 5 倍只省整體時間 20%（前提是 output 不長）</li>
+<li>長文生成（寫部落格、生成報告）：使用者本來就要花時間讀，快不快意義不大</li>
+<li>複雜推理（數學證明、深層分析）：思考鏈本身就長，每個 token 都要思考，吐 token 速度不是瓶頸</li>
+</ul>
+<p>如果你的產品瓶頸是其中之一，把預算花在 retrieval 優化、prompt engineering、模型品質上，比換更快的 API 划算。</p>
+<h2 id="TileRT-怎麼做到的">TileRT 怎麼做到的</h2>
+<p>這段給對 GPU 推理優化好奇的工程師。</p>
+<p>過去要把 LLM 跑快，常見路線有四條：</p>
+<ol>
+<li><strong>量化</strong>（FP8 / INT4）— 精度損失換速度</li>
+<li><strong>Speculative decoding</strong> — 小模型先猜、大模型驗證</li>
+<li><strong>客製晶片</strong>（Groq LPU、Cerebras WSE）— 硬體換軟體</li>
+<li><strong>純編譯器 / runtime 優化</strong> — 不動模型、不換硬體</li>
+</ol>
+<p>智譜走的是第四條。TileRT 三個核心技巧：</p>
+<p>編譯期靜態編排。一般 PyTorch / TensorRT 推理是 runtime 動態調度——每次 forward 都要決定 kernel launch 順序、做 memory allocation。TileRT 把所有 kernel 順序、memory layout 都在編譯時決定好，運行時直接執行，省了 runtime overhead。代價是模型結構固定後不能動態改 batch shape，但對線上推理服務這正好。</p>
+<p>Memory hierarchy 直傳。GPU 推理瓶頸 80% 在記憶體頻寬——HBM 讀寫比運算慢得多。一般做法是中間結果都從 Global Memory（HBM）走。TileRT 讓中間結果留在 Register → Shared Memory → L2 Cache 之間直接流動，不寫回 Global Memory。這在 NVIDIA H100 / H200 架構上是最有效的優化路線之一。</p>
+<p>多卡 Warp Specialization。GPU 的 warp（32 個 thread 一組）原本所有 thread 做一樣的事。Warp Specialization 是 H100 Hopper 架構支援的新模式——一部分 warp 專做 memory load、一部分專做 compute、一部分專做 store，三者並行流水化。等於把工廠裝配線的概念帶到 GPU thread 層級。</p>
+<h2 id="為什麼這次跟過去的「壓榨速度」不同">為什麼這次跟過去的「壓榨速度」不同</h2>
+<p>前三條路（量化、spec decoding、客製硬體）每條都有各自的品質保證取捨——具體掉多少要逐案核對 benchmark，不能一概而論。例如 Groq 的 spec-decoding 端點自己宣稱無精度損失、但社群實測 benchmark 略有差異；量化路線從 FP8 到 INT4 跌幅也不一樣。沒有「壓榨速度一定掉品質」這種簡單結論。</p>
+<p>TileRT 走的是第四條——沒動權重、沒換精度、沒做 draft model。純粹是「同樣的計算過程，安排得更聰明」。</p>
+<p>這是 GLM-5.1 高速版這個發佈跟其他「某廠商跑某 70B 又破紀錄」最大的差別。如果智譜的說法成立，這代表旗艦級大模型可以不犧牲品質、純靠工程走到 400 tps。</p>
+<p>關鍵是「如果成立」。</p>
+<h2 id="一個沒回答的問題">一個沒回答的問題</h2>
+<p>智譜這篇 PR 沒給 benchmark 對比。</p>
+<p>「旗艦級能力 + 400 tps」是並列陳述，沒有實驗資料支撐——沒放 GLM-5.1 vs GLM-5.1-highspeed 在 MMLU / HumanEval / GSM8K 的對比表，沒放跟其他旗艦模型的同題對比。</p>
+<p>純編譯器優化理論上不掉品質，但實際上：</p>
+<ul>
+<li>多卡 Warp Specialization 在某些 attention pattern 下可能踩到 race condition</li>
+<li>動態 batching 跟靜態編排的取捨會影響 long-context 的 KV cache 命中率</li>
+<li>L2 Cache 直傳的策略對不同模型結構效果差異很大</li>
+</ul>
+<p>這些都是「正常工程下會出現的小數字差異」。沒給對比表，採用前自己要跑一輪 eval。</p>
+<p>順帶說一句，highspeed 版的定價也沒公布。「快 5 倍」不代表「成本不變」——可能更貴、可能差不多、可能反而便宜。實際選用前要看單價乘任務量。</p>
+<h2 id="該不該試？">該不該試？</h2>
+<p>值得跑一個小規模試用的場景：</p>
+<ul>
+<li>AI Agent / 工具鏈（每個請求要連 5+ 次 LLM call）</li>
+<li>Voice agent / 即時語音</li>
+<li>IDE 內 inline AI</li>
+<li>大量批次內容處理（每天超過 10 萬 calls）</li>
+</ul>
+<p>別被速度迷惑的場景：</p>
+<ul>
+<li>一般對話式問答</li>
+<li>RAG 知識庫</li>
+<li>長文生成</li>
+<li>複雜推理 / 深度分析</li>
+</ul>
+<p>採用前要測的東西：MMLU/HumanEval/GSM8K 在你實際用例上的同題對比、長 context 的 KV cache 命中率、並發限制、rate limit、fallback 機制（高速版掛掉時切回標準版的路徑）、定價對任務量的影響。這些都沒測過直接上 production，是把行銷數字當技術承諾。</p>
+<p>最後一個觀察：旗艦級大模型過了 400 tps 這個分水嶺，會逼出一批新的產品形態——voice-first agent、IDE 內的 multi-step refactor、5 分鐘內跑完的 sub-agent 群組。中文模型廠商先做到這件事，意味著基於中文 LLM 的 voice / agent 產品線可以開始認真規劃，而不是「等 OpenAI 把延遲壓下來再說」。</p>
+<p>對台灣團隊來說，這比「中國又發了一個大模型」這個新聞重要——你做 SaaS 的競品光譜變寬了。</p>
+<p>原文：<a target="_blank" rel="noopener" href="https://www.ithome.com/0/953/717.htm">智譜 GLM-5.1 高速版 PR（IT 之家）</a></p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/%E6%99%BA%E8%AD%9C/">智譜</a></li><li><a href="/tags/GLM/">GLM</a></li><li><a href="/tags/LLM-%E6%8E%A8%E7%90%86/">LLM 推理</a></li><li><a href="/tags/GPU-%E5%84%AA%E5%8C%96/">GPU 優化</a></li><li><a href="/tags/TileRT/">TileRT</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/326effc8/">https://kyosora.github.io/posts/326effc8/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F326effc8%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F326effc8%2F&amp;text=400%20tps%20%E6%98%AF%E5%88%86%E6%B0%B4%E5%B6%BA%EF%BC%9A%E6%99%BA%E8%AD%9C%20GLM-5.1%20%E9%AB%98%E9%80%9F%E7%89%88%E8%83%BD%E8%A7%A3%E6%B1%BA%E5%93%AA%E4%BA%9B%E5%B7%A5%E7%A8%8B%E7%93%B6%E9%A0%B8" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F326effc8%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/326effc8/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/326effc8/" data-title="400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/dee349ad/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/3ff96469/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">用 Claude Code 半年，我從寫程式的變成幫 AI 收尾的</span>
+    </a>
+    
+  </nav>
+  
+
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/326effc8/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

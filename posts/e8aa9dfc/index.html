@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GigaToken 號稱千倍，Windows 實測 43 倍，讀檔剩 16 倍 | kyosora 筆記</title>
+<meta name="description" content="GigaToken 號稱快 1000 倍。我在 Windows 筆電用 8,783 份開發文件實測，拆開記憶體、磁碟 I/O 與相容模式的倍率差距。">
+<link rel="canonical" href="https://kyosora.github.io/posts/e8aa9dfc/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="GigaToken 號稱千倍，Windows 實測 43 倍，讀檔剩 16 倍">
+<meta property="og:description" content="GigaToken 號稱快 1000 倍。我在 Windows 筆電用 8,783 份開發文件實測，拆開記憶體、磁碟 I/O 與相容模式的倍率差距。">
+<meta property="og:url" content="https://kyosora.github.io/posts/e8aa9dfc/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/gigatoken-1000x-windows-benchmark-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/gigatoken-1000x-windows-benchmark-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-07-27T03:05:51.000Z">
+<meta property="article:modified_time" content="2026-07-27T03:29:11.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="GigaToken">
+<meta property="article:tag" content="Hugging Face Tokenizers">
+<meta property="article:tag" content="tokenizer">
+<meta property="article:tag" content="效能測試">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"GigaToken 號稱千倍，Windows 實測 43 倍，讀檔剩 16 倍","description":"GigaToken 號稱快 1000 倍。我在 Windows 筆電用 8,783 份開發文件實測，拆開記憶體、磁碟 I/O 與相容模式的倍率差距。","url":"https://kyosora.github.io/posts/e8aa9dfc/","mainEntityOfPage":"https://kyosora.github.io/posts/e8aa9dfc/","image":"https://kyosora.github.io/images/posts/gigatoken-1000x-windows-benchmark-cover.webp","datePublished":"2026-07-27T03:05:51.000Z","dateModified":"2026-07-27T03:29:11.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Python, GigaToken, Hugging Face Tokenizers, tokenizer, 效能測試"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"GigaToken 號稱千倍，Windows 實測 43 倍，讀檔剩 16 倍","item":"https://kyosora.github.io/posts/e8aa9dfc/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/gigatoken-1000x-windows-benchmark-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">GigaToken 號稱千倍，Windows 實測 43 倍，讀檔剩 16 倍</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-07-27T03:05:51.000Z">2026-07-27</time></span>
+        
+        <span>約 8 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%9A%84%E6%B8%AC%E8%A9%A6%E7%92%B0%E5%A2%83"><span class="toc-text">我的測試環境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E5%80%8B%E5%9D%91%EF%BC%9AREADME-%E7%9A%84%E7%9B%B8%E5%AE%B9%E6%A8%A1%E5%BC%8F%E7%AF%84%E4%BE%8B%E8%B7%91%E4%B8%8D%E8%B5%B7%E4%BE%86"><span class="toc-text">第一個坑：README 的相容模式範例跑不起來</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8%E5%A5%97%E4%BB%B6%E8%87%AA%E5%B7%B1%E7%9A%84-benchmark-%E9%87%8D%E8%B7%91"><span class="toc-text">用套件自己的 benchmark 重跑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%9F%E5%BA%A6%E5%B7%AE%E5%9C%A8%E5%93%AA%E8%A3%A1"><span class="toc-text">速度差在哪裡</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%A0%E7%9A%84-API-%E6%9C%8D%E5%8B%99%E4%B8%8D%E4%B8%80%E5%AE%9A%E6%9C%83%E5%BF%AB-43-%E5%80%8D"><span class="toc-text">你的 API 服務不一定會快 43 倍</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E6%9C%83%E4%B8%8D%E6%9C%83%E7%94%A8"><span class="toc-text">我會不會用</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>這週看到 GigaToken 的標題，我第一個反應是先找測試機規格。</p>
+<p>「比 Hugging Face Tokenizers 快約 1000 倍」很難不點。但官方那筆 989 倍跑在雙路 AMD EPYC 9565，共 144 核心；另一筆 Apple M4 Max 甚至超過 1200 倍。這些數字是真的，直接搬到一般開發機上就很可疑。</p>
+<p>我讓 Codex 在我的 Windows 筆電建一個乾淨環境，拿實際開發專案裡的公開套件程式碼重跑。最後沒有 1000 倍。資料先讀進記憶體時，套件 CLI 回報的三次倍率落在 39.86～49.77 倍，中位數 43.55 倍；把磁碟讀取也算進去，中位數剩 15.57 倍。</p>
+<p>少掉一個零之後，速度仍然很兇。</p>
+<h2 id="我的測試環境">我的測試環境</h2>
+<p>這次用的是一台已經不新的開發筆電：</p>
+<ul>
+<li>Windows 11</li>
+<li>AMD Ryzen 7 4800H，8 核心、16 執行緒</li>
+<li>16 GB 記憶體</li>
+<li>Python 3.12.2</li>
+<li><code>gigatoken 0.10.0</code></li>
+<li><code>tokenizers 0.23.1</code></li>
+<li>GPT-2 tokenizer</li>
+</ul>
+<p>語料來自 Hexo 專案 <code>node_modules</code> 裡的 JS、TS、JSON 與 Markdown。我排除 minified 檔、source map、lockfile 和超過 256 KiB 的單檔，留下 8,783 份文件，原始檔約 37.67 MB，編碼後共 1,617 萬個 token。</p>
+<p>這不是官方使用的 11.9 GB OpenWebText。它更接近我會拿 tokenizer 處理的東西：程式碼、設定檔、README，以及大量長短不一的小文件。</p>
+<h2 id="第一個坑：README-的相容模式範例跑不起來">第一個坑：README 的相容模式範例跑不起來</h2>
+<p>我先照 <a target="_blank" rel="noopener" href="https://pypi.org/project/gigatoken/0.10.0/">GigaToken 0.10.0 的 PyPI 說明</a>執行：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> gigatoken <span class="keyword">as</span> gt</span><br><span class="line"></span><br><span class="line">tokenizer = gt.Tokenizer(hf_tokenizer).as_hf()</span><br><span class="line">tokens = tokenizer.encode_batch([<span class="string">&quot;first document&quot;</span>, <span class="string">&quot;second document&quot;</span>])</span><br></pre></td></tr></table></figure>
+<p>結果直接噴：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">AttributeError: &#x27;HFCompat&#x27; object has no attribute &#x27;encode_batch&#x27;</span><br></pre></td></tr></table></figure>
+<p><code>HFCompat</code> 實作的是 Transformers 風格的 <code>tokenizer(...)</code>，不是底層 <code>tokenizers.Tokenizer.encode_batch()</code>。0.10.0 能跑的寫法是：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> gigatoken <span class="keyword">as</span> gt</span><br><span class="line"><span class="keyword">from</span> tokenizers <span class="keyword">import</span> Tokenizer</span><br><span class="line"></span><br><span class="line">hf = Tokenizer.from_pretrained(<span class="string">&quot;openai-community/gpt2&quot;</span>)</span><br><span class="line">compat = gt.Tokenizer(hf).as_hf()</span><br><span class="line"></span><br><span class="line">tokens = compat(</span><br><span class="line">    [<span class="string">&quot;first document&quot;</span>, <span class="string">&quot;second document&quot;</span>],</span><br><span class="line">    add_special_tokens=<span class="literal">False</span>,</span><br><span class="line">    return_attention_mask=<span class="literal">False</span>,</span><br><span class="line">)[<span class="string">&quot;input_ids&quot;</span>]</span><br></pre></td></tr></table></figure>
+<p>0.10.0 是兩天前才發布的 beta 版本，README 和 API 沒對齊不算意外。問題是它把自己標成 drop-in replacement，文件範例就該能直接執行。評估新工具時，我現在會先跑最短範例；連這關都沒過，後面的遷移成本要多留一點空間。</p>
+<h2 id="用套件自己的-benchmark-重跑">用套件自己的 benchmark 重跑</h2>
+<p>我沒有自己發明計時方式。GigaToken 內建 <code>bench --validate</code>，會同時跑自己的實作與 Hugging Face <code>encode_batch()</code>，再逐份比對 token ID。</p>
+<p>整理過的指令如下，<code>developer-corpus.txt</code> 是前面那 8,783 份文件合成的語料：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">gigatoken bench <span class="string">&quot;openai-community/gpt2&quot;</span> <span class="string">&quot;developer-corpus.txt&quot;</span> `</span><br><span class="line">  <span class="literal">--validate</span> `</span><br><span class="line">  <span class="literal">--comparison-limit</span> none `</span><br><span class="line">  <span class="literal">--doc-separator</span> <span class="string">&quot;&lt;|giga_bench_document_20260727|&gt;&quot;</span></span><br></pre></td></tr></table></figure>
+<p>這條指令預設會在計時前把檔案讀進記憶體。GigaToken 走 <code>encode_batch(BytesSource)</code>，Hugging Face 則先在 Python 切成一份份字串，再呼叫 <code>encode_batch()</code>。所以接下來的 43.55 倍是記憶體內原生資料路徑，沒有磁碟 I/O，也不是 <code>encode_files()</code> 的成績。</p>
+<p>我連跑三次：</p>
+<table>
+<thead>
+<tr>
+<th>次數</th>
+<th style="text-align:right">GigaToken</th>
+<th style="text-align:right">Hugging Face</th>
+<th style="text-align:right">CLI 回報倍率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:right">0.160 秒</td>
+<td style="text-align:right">6.904 秒</td>
+<td style="text-align:right">43.55×</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">0.121 秒</td>
+<td style="text-align:right">5.958 秒</td>
+<td style="text-align:right">49.77×</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">0.170 秒</td>
+<td style="text-align:right">6.743 秒</td>
+<td style="text-align:right">39.86×</td>
+</tr>
+</tbody>
+</table>
+<p>三次都得到 <code>validation OK: 8783 documents match</code>。GigaToken 處理的原始檔包含分隔符，CLI 顯示 37.67 MB；Hugging Face 收到切開後的文件，合計 37.39 MB。兩邊輸出的文件數和 1,617 萬個 token ID 一致，但輸入位元組不是完全相等。表裡的數字是 CLI 依各自 throughput 回報的倍率，這點不能藏在表格下面。</p>
+<p>我再加上 <code>--stream-from-disk</code> 重跑。這時 GigaToken 才會走 <code>encode_files()</code>；兩邊計時都包含讀檔、切文件與編碼：</p>
+<table>
+<thead>
+<tr>
+<th>次數</th>
+<th style="text-align:right">GigaToken</th>
+<th style="text-align:right">Hugging Face</th>
+<th style="text-align:right">CLI 回報倍率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td style="text-align:right">0.752 秒</td>
+<td style="text-align:right">11.619 秒</td>
+<td style="text-align:right">15.57×</td>
+</tr>
+<tr>
+<td>2</td>
+<td style="text-align:right">0.733 秒</td>
+<td style="text-align:right">10.511 秒</td>
+<td style="text-align:right">14.45×</td>
+</tr>
+<tr>
+<td>3</td>
+<td style="text-align:right">0.462 秒</td>
+<td style="text-align:right">8.356 秒</td>
+<td style="text-align:right">18.20×</td>
+</tr>
+</tbody>
+</table>
+<p>三次的波動不小。我沒有固定 Windows 電源模式、暫停所有背景程式或控制 CPU 溫度，連跑時也可能命中 Windows 檔案快取。這只能算同一台開發機上的快速實測，43.55 倍與 15.57 倍都不是穩定常數。</p>
+<p>我另外把相容模式單獨計時，關掉 attention mask，並用同一批資料和 Hugging Face 的 <code>encode_batch_fast</code> 比較。三輪中位數是 0.431 秒對 6.046 秒，這組呼叫快 14.04 倍。兩邊輸出契約不同：<code>HFCompat.__call__()</code> 回傳 Python <code>input_ids</code>，<code>encode_batch_fast()</code> 回傳 Encoding 物件。因此 14.04 倍只描述這次遷移寫法，不能當成所有相容模式的固定收益；我只對前 128 份樣本逐筆驗證輸出一致。</p>
+<p>三種測試路徑的結果差很多：</p>
+<ul>
+<li>這組相容層呼叫約 14 倍，但輸出契約並非完全相同。</li>
+<li>記憶體內原生路徑由我用套件 CLI 量到約 40～50 倍。</li>
+<li>真正走 <code>encode_files()</code> 並計入磁碟 I/O，中位數約 16 倍。</li>
+</ul>
+<p>「1000 倍」描述的是特定硬體、tokenizer、語料與 API 路徑的組合。它不是安裝套件後每個呼叫都會自動拿到的固定倍率。</p>
+<h2 id="速度差在哪裡">速度差在哪裡</h2>
+<p>Hugging Face Tokenizers 本來就是多執行緒 Rust 程式。GigaToken 還能拉開距離，靠的不是把 Python 改寫成 Rust 這麼簡單。</p>
+<p>依照 <a target="_blank" rel="noopener" href="https://github.com/marcelroed/gigatoken">專案作者的說明</a>，主要差異有三塊：</p>
+<ol>
+<li>它替常見 tokenizer 寫了 SIMD pretokenizer，減少 regex、分支與資料搬運的成本。</li>
+<li>它會快取常見 pretoken 的編碼結果；同一批語料反覆出現的字詞，不必每次重做 BPE merge。</li>
+<li>原生資料結構與 <code>encode_files()</code> 能減少 Python 物件往返；走串流模式時，Rust 也負責讀檔與切文件。</li>
+</ol>
+<p>這些設計都可能影響相容模式與原生模式的差距，但我的兩組呼叫連輸出型別都不同，不能用單次跑分把 14 倍與 43 倍的差額全算在 Python list 上。</p>
+<p>不同 tokenizer 的差距也很大。官方在 Ryzen 7 9800X3D 測 GPT-2 是 106 倍，Gemma 4 只有 18 倍，Gemma 3 則是 13 倍。首頁那筆 989 倍則讓 GigaToken 跑完整 11.9 GB，Hugging Face 只跑前 100 MB，再用 throughput 換算；這適合看穩態吞吐，不代表兩邊真的在同一輪花完相同工作量。專案也把 SentencePiece 效能列為 known issue，坦白 Windows 測得不多、目前偏好 WSL。只看首頁最大的數字，會漏掉這些條件。</p>
+<h2 id="你的-API-服務不一定會快-43-倍">你的 API 服務不一定會快 43 倍</h2>
+<p>Tokenizer 在大型語料前處理、模型訓練、離線 embedding 或索引建置裡可能是主角。一般聊天 API 則常常只占很小一段時間，網路和模型推論才是大頭。</p>
+<p>假設 tokenization 原本只占一次請求的 10%，就算那段快 43 倍，整體也只有約 1.11 倍：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">total_speedup</span>(<span class="params">tokenizer_share: <span class="built_in">float</span>, tokenizer_speedup: <span class="built_in">float</span></span>) -&gt; <span class="built_in">float</span>:</span><br><span class="line">    remaining = <span class="number">1</span> - tokenizer_share</span><br><span class="line">    <span class="keyword">return</span> <span class="number">1</span> / (remaining + tokenizer_share / tokenizer_speedup)</span><br><span class="line"></span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(total_speedup(<span class="number">0.10</span>, <span class="number">43</span>))  <span class="comment"># 1.108...</span></span><br></pre></td></tr></table></figure>
+<p>真正值得換的場景，我會看三個條件：</p>
+<ul>
+<li>CPU profile 已經證明 tokenization 占了可觀時間。</li>
+<li>資料量與執行頻率夠大，省下的 tokenization 時間能抵過遷移成本。</li>
+<li>團隊願意替實際 tokenizer 建 golden sample，升級時逐筆驗 token ID。</li>
+</ul>
+<p>最後一條不能省。Tokenizer 輸出只要差一個 ID，後面的訓練資料、chunk 邊界或 token 計費都可能一起變。這次 CLI 原生路徑的 8,783 份文件全部通過驗證，我才把速度數字留下來；相容模式目前只驗了 128 份樣本，若真的遷移還要補全量 golden test。</p>
+<h2 id="我會不會用">我會不會用</h2>
+<p>會，但範圍很窄。</p>
+<p>下次要做大型語料清理或批次索引，我會先拿 GigaToken 跑一份真實資料，再決定要不要改成原生介面。一般 Web API 專案沒有 profile 證據，我不會為了首頁的 1000 倍重構 tokenizer 層。</p>
+<p>我原本想拆穿一個誇張跑分，實測後的結論反而比較尷尬：1000 倍沒有出現在我的筆電上，記憶體內 43 倍、含讀檔約 16 倍，兩個數字都大到不能當行銷話術略過。這個工具值得測，README 還不值得盲信。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Python/">Python</a></li><li><a href="/tags/GigaToken/">GigaToken</a></li><li><a href="/tags/Hugging-Face-Tokenizers/">Hugging Face Tokenizers</a></li><li><a href="/tags/tokenizer/">tokenizer</a></li><li><a href="/tags/%E6%95%88%E8%83%BD%E6%B8%AC%E8%A9%A6/">效能測試</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/e8aa9dfc/">https://kyosora.github.io/posts/e8aa9dfc/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fe8aa9dfc%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fe8aa9dfc%2F&amp;text=GigaToken%20%E8%99%9F%E7%A8%B1%E5%8D%83%E5%80%8D%EF%BC%8CWindows%20%E5%AF%A6%E6%B8%AC%2043%20%E5%80%8D%EF%BC%8C%E8%AE%80%E6%AA%94%E5%89%A9%2016%20%E5%80%8D" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fe8aa9dfc%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/e8aa9dfc/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/e8aa9dfc/" data-title="GigaToken 號稱千倍，Windows 實測 43 倍，讀檔剩 16 倍" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/c4fd2b1e/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">我剛換上 GPT-5.6 Sol，它第一個挑到的題目是自己作弊了 12.6%</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/8f5af7ee/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">13.6k stars 的爆紅 AI skill，我盲測之後發現它同時 5:0 完勝與 5:0 慘敗</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/6b8a071c/">
+          <img src="/images/posts/legacy-6b8a071c-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">以為寫完了：Claude Code 觀測 digest 的兩次設計</span>
+          <span class="related-date">2026-04-10</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dd7829e1/">
+          <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">寫 HEXO 部落格更有效率！跨平台桌面編輯器推薦</span>
+          <span class="related-date">2024-12-21</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/84f27add/">
+          <img src="/images/posts/legacy-84f27add-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">告別Python套件地獄：為何資深工程師都在改用uv取代venv和conda？</span>
+          <span class="related-date">2025-04-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8d59eebe/">
+          <img src="https://images.unsplash.com/photo-1526379095098-d400fd0bf935" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式</span>
+          <span class="related-date">2024-12-23</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/e8aa9dfc/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

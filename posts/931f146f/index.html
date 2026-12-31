@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題 | kyosora 筆記</title>
+<meta name="description" content="部署後圖片全破？CSS 的 ./ 參考點是 CSS 檔路徑，不是 HTML 頁面。本文比較絕對路徑、URL Helper、base tag 三種解法。">
+<link rel="canonical" href="https://kyosora.github.io/posts/931f146f/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題">
+<meta property="og:description" content="部署後圖片全破？CSS 的 ./ 參考點是 CSS 檔路徑，不是 HTML 頁面。本文比較絕對路徑、URL Helper、base tag 三種解法。">
+<meta property="og:url" content="https://kyosora.github.io/posts/931f146f/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-931f146f-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-931f146f-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-04-23T10:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="前後端開發">
+<meta property="article:tag" content="CSS">
+<meta property="article:tag" content="網站部署">
+<meta property="article:tag" content="路徑設定">
+<meta property="article:tag" content="HTML">
+<meta property="article:tag" content="ASP.NET MVC">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題","description":"部署後圖片全破？CSS 的 ./ 參考點是 CSS 檔路徑，不是 HTML 頁面。本文比較絕對路徑、URL Helper、base tag 三種解法。","url":"https://kyosora.github.io/posts/931f146f/","mainEntityOfPage":"https://kyosora.github.io/posts/931f146f/","image":"https://kyosora.github.io/images/posts/legacy-931f146f-cover.webp","datePublished":"2024-04-23T10:30:00.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"前後端開發","keywords":"CSS, 網站部署, 路徑設定, HTML, ASP.NET MVC"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"前後端開發","item":"https://kyosora.github.io/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/"},{"@type":"ListItem","position":3,"name":"網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題","item":"https://kyosora.github.io/posts/931f146f/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-931f146f-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/">前後端開發</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-04-23T10:30:00.000Z">2024-04-23</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%E6%83%85%E5%A2%83"><span class="toc-text">問題情境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E7%A8%AE%E8%A7%A3%E6%B3%95"><span class="toc-text">三種解法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%A1%88%E4%B8%80%EF%BC%9A%E7%A1%AC%E5%AF%AB%E7%B5%95%E5%B0%8D%E8%B7%AF%E5%BE%91"><span class="toc-text">方案一：硬寫絕對路徑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%A1%88%E4%BA%8C%EF%BC%9AASP-NET-MVC-URL-Helper"><span class="toc-text">方案二：ASP.NET MVC URL Helper</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%96%B9%E6%A1%88%E4%B8%89%EF%BC%9A%E8%A8%AD%E5%AE%9A-HTML-base-tag%EF%BC%88%E6%8E%A8%E8%96%A6%EF%BC%89"><span class="toc-text">方案三：設定 HTML &lt;base&gt; tag（推薦）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E4%BD%B3%E5%AF%A6%E8%B8%90"><span class="toc-text">最佳實踐</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="問題情境">問題情境</h2>
+<p>專案部署到 IIS 的虛擬目錄，URL 結構如下：</p>
+<ul>
+<li>本機：<code>http://localhost:56961/Project/</code></li>
+<li>正式環境：<code>https://www.project.com.tw/Project/</code></li>
+</ul>
+<p>HTML 裡的圖片路徑寫 <code>./Content/images/image.png</code>，本機跑得好好的，上正式就全破圖。</p>
+<p><strong>實際原因</strong>：<code>./</code> 是相對路徑，參考點是「解析該路徑的檔案位置」，不是 HTML 頁面。若圖片路徑寫在外部 <code>.css</code> 檔（例如放在 <code>/Project/styles/main.css</code>），瀏覽器會以 CSS 檔的目錄為基準，把 <code>./Content/images/image.png</code> 解析成 <code>/Project/styles/Content/images/image.png</code>，而非你預期的 <code>/Project/Content/images/image.png</code>。</p>
+<p>換部署位置（從本機 localhost 換到子目錄或反向代理後方）時，CSS 檔的實際 URL 路徑可能跟著變，就會踩到這個問題。</p>
+<h2 id="三種解法">三種解法</h2>
+<h3 id="方案一：硬寫絕對路徑">方案一：硬寫絕對路徑</h3>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="attribute">background</span>: <span class="built_in">url</span>(<span class="string">&quot;/Project/Content/images/image.png&quot;</span>);</span><br></pre></td></tr></table></figure>
+<p>開頭的 <code>/</code> 讓瀏覽器從網域根目錄算起，不受 CSS 檔或 HTML 檔的位置影響。</p>
+<p><strong>真正的缺點</strong>：路徑硬寫了 <code>/Project/</code> 這個子目錄前綴。換部署位置（例如從 <code>/Project/</code> 移到根目錄）時，要全站搜尋替換所有絕對路徑。適合子目錄名稱永遠不變的長期專案。</p>
+<h3 id="方案二：ASP-NET-MVC-URL-Helper">方案二：ASP.NET MVC URL Helper</h3>
+<p><code>@Url.Content()</code> 只能在 Razor 的 <code>.cshtml</code> 裡執行，不能放在外部 <code>.css</code> 靜態檔。正確用法是在 Razor layout 或 view 的 <code>&lt;style&gt;</code> 區塊，或直接用在 <code>&lt;img&gt;</code> 的 <code>src</code> 屬性：</p>
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">&lt;!-- 在 .cshtml 的 &lt;img&gt; 標籤 --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">img</span> <span class="attr">src</span>=<span class="string">&quot;@Url.Content(&quot;</span>~/<span class="attr">Content</span>/<span class="attr">images</span>/<span class="attr">image.png</span>&quot;)&quot; <span class="attr">alt</span>=<span class="string">&quot;...&quot;</span> /&gt;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">&lt;!-- 或在 .cshtml 的 inline style --&gt;</span></span><br><span class="line"><span class="tag">&lt;<span class="name">div</span> <span class="attr">style</span>=<span class="string">&quot;background: url(&#x27;@Url.Content(&quot;</span>~/<span class="attr">Content</span>/<span class="attr">images</span>/<span class="attr">image.png</span>&quot;)&#x27;)&quot;&gt;</span></span><br></pre></td></tr></table></figure>
+<p><code>~/</code> 代表應用程式根目錄，ASP.NET 會自動補上 <code>/Project/</code> 前綴，換部署路徑時不需要改程式碼。</p>
+<p><strong>缺點</strong>：只限 Razor 視圖能用；外部 <code>.css</code> 靜態檔完全無效。</p>
+<h3 id="方案三：設定-HTML-base-tag（推薦）">方案三：設定 HTML <code>&lt;base&gt;</code> tag（推薦）</h3>
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">head</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">base</span> <span class="attr">href</span>=<span class="string">&quot;/Project/&quot;</span> /&gt;</span></span><br><span class="line">    <span class="comment">&lt;!-- 其他 head 標籤 --&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">head</span>&gt;</span></span><br></pre></td></tr></table></figure>
+<p>設了 <code>&lt;base&gt;</code> 後，頁面上所有相對路徑（包括從外部 CSS 的 <code>url()</code> 繼承效果之外、HTML 裡的 <code>src</code>、<code>href</code>）都以 <code>base href</code> 為起點計算。只要在 layout 改一個地方，換部署路徑時也只改這一行。</p>
+<p><strong>使用前必須知道的限制</strong>：</p>
+<ol>
+<li>
+<p><strong>頁內錨點會壞掉</strong>：<code>&lt;a href=&quot;#section&quot;&gt;</code> 會被解析成 <code>https://www.project.com.tw/Project/#section</code>，瀏覽器會先離開當前頁面再跳回來，而非在頁內捲動。有目錄或錨點跳轉的頁面，必須把所有錨點改成完整絕對 URL（<code>&lt;a href=&quot;/Project/page.html#section&quot;&gt;</code>）。</p>
+</li>
+<li>
+<p><strong>SPA 路由需要額外處理</strong>：用 <code>history.pushState</code> 或 hash 路由的 SPA 框架（Vue Router、React Router）必須設定對應的 <code>base</code> 選項，否則路由計算會偏移。</p>
+</li>
+<li>
+<p><strong>必須放在 <code>&lt;head&gt;</code> 最前面</strong>：<code>&lt;base&gt;</code> 要在任何使用相對路徑的 <code>&lt;link&gt;</code>、<code>&lt;script&gt;</code>、<code>&lt;img&gt;</code> 之前出現，否則已解析過的相對路徑不會重新計算。</p>
+</li>
+</ol>
+<h2 id="最佳實踐">最佳實踐</h2>
+<p><strong>按場景選工具，別只看優點：</strong></p>
+<ul>
+<li>純靜態 HTML 站，部署到子目錄：用 <code>&lt;base&gt;</code> tag，是最省事的方案，但先確認頁面沒有頁內錨點。</li>
+<li>ASP.NET MVC 且圖片路徑在 Razor 模板裡：用 <code>@Url.Content(&quot;~/...&quot;)</code>，讓框架幫你算路徑。</li>
+<li>現代前端工具鏈（Vite、Webpack）：設定 <code>base</code>（Vite）或 <code>publicPath</code>（Webpack）；打包時工具會自動替換所有資源路徑，不需要手動維護任何方案一或方案三。</li>
+<li>絕對路徑方案適合最簡單的情況：部署路徑固定且不使用框架。</li>
+</ul>
+<p>最根本的預防方式：<strong>在專案初期就確定部署路徑的結構</strong>，避免本機跑根目錄、正式環境跑子目錄這類不一致的情境。</p>
+<h2 id="參考資料">參考資料</h2>
+<ol>
+<li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/zh-TW/docs/Web/HTML/Element/base">MDN - The base element</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/zh-tw/dotnet/api/system.web.mvc.urlhelper.content?view=aspnet-mvc-5.2">ASP.NET MVC - UrlHelper.Content 方法</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.w3schools.com/tags/tag_base.asp">W3Schools - HTML base Tag</a></li>
+</ol>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/CSS/">CSS</a></li><li><a href="/tags/%E7%B6%B2%E7%AB%99%E9%83%A8%E7%BD%B2/">網站部署</a></li><li><a href="/tags/%E8%B7%AF%E5%BE%91%E8%A8%AD%E5%AE%9A/">路徑設定</a></li><li><a href="/tags/HTML/">HTML</a></li><li><a href="/tags/ASP-NET-MVC/">ASP.NET MVC</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/931f146f/">https://kyosora.github.io/posts/931f146f/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F931f146f%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F931f146f%2F&amp;text=%E7%B6%B2%E7%AB%99%E5%9C%96%E7%89%87%E8%B7%AF%E5%BE%91%E5%A4%A7%E5%B4%A9%E6%BD%B0%EF%BC%9F%E4%B8%80%E6%AC%A1%E6%90%9E%E6%87%82%E7%B6%B2%E7%AB%99%E9%83%A8%E7%BD%B2%E6%99%82%E7%9A%84%E5%9C%96%E7%89%87%E8%B7%AF%E5%BE%91%E5%95%8F%E9%A1%8C" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F931f146f%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/931f146f/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/931f146f/" data-title="網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/e8f7c02c/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">GO語言學習路徑</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/51e3fb86/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">win-acme： Windows上的自動化SSL/TLS證書管理工具</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/a955718e/">
+          <img src="/images/posts/legacy-a955718e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">2024年CSS終於實現垂直置中</span>
+          <span class="related-date">2024-09-05</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/9e294297/">
+          <img src="/images/posts/legacy-9e294297-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">CSS 偽元素指南</span>
+          <span class="related-date">2024-06-09</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/12f680f0/">
+          <img src="/images/posts/legacy-12f680f0-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">CSS實現DOM節點水平居中的多種方式</span>
+          <span class="related-date">2024-03-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/5d86d29a/">
+          <img src="/images/posts/legacy-5d86d29a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">實現左右佈局的多種CSS方法</span>
+          <span class="related-date">2024-02-08</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/931f146f/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

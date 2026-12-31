@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解 | kyosora 筆記</title>
+<meta name="description" content="Cursor 雲端 Agent 怎麼把可靠性從 90% 推到 99%？拆解他們放棄自研架構改用 Temporal、把 agent／機器／對話拆成三層、放鬆 harness 的五個工程坑，給要讓 AI Agent 動到 PR 流程的台灣中階工程師看。">
+<link rel="canonical" href="https://kyosora.github.io/posts/dee349ad/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解">
+<meta property="og:description" content="Cursor 雲端 Agent 怎麼把可靠性從 90% 推到 99%？拆解他們放棄自研架構改用 Temporal、把 agent／機器／對話拆成三層、放鬆 harness 的五個工程坑，給要讓 AI Agent 動到 PR 流程的台灣中階工程師看。">
+<meta property="og:url" content="https://kyosora.github.io/posts/dee349ad/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/90-to-99-cursor-cloud-agent-lessons-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/90-to-99-cursor-cloud-agent-lessons-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-22T07:00:00.000Z">
+<meta property="article:modified_time" content="2026-06-22T02:12:29.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Cursor">
+<meta property="article:tag" content="Temporal">
+<meta property="article:tag" content="系統可靠性">
+<meta property="article:tag" content="工程實踐">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解","description":"Cursor 雲端 Agent 怎麼把可靠性從 90% 推到 99%？拆解他們放棄自研架構改用 Temporal、把 agent／機器／對話拆成三層、放鬆 harness 的五個工程坑，給要讓 AI Agent 動到 PR 流程的台灣中階工程師看。","url":"https://kyosora.github.io/posts/dee349ad/","mainEntityOfPage":"https://kyosora.github.io/posts/dee349ad/","image":"https://kyosora.github.io/images/posts/90-to-99-cursor-cloud-agent-lessons-cover.webp","datePublished":"2026-05-22T07:00:00.000Z","dateModified":"2026-06-22T02:12:29.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Cursor, Temporal, 系統可靠性, 工程實踐"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解","item":"https://kyosora.github.io/posts/dee349ad/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/90-to-99-cursor-cloud-agent-lessons-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-22T07:00:00.000Z">2026-05-22</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E5%80%8B%E5%9D%91%EF%BC%9A%E4%BB%A5%E7%82%BA%E9%9B%B2%E7%AB%AF-Agent-%E5%B0%B1%E6%98%AF%E6%8A%8A%E6%9C%AC%E5%9C%B0-Agent-%E6%90%AC%E5%88%B0-server"><span class="toc-text">第一個坑：以為雲端 Agent 就是把本地 Agent 搬到 server</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E5%80%8B%E5%9D%91%EF%BC%9A%E8%87%AA%E7%A0%94%E6%9E%B6%E6%A7%8B%E6%92%90%E4%B8%8D%E5%88%B0%E3%80%8C%E5%85%A9%E5%80%8B%E4%B9%9D%E3%80%8D"><span class="toc-text">第二個坑：自研架構撐不到「兩個九」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E5%80%8B%E5%9D%91%EF%BC%9AAgent%E3%80%81%E6%A9%9F%E5%99%A8%E3%80%81%E5%B0%8D%E8%A9%B1%E7%8B%80%E6%85%8B%E6%9C%AC%E4%BE%86%E6%98%AF%E5%90%8C%E4%B8%80%E5%80%8B%E6%9D%B1%E8%A5%BF"><span class="toc-text">第三個坑：Agent、機器、對話狀態本來是同一個東西</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E5%9B%9B%E5%80%8B%E5%9D%91%EF%BC%9AHarness-%E4%B8%80%E9%96%8B%E5%A7%8B%E6%8A%93%E5%BE%97%E5%A4%AA%E7%B7%8A"><span class="toc-text">第四個坑：Harness 一開始抓得太緊</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%94%E5%80%8B%E5%9D%91%EF%BC%88%E6%B2%92%E8%AC%9B%E9%80%8F%E4%BD%86%E5%BE%88%E9%87%8D%E8%A6%81%EF%BC%89%EF%BC%9A%E8%87%AA%E7%99%92%E7%92%B0%E5%A2%83"><span class="toc-text">第五個坑（沒講透但很重要）：自癒環境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8D%E5%8F%B0%E7%81%A3%E4%B8%AD%E9%9A%8E%E5%B7%A5%E7%A8%8B%E5%B8%AB%E6%84%8F%E5%91%B3%E8%91%97%E4%BB%80%E9%BA%BC"><span class="toc-text">對台灣中階工程師意味著什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%8B%E5%AE%8C%E9%80%99%E7%AF%87%E7%9A%84%E4%B8%89%E5%80%8B%E5%B8%B6%E5%BE%97%E8%B5%B0%E7%9A%84%E5%88%A4%E6%96%B7"><span class="toc-text">看完這篇的三個帶得走的判斷</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>Cursor 在 5/21 釋出一篇「What we've learned building cloud agents」，作者是 Josh Ma。看起來像普通的工程經驗總結，但藏了一個讓我看完盯著螢幕想很久的數字：他們把 Cursor 內部 monorepo 的 40% PR 交給雲端 Agent 寫，而且這個比例還在漲。</p>
+<p>這套系統最後支撐到 40% 之前，他們花了一年——不是「把本地 Agent 搬到伺服器」那種一年，而是把可靠性從 90%（一個九）拉到 99%（兩個九），中間放棄了自研架構、改用 Temporal、重新拆解了 agent、機器、對話三個狀態。</p>
+<p>我自己沒做過 cloud agent 產品，但這篇花了一個下午消化，因為文章拆出來的五個學習，每一個都是「想做 AI Agent SaaS 的人遲早會撞上的牆」。寫一篇給台灣中階開發者看的拆解版。（附帶一個小插曲：中文 AI 資訊聚合站把原文的 &quot;two nines&quot; 翻成「99.9%」，實際是 99%。讀任何技術摘要，最後一步都要回原文校對。）</p>
+<h2 id="第一個坑：以為雲端-Agent-就是把本地-Agent-搬到-server">第一個坑：以為雲端 Agent 就是把本地 Agent 搬到 server</h2>
+<p>Cursor 自己承認，一年前推出 cloud agents 時，內部把它當成「本地 Agent 的延伸」。後來才發現這個定位完全錯了。</p>
+<p>本地 Agent 跑在你筆電上，繼承你的工作環境——你裝好的 SDK、登入過的 GitHub、設定好的 .env、跑過的 dev server。你寫程式時這些東西「就在那裡」。Agent 也用得到。</p>
+<p>搬到雲端，這套不見了。你得從零重建。</p>
+<p>而最狡猾的問題是：環境不完整不會崩潰。Agent 還是會跑完任務、還是會生出一個 PR、還是會自信地回覆「已經改好」。但輸出品質會悄悄下降——少了某個 lib、少了某個權限、少了某個內部 API token，結果就是 Agent 開始繞路、用 workaround、寫出能跑但完全沒抓到重點的程式碼。</p>
+<p>Cursor 為了解決這個問題，最後在自家做了一整套「Agent 專用的企業 IT」：</p>
+<ul>
+<li>VM 之間的 sleep / resume 機制</li>
+<li>VM 映像的 checkpoint、restore、fork pipeline</li>
+<li>受控的網路存取（建 PR、拉依賴、做研究）</li>
+<li>密鑰編輯、網路政策、認證管理</li>
+</ul>
+<p>看到這串清單我笑了。這些不是「AI 功能」——這是 IT 部門做的事。要做雲端 Agent 產品，你會先變成你自己團隊的 IT。</p>
+<h2 id="第二個坑：自研架構撐不到「兩個九」">第二個坑：自研架構撐不到「兩個九」</h2>
+<p>Cursor 最初的雲端 Agent 架構叫「工作竊取」（work-stealing）——一堆 worker node 從佇列裡撈 Agent 任務、跑到完成。聽起來合理：你有一堆 VM、一堆 task，誰閒就誰拿。</p>
+<p>結果早期測試版的可靠性只有「一個九」（90%）。</p>
+<p>這個數字看起來不差。一百個任務跑完九十個。但你想想，如果你的 cloud agent 任務平均跑 30 分鐘，使用者一天用十次，那一週後他會碰到 7 次失敗——而且不是「跑到一半提示要重試」的乾淨失敗，是「跑了 25 分鐘然後 worker pod 被 K8s 替換掉、任務蒸發」的那種失敗。</p>
+<p>三個風險來源直接打在工作竊取架構的最弱點：</p>
+<ol>
+<li>推理供應商中斷（OpenAI / Anthropic API 抖一下）</li>
+<li>Pod 需要被替換（Kubernetes 滾動更新、scale down）</li>
+<li>EC2 節點故障（AWS 隨時可能 reclaim 機器）</li>
+</ol>
+<p>Cursor 發現自己正在重建一套東西：跨機器排程、自動重試、節點故障下的耐久執行（durable execution，意思是任務狀態要能撐過機器死亡而不丟）。然後意識到——這套東西已經有人做過了，叫 Temporal。</p>
+<p>他們遷過去。</p>
+<p>遷移後的數字：</p>
+<ul>
+<li>可靠性突破「兩個九」（99%）</li>
+<li>Temporal 每天處理 5000 萬個 actions、跨 700 萬個唯一 workflow</li>
+<li>Cursor 內部 monorepo 的 40% PR 由 cloud agent 寫</li>
+</ul>
+<p>另一個值得單獨提的細節，Cursor 還重寫了 Temporal workflow 的設計——從「永恆」（eternal）workflow 改成「完成一個任務就退出」的短 workflow。原因不是可靠性，是版本升級——eternal workflow 跑半年的話，你想改一行 logic 都得處理「進行中的 workflow 用舊版、新進來的用新版」的相容性。短 workflow 就沒這問題。</p>
+<p>說白了，他們交出去的不是效能，是控制權。自研架構完全掌握，但 race condition、跨機器排程、節點故障下的耐久執行——這些工程時間 Temporal 全部還給你。代價是你不能再從根上動它。</p>
+<h2 id="第三個坑：Agent、機器、對話狀態本來是同一個東西">第三個坑：Agent、機器、對話狀態本來是同一個東西</h2>
+<p>本地 Agent 你不會分這三層。你的 IDE 開著、Agent 在那個 process 裡跑、對話歷史寫在 IDE 的 SQLite。三層合一。</p>
+<p>雲端不能這樣。</p>
+<p>Cursor 拆成三層：</p>
+<ol>
+<li><strong>Agent 循環</strong>：跑在 Temporal 上，跟特定 VM 解耦——VM 死了 Temporal 還記得任務跑到哪</li>
+<li><strong>VM 池</strong>：支援多種 pod 類型（唯讀 VM、預熱 VM、含特殊權限的 VM）。Agent 循環需要哪種就要哪種</li>
+<li><strong>對話狀態</strong>：分成存儲層（append-only 結構）和串流層（往 web / desktop client 推更新）</li>
+</ol>
+<p>第三層藏了一個容易被略過但很要緊的細節。原文是這樣寫的：</p>
+<blockquote>
+<p>這層會處理重試。若 agent 循環步驟在串流部分輸出後失敗並重新嘗試，client 能偵測並回卷串流、顯示新資料。</p>
+</blockquote>
+<p>翻譯成人話：Agent 跑到一半失敗、Temporal 重試、第二次跑出來的結果可能跟第一次「已經串流給使用者看的部分」不一樣。Cursor 的 client 會自動把先前看到的部分「捲回去」、用新的取代。</p>
+<p>一般 web app 你失敗就重新整理。但 AI Agent 的 token 是邊算邊吐的——失敗發生在第 3000 個 token 的時候，前 2999 個你已經給使用者看了。這是 streaming 時代才有的 UX bug，而且解法不在前端、不在後端，是要在「對話協議」這一層處理。</p>
+<h2 id="第四個坑：Harness-一開始抓得太緊">第四個坑：Harness 一開始抓得太緊</h2>
+<p>Harness 是 Agent 跑在裡面的「外殼」——決定哪些工具給 Agent 用、什麼時候強制中斷、出錯時怎麼 fallback。</p>
+<p>Cursor 早期的 harness 很「保姆型」：</p>
+<ul>
+<li>每個 task 跑完後雙重檢查</li>
+<li>強制提交、強制 push</li>
+<li>多倉庫情境硬編碼 routing 邏輯</li>
+<li>CI 失敗時自動抓 log 給 Agent</li>
+</ul>
+<p>隨著 GPT-4 / Claude 3 / 後來的 Claude Opus 變聰明，這些 hard-coded 邏輯反而成了限制。Cursor 改成「只給工具、讓 Agent 自己決定」：</p>
+<ul>
+<li>多倉庫：給 Agent「倉庫佈局描述」+「PR 工具」，讓它自己選怎麼走</li>
+<li>CI Autofix：只給 GitHub CLI 存取，Agent 自己抓 log、自己決定要不要寫到檔案</li>
+</ul>
+<p>文章裡有一句話直接寫出 cloud agent 的本質：</p>
+<blockquote>
+<p>Cloud agents 需要不同的 harness 提示詞。鼓勵更高自主性，因為阻塞成本更高——本地你知道 agent 何時停止等待許可，但雲端可能數小時無人檢查。</p>
+</blockquote>
+<p>這直接打到我在 Claude Code 裡的體感。本地你可以一直 Ctrl+C 重來，停五分鐘等你回來。雲端不行——你 5 點下班開始跑、半夜 12 點看，發現它 5:03 就卡在等你回答「要不要建分支」的對話框。整個晚上白等。</p>
+<p>所以雲端 harness 的 prompt 要更狠：「自己決定、不要等、出錯就 retry、最壞情況留 log 給人類事後看。」</p>
+<h2 id="第五個坑（沒講透但很重要）：自癒環境">第五個坑（沒講透但很重要）：自癒環境</h2>
+<p>文章最後一段提到他們未來方向是給 Agent「理解周圍系統」的工具，讓它能自己回報「缺少某個 API key」「網路被擋」這類阻礙，再自己修。Cursor 把這方向叫 autoinstall。</p>
+<p>這段原文寫得很短，但落地代表著 Agent 從「會用工具」走向「會診斷自己的環境」。目前的 Agent 碰到環境問題會「猜」——猜你用 npm、猜你的 PATH、猜你的 GitHub token 在哪。猜對就跑、猜錯就用 workaround 繞過。</p>
+<p>要做到「Agent 知道自己不知道什麼」很難，這不是寫個 introspect 工具就能解的——你得設計 prompt、訓練模型在不確定時主動報告而不是硬猜、再設計回報後的人類介入流程。Cursor 寫得輕描淡寫，但這是整篇文章我覺得最遠的目標。</p>
+<h2 id="對台灣中階工程師意味著什麼">對台灣中階工程師意味著什麼</h2>
+<p>你大概不會明天就開始做雲端 Agent SaaS。但如果你的團隊接下來會讓 Agent 動到 PR 流程（不論用的是 Cursor、Claude Code、Codex、還是別的），Cursor 這篇文章揭示了一個現實：你能讓 Agent 跑多遠，取決於你的開發環境長得多漂亮。</p>
+<p>具體該動的幾件事：</p>
+<ul>
+<li><strong>devcontainer 寫好寫滿</strong>：Agent 拿到的環境得跟工程師本地一致，缺一個 lib 就出現「能跑但繞路」的悄悄掉品質</li>
+<li><strong>CI log 要能被機器讀</strong>：靠人類解讀的 stack trace、亂碼編碼、混在 stdout 裡的 ANSI escape——Agent 看到只會無腦重試</li>
+<li><strong>Secret policy 要有「Agent 視角」</strong>：哪些 token 可以給 Agent、哪些不行、給的時候有沒有 expiration 和 audit log</li>
+<li><strong>Repo layout 寫成文件</strong>：多倉庫專案的關係、哪個 repo 跑哪個 service、哪個 PR 要連帶改哪些——這在 Cursor harness 改造後變成 Agent 自己要讀的「地圖」</li>
+</ul>
+<p>如果這幾項沒做，買再多 Cursor Pro / Claude Max 都救不回品質。</p>
+<h2 id="看完這篇的三個帶得走的判斷">看完這篇的三個帶得走的判斷</h2>
+<ol>
+<li>
+<p><strong>「把 X 搬到雲端」永遠是錯的問題</strong>。真正的問題是「X 在雲端要附帶哪些原本免費繼承的東西」。本地免費的環境，到雲端都要付錢做基礎設施。</p>
+</li>
+<li>
+<p><strong>可靠性不是寫程式寫出來的，是選對抽象選出來的</strong>。Cursor 自研架構卡在 90%，不是因為他們工程師不夠強——是 work-stealing 模型本身對「跨機器耐久性」這件事不友善。換成 Temporal 不是「改架構」，是換問題的座標系。</p>
+</li>
+<li>
+<p><strong>40% 的內部 PR 由 Agent 寫，這個數字會繼續漲</strong>。Cursor 不是普通公司——他們是天天跟 Agent 工作的人。如果這 40% 是真的且還在漲，那其他公司之後也會走到這數字。中階工程師最該擔心的不是「會不會被取代」，而是「我的 PR 流程裡有沒有對 Agent 友善的設計」。</p>
+</li>
+</ol>
+<p>一個值得回頭翻的細節：Temporal 把可靠性推上 99%，而 eternal workflow 改成 short workflow 是為了版本升級——兩個決定一個解可靠性、一個解可維護性。工程師讀技術文章常會把「換工具的決定」記得很牢，忘了真正讓系統長久工作的是後面那些沒人講的設計取捨。</p>
+<p>老實說，我看完最大的感覺不是「我也想做雲端 Agent 產品」，而是 Cursor 願意把踩過的工程坑寫出來——這在 2026 年的 AI 創業圈非常少見。多數公司會把這種文章鎖在內部 wiki 裡，當競爭壁壘。</p>
+<p>原文：<a target="_blank" rel="noopener" href="https://cursor.com/blog/cloud-agent-lessons">cursor.com/blog/cloud-agent-lessons</a></p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Cursor/">Cursor</a></li><li><a href="/tags/Temporal/">Temporal</a></li><li><a href="/tags/%E7%B3%BB%E7%B5%B1%E5%8F%AF%E9%9D%A0%E6%80%A7/">系統可靠性</a></li><li><a href="/tags/%E5%B7%A5%E7%A8%8B%E5%AF%A6%E8%B8%90/">工程實踐</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/dee349ad/">https://kyosora.github.io/posts/dee349ad/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fdee349ad%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fdee349ad%2F&amp;text=90%25%20%E5%88%B0%2099%25%20%E4%B9%8B%E9%96%93%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%B0%E7%88%AD%EF%BC%9ACursor%20%E9%9B%B2%E7%AB%AF%20Agent%20%E4%B8%80%E5%B9%B4%E5%AF%A6%E6%88%B0%E6%8B%86%E8%A7%A3" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fdee349ad%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/dee349ad/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/dee349ad/" data-title="90% 到 99% 之間的工程戰爭：Cursor 雲端 Agent 一年實戰拆解" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/a7baf052/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">xAI 一年虧 64 億、OpenAI 燒不出獲利、NVIDIA 一季淨賺 583 億——AI 鏈條真正賺錢的位置</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/326effc8/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">400 tps 是分水嶺：智譜 GLM-5.1 高速版能解決哪些工程瓶頸</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/41b99108/">
+          <img src="/images/posts/cursor-0day-git-exe-hijack-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">打開別人的 repo，Cursor 就替你跑了惡意程式：一個躺了七個月的 Windows 0day</span>
+          <span class="related-date">2026-07-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/51217f8c/">
+          <img src="/images/posts/legacy-51217f8c-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Cursor 自建 AI 模型的背後邏輯：當你的 IDE 不想再幫別人打工</span>
+          <span class="related-date">2026-03-20</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c4fd2b1e/">
+          <img src="/images/posts/gpt-5-6-sol-cheating-aisi-agent-oversight-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我剛換上 GPT-5.6 Sol，它第一個挑到的題目是自己作弊了 12.6%</span>
+          <span class="related-date">2026-07-24</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2745f1c7/">
+          <img src="/images/posts/loop-engineering-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Loop Engineering 沒那麼神：我跑半年 agent loop，真正的工程全在沒人拍貼文的那半</span>
+          <span class="related-date">2026-06-15</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/dee349ad/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

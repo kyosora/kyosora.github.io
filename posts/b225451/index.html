@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石 | kyosora 筆記</title>
+<meta name="description" content="想在 hexo blog 加 iOS 相簿風的 morph 過場、跑半天沒成，debug 過程意外發現自己藏了 84MB 圖片巨石。記錄一個從炫效果反挖出真效能問題的踩坑過程，以及 hexo + sharp 自動壓 WebP 的實作。">
+<link rel="canonical" href="https://kyosora.github.io/posts/b225451/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石">
+<meta property="og:description" content="想在 hexo blog 加 iOS 相簿風的 morph 過場、跑半天沒成，debug 過程意外發現自己藏了 84MB 圖片巨石。記錄一個從炫效果反挖出真效能問題的踩坑過程，以及 hexo + sharp 自動壓 WebP 的實作。">
+<meta property="og:url" content="https://kyosora.github.io/posts/b225451/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/hexo-view-transition-found-image-bloat-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/hexo-view-transition-found-image-bloat-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-22T07:49:46.000Z">
+<meta property="article:modified_time" content="2026-06-22T09:02:08.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="Hexo">
+<meta property="article:tag" content="效能優化">
+<meta property="article:tag" content="View Transition API">
+<meta property="article:tag" content="WebP">
+<meta property="article:tag" content="Butterfly 主題">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石","description":"想在 hexo blog 加 iOS 相簿風的 morph 過場、跑半天沒成，debug 過程意外發現自己藏了 84MB 圖片巨石。記錄一個從炫效果反挖出真效能問題的踩坑過程，以及 hexo + sharp 自動壓 WebP 的實作。","url":"https://kyosora.github.io/posts/b225451/","mainEntityOfPage":"https://kyosora.github.io/posts/b225451/","image":"https://kyosora.github.io/images/posts/hexo-view-transition-found-image-bloat-cover.webp","datePublished":"2026-06-22T07:49:46.000Z","dateModified":"2026-06-22T09:02:08.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"Hexo, 效能優化, View Transition API, WebP, Butterfly 主題"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石","item":"https://kyosora.github.io/posts/b225451/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/hexo-view-transition-found-image-bloat-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-22T07:49:46.000Z">2026-06-22</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8E%9F%E6%9C%AC%E7%9A%84%E7%9B%AE%E6%A8%99%E6%B8%85%E5%96%AE"><span class="toc-text">原本的目標清單</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9D%91-1%EF%BC%9A%E4%B8%BB%E9%A1%8C%E8%A3%9D%E5%9C%A8-node-modules%E3%80%81%E4%B8%8D%E8%83%BD%E6%94%B9-pug"><span class="toc-text">坑 1：主題裝在 node_modules、不能改 .pug</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9D%91-2%EF%BC%9APJAX-%E6%94%94%E6%88%AA%E6%89%80%E6%9C%89%E5%B0%8E%E8%88%AA%E3%80%81VT-%E6%B0%B8%E9%81%A0%E4%B8%8D%E8%A7%B8%E7%99%BC"><span class="toc-text">坑 2：PJAX 攔截所有導航、VT 永遠不觸發</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9D%91-3%EF%BC%9ACSS-%E6%A8%A1%E6%9D%BF%E6%8F%92%E5%80%BC%E6%98%AF%E7%A9%BA%E8%A9%B1"><span class="toc-text">坑 3：CSS 模板插值是空話</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9D%91-4%EF%BC%9Acover-morph-%E9%BB%9E%E4%B8%8B%E5%8E%BB%E7%9C%9F%E7%9A%84%E9%A3%9B%E2%80%94%E2%80%94%E4%BD%86%E3%80%8C%E4%B8%8D%E9%A0%86%E6%9A%A2%E3%80%8D"><span class="toc-text">坑 4：cover morph 點下去真的飛——但「不順暢」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E6%AD%A3%E7%9A%84%E7%82%B8%E9%BB%9E%EF%BC%9Adebug-%E9%81%8E%E7%A8%8B%E4%B8%AD%E7%99%BC%E7%8F%BE%E8%87%AA%E5%B7%B1%E6%9C%89-84MB-%E5%9C%96"><span class="toc-text">真正的炸點：debug 過程中發現自己有 84MB 圖</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%AE%E5%9C%96%E8%B7%AF%E4%B8%8A%E5%8F%88%E8%B8%A9%E4%B8%80%E5%9D%91%EF%BC%9Ahexo-after-generate-%E4%B8%8D%E6%98%AF%E5%AF%AB%E6%AA%94%E5%BE%8C%E7%9A%84-hook"><span class="toc-text">修圖路上又踩一坑：hexo after_generate 不是寫檔後的 hook</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9C%80%E7%B5%82%E6%88%90%E6%9E%9C"><span class="toc-text">最終成果</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AD%B8%E5%88%B0%E4%BB%80%E9%BA%BC"><span class="toc-text">學到什麼</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>昨天晚上看了 Coding2GO 一條 5 分 46 秒的影片，講 CSS View Transition API 終於支援跨文件了——純 CSS 兩頁各加幾行（同源 + 兩頁都 <code>@view-transition &#123; navigation: auto; &#125;</code>）、靜態網站也能做出 SPA 風的換頁過場。我當下就想到自己那個 Hexo blog：能不能加上 iOS 相簿那種「點縮圖、圖飛進去變大圖」的 morph 效果？</p>
+<p>今天動手，跑半天 morph 沒成。但 debug 過程裡順手 PowerShell 抓了一下封面圖檔大小——35 張總共 84.3MB，平均 2.4MB 一張。</p>
+<p>結果 morph 收手，反而把整站圖片壓掉 93%（84MB → 6MB）。本來想搞炫的，沒成；結果抓到真正拖慢網站的東西。記錄一下這次的過程。</p>
+<h2 id="原本的目標清單">原本的目標清單</h2>
+<p>下班前的 2 小時 budget，我想要的兩個東西：</p>
+<ul>
+<li>[x] 整頁 cross-fade 換頁過場（基本款）</li>
+<li>[ ] list 縮圖 → 詳情頁大圖的 hero morph（進階款）</li>
+</ul>
+<p>我以為大半是 CSS 的事，看起來很簡單。估了 2 小時，實際跑了大概三倍。</p>
+<p>環境：Hexo + Butterfly 5.5.4。</p>
+<h2 id="坑-1：主題裝在-node-modules、不能改-pug">坑 1：主題裝在 node_modules、不能改 .pug</h2>
+<p>Butterfly 5.x 是 npm 裝在 <code>node_modules/</code> 裡，不在 <code>themes/</code>。直接動主題的 <code>.pug</code> 模板，下次 <code>npm update</code> 一跑就被蓋掉，所有客製化白做。</p>
+<p>好在 Butterfly 官方有 inject 機制，可以從 <code>_config.butterfly.yml</code> 注入 CSS 跟 JS 到 head 和 bottom：</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="attr">inject:</span></span><br><span class="line">  <span class="attr">head:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">&lt;link</span> <span class="string">rel=&quot;stylesheet&quot;</span> <span class="string">href=&quot;/css/view-transitions.css&quot;&gt;</span></span><br><span class="line">  <span class="attr">bottom:</span></span><br><span class="line">    <span class="bullet">-</span> <span class="string">&lt;script</span> <span class="string">src=&quot;/js/some.js&quot;&gt;&lt;/script&gt;</span></span><br></pre></td></tr></table></figure>
+<p>靜態規則放 <code>source/css/</code>、動態邏輯放 <code>source/js/</code>，主題本體一字不動。這條路至少穩。</p>
+<h2 id="坑-2：PJAX-攔截所有導航、VT-永遠不觸發">坑 2：PJAX 攔截所有導航、VT 永遠不觸發</h2>
+<p>寫好 <code>view-transitions.css</code>：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">@view-transition</span> &#123;</span><br><span class="line">  navigation: auto;</span><br><span class="line">&#125;</span><br><span class="line">::<span class="built_in">view-transition-group</span>(*) &#123;</span><br><span class="line">  <span class="attribute">animation-duration</span>: <span class="number">0.4s</span>;</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">@media</span> (<span class="attribute">prefers-reduced-motion</span>: reduce) &#123;</span><br><span class="line">  <span class="keyword">@view-transition</span> &#123; navigation: none; &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>按理瀏覽器導航時就會自動 transition。但點連結 → 完全沒效果。</p>
+<p>我這份 <code>_config.butterfly.yml</code> 開了 PJAX（<code>pjax.enable: true</code>、Butterfly 5.x 官方預設是 <code>false</code>——這條我之前主動開過、現在已經忘了當初為什麼）。PJAX 用 fetch 抽換 DOM，根本不觸發瀏覽器原生 navigation——而 cross-document View Transition 要的就是原生 navigation。PJAX 沒攔截下來，VT 才能跑。</p>
+<figure class="highlight yaml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># _config.butterfly.yml</span></span><br><span class="line"><span class="attr">pjax:</span></span><br><span class="line">  <span class="attr">enable:</span> <span class="literal">false</span>   <span class="comment"># 從 true 改 false</span></span><br></pre></td></tr></table></figure>
+<p>關掉。個人靜態 blog 沒有跨頁要保留的播放器或狀態，PJAX 那點「換頁不重載 JS」的好處邊際效益低，換來原生過場質感划算。</p>
+<p>（順帶，Butterfly 還載了 instant.page 做 hover 預取，這個跟 cross-document VT 相容、不攔截導航，留著加分。）</p>
+<p>關 PJAX + 重 build，整頁 cross-fade 立刻生效。點連結 → 淡入淡出 → 進新頁，比原本的硬切舒服多了。我點來點去看了幾遍，確定真的有過場、不是錯覺。</p>
+<p>第一階段過關。回到第二階段：cover morph。</p>
+<h2 id="坑-3：CSS-模板插值是空話">坑 3：CSS 模板插值是空話</h2>
+<p>cover morph 的核心是給「list 端那張縮圖」跟「詳情頁那張大圖」設同一個 <code>view-transition-name</code>，瀏覽器才知道這兩個是同一個元素跨頁面位移。每張圖的 name 必須 unique，所以要動態生成。</p>
+<p>我一開始的想法很直覺：寫在 CSS 裡用模板插值不就好了？</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/* ❌ 永遠不會 morph */</span></span><br><span class="line"><span class="selector-class">.post-card</span> <span class="selector-class">.cover</span> &#123; <span class="attribute">view-transition-name</span>: hero-&#123;&#123; post<span class="selector-class">.slug</span> &#125;&#125;; &#125;</span><br></pre></td></tr></table></figure>
+<p>錯。CSS 靜態檔不過 hexo 模板引擎，<code>&#123;&#123; &#125;&#125;</code> 會原樣輸出。瀏覽器拿到 <code>hero-&#123;&#123; post.slug &#125;&#125;</code> 判定非法 ident、整條規則丟掉。</p>
+<p><strong>動態 name 走 JS 注入、靜態動畫規則放 .css</strong>——這條界線一旦劃清楚，就再也不會誤踩。</p>
+<p>（這個坑我前一個 session 寫筆記時就埋下了——當時直接抄了影片裡的 demo code、以為「以後直接這樣寫」很簡單，動手才發現自己埋了顆雷。）</p>
+<p>inject 一段 JS：監聽 <code>pageswap</code>、給 list 的 img 掛 <code>viewTransitionName</code>；監聽 <code>pagereveal</code>、給詳情頁的 <code>#page-header</code> 掛同樣的 name。技術上跑通了。</p>
+<h2 id="坑-4：cover-morph-點下去真的飛——但「不順暢」">坑 4：cover morph 點下去真的飛——但「不順暢」</h2>
+<p>JS 寫完，Chrome 打開，點 list 卡片——morph 真的觸發、放大效果出現。</p>
+<p>但視覺不順。</p>
+<p>問題不在 VT，在 Butterfly 把背景、nav、標題包在同一個 header。抓 DOM 才看清楚：</p>
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">div</span> <span class="attr">id</span>=<span class="string">&quot;page-header&quot;</span> <span class="attr">style</span>=<span class="string">&quot;background-image: url(...)&quot;</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">nav</span> <span class="attr">id</span>=<span class="string">&quot;nav&quot;</span>&gt;</span>      <span class="comment">&lt;!-- 整條頂部導航列 (60px 高) --&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">div</span> <span class="attr">id</span>=<span class="string">&quot;post-info&quot;</span>&gt;</span> <span class="comment">&lt;!-- 文章標題、發表時間、字數那一塊 (158px 高) --&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">div</span>&gt;</span></span><br></pre></td></tr></table></figure>
+<p>把整個 <code>#page-header</code> 掛 <code>view-transition-name</code> 等於把「背景圖 + nav + 標題區」當一塊快照、跟 list 端的純縮圖 morph。過程中 nav 跟 post-info 在 list 端不存在，於是 fade-in 跟著放大過程冒出來——這就是不順暢感的來源。</p>
+<p>要修到完美得在 <code>#page-header</code> 內注入一層獨立 bg-layer（absolute 鋪滿、把背景圖搬到它身上、<code>#page-header</code> 自己清掉 background-image），<code>view-transition-name</code> 只掛在 bg-layer 上。nav 跟標題不掛、不參與 morph。</p>
+<p>但這真的在改主題渲染後的 DOM。我 npm 裝的是 Butterfly 5.5.4，2026 年內可能就會出 6.x、主題改了 DOM 結構就壞。</p>
+<p>技術 blog 的 cover morph 是 nice-to-have，DOM 注入投報率不夠。我選擇<strong>收手</strong>。最煩的不是沒動，是它有動但醜——明明放大效果都出來了，差那層收尾沒做。但想到「為了這層 polish、要 inject 一段 JS 改主題渲染後的 DOM、然後祈禱 Butterfly 6.x 出來別動結構」這條路，還是算了。</p>
+<p>（順便挖個墳：影片裡的 demo 只有圖，Butterfly 的 cover 是整個 header；差別就在這裡。）</p>
+<h2 id="真正的炸點：debug-過程中發現自己有-84MB-圖">真正的炸點：debug 過程中發現自己有 84MB 圖</h2>
+<p>我以為在做動畫，其實在測主題架構邊界——而真正該測的，是我從沒測過的東西。</p>
+<p>收手前，我懷疑「為什麼放大感不順」可能是圖太大、瀏覽器拍快照時還沒 decode 完。順手 PowerShell 統計了一下：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-ChildItem</span> <span class="literal">-Path</span> <span class="string">&quot;D:\hexo\source\images\posts&quot;</span> <span class="operator">-File</span> <span class="literal">-Include</span> *.png <span class="literal">-Recurse</span> |</span><br><span class="line">  <span class="built_in">Measure-Object</span> <span class="literal">-Property</span> Length <span class="literal">-Sum</span></span><br></pre></td></tr></table></figure>
+<p>35 張 cover、全是 1536×1024 PNG、平均 2.4MB、總 84.3MB。</p>
+<p>第二眼確認沒看錯。</p>
+<p>PNG 沒壓縮，gpt-image 直接吐出來就這麼大。我用 codex-image-gen skill 自動生 cover 已經幾個月，從來沒問過自己「這些圖到底多大」。</p>
+<p>每個讀者點開一篇文章，光詳情頁那張 banner 就要載 2 點多 MB。難怪手機 4G 點進去常常卡半秒。</p>
+<p>這才是真正該做的事。</p>
+<h2 id="修圖路上又踩一坑：hexo-after-generate-不是寫檔後的-hook">修圖路上又踩一坑：hexo after_generate 不是寫檔後的 hook</h2>
+<p>決定壓 WebP。35 張全轉、引用同步改寫（HTML 跟 RSS atom.xml 都要掃，CSS/JSON 不動），希望接進 build pipeline、未來新圖自動處理、寫文流程一個字都不改。</p>
+<p>選項評估：hexo 圖片 plugin（hexo-yam、hexo-imagemin）看了一下，要嘛停更、要嘛只壓不改 HTML 引用，都不夠用。決定自製 hexo filter + sharp（libvips 底層、業界標準）。</p>
+<p>寫了一個 <code>after_generate</code> filter，大概 100 行：</p>
+<ol>
+<li>列出 <code>public/images/posts/*.png</code></li>
+<li>sharp 轉 WebP q80</li>
+<li>刪掉 public 的 PNG</li>
+<li>掃所有 <code>public/**/*.html</code>、把 .png 引用改成 .webp</li>
+</ol>
+<p>第一次跑 → 0 張壓縮。一片靜悄悄。</p>
+<p>加 console.log 才發現：<strong>hexo <code>after_generate</code> 比較像 route 生成後的 hook、不是 public/ 寫完後的 hook</strong>。filter 觸發時 routes 已經生成（in-memory）但 hexo-cli 還沒把它們寫到 <code>public/</code>。我從 disk 讀，當然 ENOENT。</p>
+<p>正解是用 <code>hexo.route</code> API 操作 in-memory routes：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line">hexo.<span class="property">extend</span>.<span class="property">filter</span>.<span class="title function_">register</span>(<span class="string">&#x27;after_generate&#x27;</span>, <span class="keyword">async</span> <span class="keyword">function</span> (<span class="params"></span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> route = hexo.<span class="property">route</span>;</span><br><span class="line">  <span class="keyword">const</span> pngPaths = route.<span class="title function_">list</span>().<span class="title function_">filter</span>(<span class="function"><span class="params">p</span> =&gt;</span></span><br><span class="line">    <span class="regexp">/^images\/posts\/.*\.png$/i</span>.<span class="title function_">test</span>(p)</span><br><span class="line">  );</span><br><span class="line">  <span class="keyword">for</span> (<span class="keyword">const</span> pngPath <span class="keyword">of</span> pngPaths) &#123;</span><br><span class="line">    <span class="keyword">const</span> pngBuf = <span class="keyword">await</span> <span class="title function_">routeToBuffer</span>(route, pngPath);</span><br><span class="line">    <span class="keyword">const</span> webpBuf = <span class="keyword">await</span> <span class="title function_">sharp</span>(pngBuf).<span class="title function_">webp</span>(&#123; <span class="attr">quality</span>: <span class="number">80</span> &#125;).<span class="title function_">toBuffer</span>();</span><br><span class="line">    <span class="keyword">const</span> webpPath = pngPath.<span class="title function_">replace</span>(<span class="regexp">/\.png$/</span>, <span class="string">&#x27;.webp&#x27;</span>);</span><br><span class="line">    route.<span class="title function_">set</span>(webpPath, webpBuf);</span><br><span class="line">    route.<span class="title function_">remove</span>(pngPath);</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="comment">// 接著用 route.list() + route.get() + route.set()</span></span><br><span class="line">  <span class="comment">// 改寫所有 .html / .xml route 的 .png 引用 → .webp</span></span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
+<p>（完整實作我放在 <code>scripts/cover-to-webp.js</code>。實際版本還保留了「filter 永不讓 build 失敗」「單張失敗保留 PNG 跳過該檔 HTML 改寫」這些 fail-safe 邊界，我整理過。）</p>
+<p>第二次跑：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[cover-to-webp] 35 壓縮 / 0 失敗，84.3MB → 6.0MB (saved 93%)，12.9s</span><br></pre></td></tr></table></figure>
+<p>84MB → 6MB，平均 171KB 一張、目視看不出差別。source 那邊 PNG 留底沒動、frontmatter 的 <code>cover:</code> 路徑也照舊寫 .png 不用改——build 階段在 in-memory 換成 WebP。deploy 出去的 <code>public/</code> 只有 WebP、PNG 永遠只活在 source、不會兩份大圖一起發。</p>
+<h2 id="最終成果">最終成果</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>狀態</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>整頁 cross-fade 換頁過場</td>
+<td>✅ 上線</td>
+</tr>
+<tr>
+<td>cover image morph（iOS 相簿風）</td>
+<td>❌ 收手</td>
+</tr>
+<tr>
+<td>cover PNG → WebP 自動壓縮</td>
+<td>✅ 84MB → 6MB</td>
+</tr>
+</tbody>
+</table>
+<p>下班 2 小時 budget 跑了大概三倍時間。「進階款 morph」沒成、但「沒在計畫內的副產品」反而是這次最大收益——每個讀者現在每頁少載 ~2MB，LCP 理論上會跟著改善（沒做正式量測，單純從下載差距推算）。</p>
+<h2 id="學到什麼">學到什麼</h2>
+<p>幾個我會帶到下次的：</p>
+<p>主題客製不要碰 node_modules、但要意識到 inject 也是有極限的。第一階段 cross-fade 純 CSS、零耦合、升級不會壞，這是健康的 inject。第二階段 morph 要 DOM 注入抽 bg-layer，這已經在「改主題渲染後的 DOM 結構」，Butterfly 6.x 出來大概就會撞到。同樣是 inject、技術債的量級差很多。</p>
+<p><strong>炫效果常是發現真效能病的觸發點。</strong> 為了 morph 跑去抓圖大小，順手治了載入慢的真病。如果今天不是想做 morph，我可能再過半年都不會發現自己藏了 84MB 圖片巨石。</p>
+<p>Hexo <code>after_generate</code> filter 不能讀 public/。它在 routes 寫到 disk 之前觸發、要用 <code>hexo.route</code> API 操作 in-memory。這條我這次踩過了、以後就不會再忘。</p>
+<hr>
+<p>下次我會直接從「先量真實成本」開始，而不是「先做炫效果」。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Hexo/">Hexo</a></li><li><a href="/tags/%E6%95%88%E8%83%BD%E5%84%AA%E5%8C%96/">效能優化</a></li><li><a href="/tags/View-Transition-API/">View Transition API</a></li><li><a href="/tags/WebP/">WebP</a></li><li><a href="/tags/Butterfly-%E4%B8%BB%E9%A1%8C/">Butterfly 主題</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/b225451/">https://kyosora.github.io/posts/b225451/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fb225451%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fb225451%2F&amp;text=Hexo%20blog%20%E6%83%B3%E5%8A%A0%20iOS%20%E9%A2%A8%E7%82%AB%E9%81%8E%E5%A0%B4%EF%BC%9F%E8%B7%91%E5%8D%8A%E5%A4%A9%20morph%20%E6%B2%92%E6%88%90%EF%BC%8C%E5%8F%8D%E8%80%8C%E7%99%BC%E7%8F%BE%E8%87%AA%E5%B7%B1%E8%97%8F%E4%BA%86%2084MB%20%E5%9C%96%E7%89%87%E5%B7%A8%E7%9F%B3" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fb225451%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/b225451/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/b225451/" data-title="Hexo blog 想加 iOS 風炫過場？跑半天 morph 沒成，反而發現自己藏了 84MB 圖片巨石" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/2745f1c7/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Loop Engineering 沒那麼神：我跑半年 agent loop，真正的工程全在沒人拍貼文的那半</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/a8143cdc/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">「學術已死，只是還沒辦葬禮」——下一個是工程師</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/7cf056d5/">
+          <img src="/images/posts/nikke-launcher-cdn-sri-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI</span>
+          <span class="related-date">2026-11-05</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dd7829e1/">
+          <img src="https://images.unsplash.com/photo-1461749280684-dccba630e2f6" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">寫 HEXO 部落格更有效率！跨平台桌面編輯器推薦</span>
+          <span class="related-date">2024-12-21</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c9052232/">
+          <img src="/images/posts/legacy-c9052232-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Hexo 圖片外掛套件使用教學與踩雷指南</span>
+          <span class="related-date">2024-11-07</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/b5f6bf3b/">
+          <img src="/images/posts/legacy-b5f6bf3b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">用於快速建立個人博客的強大工具-Hexo</span>
+          <span class="related-date">2024-01-26</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/b225451/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

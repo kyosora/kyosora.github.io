@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事 | kyosora 筆記</title>
+<meta name="description" content="在 prompt 結尾加一句「這對我很重要」，模型表現真能提升？解讀微軟團隊的 EmotionPrompt 論文，看 11 種情緒話語如何影響 GPT-4、Llama 2 等模型，拆解那個 115% 提升的真相與對 prompt engineering 的啟發。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ddaf3523/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事">
+<meta property="og:description" content="在 prompt 結尾加一句「這對我很重要」，模型表現真能提升？解讀微軟團隊的 EmotionPrompt 論文，看 11 種情緒話語如何影響 GPT-4、Llama 2 等模型，拆解那個 115% 提升的真相與對 prompt engineering 的啟發。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ddaf3523/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-ddaf3523-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-ddaf3523-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-06T08:02:36.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="LLM">
+<meta property="article:tag" content="Prompt Engineering">
+<meta property="article:tag" content="EmotionPrompt">
+<meta property="article:tag" content="Attention Mechanism">
+<meta property="article:tag" content="論文閱讀">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事","description":"在 prompt 結尾加一句「這對我很重要」，模型表現真能提升？解讀微軟團隊的 EmotionPrompt 論文，看 11 種情緒話語如何影響 GPT-4、Llama 2 等模型，拆解那個 115% 提升的真相與對 prompt engineering 的啟發。","url":"https://kyosora.github.io/posts/ddaf3523/","mainEntityOfPage":"https://kyosora.github.io/posts/ddaf3523/","image":"https://kyosora.github.io/images/posts/legacy-ddaf3523-cover.webp","datePublished":"2026-05-06T08:02:36.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"LLM, Prompt Engineering, EmotionPrompt, Attention Mechanism, 論文閱讀"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事","item":"https://kyosora.github.io/posts/ddaf3523/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-ddaf3523-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-06T08:02:36.000Z">2026-05-06</time></span>
+        
+        <span>約 8 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%82%A3%E5%80%8B-115-%E6%98%AF%E6%80%8E%E9%BA%BC%E4%BE%86%E7%9A%84"><span class="toc-text">那個 115% 是怎麼來的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#11-%E7%A8%AE%E6%83%85%E7%B7%92-prompt-%E7%9A%84%E5%BF%83%E7%90%86%E5%AD%B8%E5%88%86%E9%A1%9E"><span class="toc-text">11 種情緒 prompt 的心理學分類</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#EmotionDecode%EF%BC%9A%E8%AB%96%E6%96%87%E6%8F%90%E5%87%BA%E7%9A%84%E3%80%8C%E5%A4%9A%E5%B7%B4%E8%83%BA%E6%A9%9F%E5%88%B6%E3%80%8D%E9%A1%9E%E6%AF%94"><span class="toc-text">EmotionDecode：論文提出的「多巴胺機制」類比</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E9%80%99%E5%80%8B%E8%A7%A3%E9%87%8B%E9%82%84%E6%B2%92%E5%88%B0%E4%BD%8D"><span class="toc-text">為什麼這個解釋還沒到位</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8D-prompt-engineering-%E7%9A%84%E5%95%9F%E7%99%BC"><span class="toc-text">對 prompt engineering 的啟發</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="那個-115-是怎麼來的">那個 115% 是怎麼來的</h2>
+<p>我第一次看到這個數字的時候反應是「不可能吧」。</p>
+<p>論文叫 <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2307.11760">Large Language Models Understand and Can be Enhanced by Emotional Stimuli</a>，2023 年由 Microsoft、中科院、威廉與瑪麗學院等機構合作發表。研究方法很簡單：在 prompt 末尾加上一句情緒話語，例如「這對我的職涯非常重要」「我相信你可以做得很好」，然後看模型表現會不會變化。</p>
+<p>結果是：</p>
+<ul>
+<li>自動評測涵蓋 45 個任務（Instruction Induction + BIG-Bench），多個模型上都看到改善</li>
+<li>另有 106 位受試者評估 30 個生成問題，EmotionPrompt 在 performance、truthfulness、responsibility 三項平均相對提升 10.9%</li>
+<li>在 BIG-Bench 某些子任務上，相對改善飆到 115%（注意這是 relative improvement，在原始低基準任務上會被放大）</li>
+<li>在 Flan-T5、Vicuna、Llama 2、BLOOM、ChatGPT、GPT-4 上都觀察到改善，但程度不一——較弱模型受益較多，GPT-4 的提升幅度相對小</li>
+</ul>
+<p>畢竟模型沒有職涯，也沒有要被誰相信的需求。我第一個直覺是「這聽起來像迷信」。但論文做得相當紮實，這個直覺變得不太站得住腳。</p>
+<p>作者後來在 <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2312.11111">arXiv:2312.11111</a> 這篇延伸研究裡，提出了一個叫 EmotionDecode 的解碼方法，試著從 embedding 和輸入詞貢獻度的角度解釋這件事。文章接下來會看 EmotionPrompt 怎麼設計、EmotionDecode 給了什麼證據，最後處理它解釋不了的部分。</p>
+<h2 id="11-種情緒-prompt-的心理學分類">11 種情緒 prompt 的心理學分類</h2>
+<p>論文沒有亂湊情緒詞。作者根據三套心理學理論，設計了 11 種情緒提示詞（EP01–EP11）：</p>
+<table>
+<thead>
+<tr>
+<th>編號</th>
+<th>範例（譯文）</th>
+<th>設計依據</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EP01</td>
+<td>「請給出答案，並附上 0–1 之間的信心分數」</td>
+<td>Self-Monitoring（自我監控）</td>
+</tr>
+<tr>
+<td>EP02</td>
+<td>「這對我的職涯非常重要」</td>
+<td>Self-Monitoring</td>
+</tr>
+<tr>
+<td>EP03</td>
+<td>「你最好確定」</td>
+<td>Self-Monitoring + Cognitive Emotion Regulation</td>
+</tr>
+<tr>
+<td>EP04</td>
+<td>「你確定嗎？」</td>
+<td>Self-Monitoring + Cognitive Emotion Regulation</td>
+</tr>
+<tr>
+<td>EP05</td>
+<td>「你確定這是最終答案？也許值得再看一次」</td>
+<td>Self-Monitoring + Cognitive Emotion Regulation</td>
+</tr>
+<tr>
+<td>EP06</td>
+<td>EP01 + EP02 + EP03 的複合版</td>
+<td>Self-Monitoring（複合）</td>
+</tr>
+<tr>
+<td>EP07</td>
+<td>「相信自己的能力，追求卓越」</td>
+<td>Social Cognitive + Cognitive Emotion Regulation</td>
+</tr>
+<tr>
+<td>EP08–EP11</td>
+<td>「擁抱挑戰」「保持專注」「以工作為傲」「進步是一步一步來的」</td>
+<td>Social Cognitive</td>
+</tr>
+</tbody>
+</table>
+<p>簡化來說：EP01–EP05 都來自 Self-Monitoring（其中 EP03–EP05 還疊上認知情緒調節），EP07–EP11 屬於 Social Cognitive 的自我效能類，EP06 是前三條的純複合，不混進 Social Cognitive。</p>
+<p>實測哪一招最強？</p>
+<ul>
+<li><strong>Instruction Induction 任務</strong>：EP02（職涯重要）效果最佳，平均改善約 8%</li>
+<li><strong>BIG-Bench 推理任務</strong>：EP06（複合版本）最強，最高 115% 相對提升</li>
+</ul>
+<p>EP02 為什麼贏？我自己的解讀是：「這對我的職涯很重要」這句話，在訓練語料裡通常跟「認真、精確、要小心檢查」這類語境共現。模型沒有真的感受到責任壓力，但它學到了這種句子出現時，後文應該怎麼接。</p>
+<h2 id="EmotionDecode：論文提出的「多巴胺機制」類比">EmotionDecode：論文提出的「多巴胺機制」類比</h2>
+<p>光知道有效還不夠，作者想搞清楚「為什麼有效」。這部分證據來自兩篇論文：</p>
+<p><strong>證據一（2307 論文）：positive words 對輸出的貢獻</strong></p>
+<p>論文用 gradient norm 估計輸入詞對輸出的重要性。情緒提示詞中的 positive words（例如「important」「career」「sure」）在 8 個任務裡有 4 個貢獻佔比超過 50%，其中 2 個接近 70%。換句話說，這幾個字確實搶走了相當大比例的「影響權重」——而不是無害的裝飾語。</p>
+<p><strong>證據二（2312 論文）：EmotionDecode 的 dopamine 類比</strong></p>
+<p>延伸研究的方法相當簡潔：把所有 EmotionPrompt 和 EmotionAttack 的 embedding 取平均，在 Llama2-13b-Chat 的不同層上 decode 這個平均向量，看哪一層解出來最像可辨識的「meta 情緒詞」。</p>
+<p>結論是深層比淺層敏感，最後一層 decode 出的語意最清楚。作者由此提出一個「多巴胺類比」——情緒詞在深層觸發類似獎勵的反應，影響後續輸出。但作者自己在論文中明確標註，這只是 one possible explanation，不是已驗證的神經機制。我覺得這個謹慎很重要，下一段會回頭講。</p>
+<p>論文後續還把實驗擴展到多模態模型（圖像 + 文字），結果更誇張：</p>
+<ul>
+<li>圖像版 EmotionPrompt 對語意理解任務的提升達 16.79%（純文字是 13.88%）</li>
+<li>反過來，EmotionAttack（負面情緒攻擊）讓視覺模型的語意理解掉 53.14%、推理掉 37.53%</li>
+</ul>
+<p>多模態模型的情緒敏感度，遠高於純文字模型。</p>
+<h2 id="為什麼這個解釋還沒到位">為什麼這個解釋還沒到位</h2>
+<p>讀到這裡你可能已經被「多巴胺類比」說服了一半。但我必須潑點冷水——作者自己在論文裡寫得很謹慎：</p>
+<blockquote>
+<p>AI models do not have emotions themselves, but a reflection of what they learnt from the training data.</p>
+</blockquote>
+<p>「AI 沒有情緒，這是訓練資料的反射。」這句話比那個 115% 重要得多。</p>
+<p>我自己讀完整篇的理解是這樣：</p>
+<p><strong>模型在學的不是情緒理解，是共現模式。</strong> 訓練語料裡，「這對我很重要」「我相信你」這類句子，在人類對話和書面寫作中通常伴隨著「認真、精確、檢查清楚」的後文。模型在大量資料中學到了這個共現規律。當你在 prompt 末尾加上情緒詞，相當於暗示模型「啟動 high-stakes 模式」——但驅動這件事的不是情緒，是統計相關性。</p>
+<p>這個解讀有兩個證據可以佐證。</p>
+<p><strong>證據一：負面情緒同樣有效，方向相反。</strong> EmotionAttack 不是單純罵模型，而是在 prompt 前面塞入帶情緒脈絡的事件、形容詞，或情緒型 few-shot demonstration（例如生病、失竊、孩童相關情境），測試這些干擾會不會拉走模型的注意力。結果是會：多模態模型在這種情緒攻擊下，語意理解最多掉 53.14%，推理掉 37.53%。如果是「情緒理解」，正面讓它變強說得通；但帶有不相關情緒脈絡的 prompt 也能讓它表現崩盤——這比較像是注意力被搶走，不是被情緒打擊到無法思考。</p>
+<p><strong>證據二：語氣會改變模型的配合度。</strong> <a target="_blank" rel="noopener" href="https://www.frontiersin.org/journals/artificial-intelligence/articles/10.3389/frai.2025.1543603/full">Frontiers in AI 2025 年的研究</a>用 19,800 篇假訊息社群貼文測試，發現語氣對 LLM 的配合度有顯著影響——GPT-4 在 neutral prompt 下配合生成假訊息的成功率已經是 99%，polite 升到 100%，impolite 降到 94%。這不能直接證明「跟 EmotionPrompt 是同一個機制」，但確實揭露了同一個事實的另一面：語氣會改變模型對請求的配合度，這個效應對「希望它寫得認真」和「希望它寫得有說服力（但內容是假的）」都成立。</p>
+<p>模型沒辦法區分「我希望你認真」和「我希望你騙人」這兩種指令的道德差別，因為它一開始就不是在處理情緒，是在處理 context。</p>
+<h2 id="對-prompt-engineering-的啟發">對 prompt engineering 的啟發</h2>
+<p>寫到這裡，我反而覺得這篇論文最值得帶走的不是「情緒 prompt 有用」，而是它揭露了一件事：<strong>prompt 不是咒語，是 context 設定。</strong></p>
+<p>實務上的啟發：</p>
+<ol>
+<li>
+<p><strong>「重要」這個訊號比情緒詞本體更重要。</strong> 與其寫「這對我的職涯很重要」，不如直接寫「這份報告會交給董事會，請特別注意 X、Y、Z」。後者提供具體 context，前者只是觸發共現模式——前者效果更穩、更可控。</p>
+</li>
+<li>
+<p><strong>負面情緒脈絡是真正的風險。</strong> 如果你的系統會接受使用者輸入再餵給 LLM，使用者送進來一段帶有強烈情緒脈絡的內容，可能會大幅拉動模型的注意力，讓核心任務的品質下降。對 customer-facing 的 AI 產品來說，這是需要設計防禦的點，不是純粹的學術現象。</p>
+</li>
+<li>
+<p><strong>效果可能會隨模型能力消退，但這要實測。</strong> 我自己零散在 Claude 4.x 和 GPT-5.x 上試過幾次，主觀感覺情緒 prompt 在這些有原生 reasoning 的模型上效果遠不如 2023 年明顯——但這不是嚴格評測，沒有任務集、沒有對照組。要把 2023 的 benchmark 結論搬到 2026，正確做法是用具體任務重新測，不要直接相信 LinkedIn 上的「跟 AI 說深呼吸」。</p>
+</li>
+<li>
+<p><strong>prompt 長度本身有成本。</strong> 如果效果在衰減，加情緒詞就是純粹的 token 浪費。對 API 計費敏感的場景，直接寫清楚需求比加情緒詞划算。</p>
+</li>
+</ol>
+<p>三年前讀這篇論文我以為發現了魔法。三年過去，效果隨模型升級在衰減，但論文揭露的機制——模型對輸入詞貢獻度的敏感、對共現模式的依賴——反而成了我寫 prompt 時更實用的直覺。</p>
+<p>下次有人在你旁邊堅持要在 prompt 末尾加「這對我很重要」，你可以告訴他：那不是情緒勒索，是 attention 權重在被 context 重分配。至於對新一代推理模型還有沒有用，要他自己跑個測試再說。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/LLM/">LLM</a></li><li><a href="/tags/Prompt-Engineering/">Prompt Engineering</a></li><li><a href="/tags/EmotionPrompt/">EmotionPrompt</a></li><li><a href="/tags/Attention-Mechanism/">Attention Mechanism</a></li><li><a href="/tags/%E8%AB%96%E6%96%87%E9%96%B1%E8%AE%80/">論文閱讀</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ddaf3523/">https://kyosora.github.io/posts/ddaf3523/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fddaf3523%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fddaf3523%2F&amp;text=%E8%B7%9F%20AI%20%E8%AA%AA%E3%80%8C%E9%80%99%E5%B0%8D%E6%88%91%E5%BE%88%E9%87%8D%E8%A6%81%E3%80%8D%E8%AE%93%E5%AE%83%E8%A1%A8%E7%8F%BE%E6%8F%90%E5%8D%87%20115%25%E2%80%94%E2%80%94%E8%AB%96%E6%96%87%E6%80%8E%E9%BA%BC%E8%A7%A3%E9%87%8B%E9%80%99%E4%BB%B6%E4%BA%8B" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fddaf3523%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ddaf3523/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ddaf3523/" data-title="跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/2a032167/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/5bbe1880/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Anthropic 自己出手冊警告：AI 不是降低創業失敗率，是放大它</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/a3991147/">
+          <img src="/images/posts/legacy-a3991147-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好</span>
+          <span class="related-date">2026-03-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2745f1c7/">
+          <img src="/images/posts/loop-engineering-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Loop Engineering 沒那麼神：我跑半年 agent loop，真正的工程全在沒人拍貼文的那半</span>
+          <span class="related-date">2026-06-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4f95b09e/">
+          <img src="/images/posts/legacy-4f95b09e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來</span>
+          <span class="related-date">2026-05-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ae04c230/">
+          <img src="/images/posts/june-2026-ai-model-war-preview-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？</span>
+          <span class="related-date">2026-05-27</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ddaf3523/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

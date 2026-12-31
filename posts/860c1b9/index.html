@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案 | kyosora 筆記</title>
+<meta name="description" content="資料夾塞了兩百多萬個檔案，用檔案總管刪到整台卡死？改用一支 Windows 批次檔，靠 robocopy 鏡像空目錄，跳過檔案總管的資源回收桶計算與 GUI 進度開銷，快速清空超大資料夾。本文附完整 bat 程式碼、使用步驟、原理說明與安全提示。">
+<link rel="canonical" href="https://kyosora.github.io/posts/860c1b9/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案">
+<meta property="og:description" content="資料夾塞了兩百多萬個檔案，用檔案總管刪到整台卡死？改用一支 Windows 批次檔，靠 robocopy 鏡像空目錄，跳過檔案總管的資源回收桶計算與 GUI 進度開銷，快速清空超大資料夾。本文附完整 bat 程式碼、使用步驟、原理說明與安全提示。">
+<meta property="og:url" content="https://kyosora.github.io/posts/860c1b9/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-860c1b9-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-860c1b9-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-09-19T09:14:05.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="批次檔">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案","description":"資料夾塞了兩百多萬個檔案，用檔案總管刪到整台卡死？改用一支 Windows 批次檔，靠 robocopy 鏡像空目錄，跳過檔案總管的資源回收桶計算與 GUI 進度開銷，快速清空超大資料夾。本文附完整 bat 程式碼、使用步驟、原理說明與安全提示。","url":"https://kyosora.github.io/posts/860c1b9/","mainEntityOfPage":"https://kyosora.github.io/posts/860c1b9/","image":"https://kyosora.github.io/images/posts/legacy-860c1b9-cover.webp","datePublished":"2024-09-19T09:14:05.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"批次檔"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案","item":"https://kyosora.github.io/posts/860c1b9/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-860c1b9-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-09-19T09:14:05.000Z">2024-09-19</time></span>
+        
+        <span>約 3 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%E6%8F%8F%E8%BF%B0"><span class="toc-text">問題描述</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88%EF%BC%9A%E4%BD%BF%E7%94%A8%E6%89%B9%E6%AC%A1%E6%AA%94"><span class="toc-text">解決方案：使用批次檔</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%A6%82%E4%BD%95%E4%BD%BF%E7%94%A8%E9%80%99%E5%80%8B%E6%89%B9%E6%AC%A1%E6%AA%94"><span class="toc-text">如何使用這個批次檔</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E9%80%99%E5%80%8B%E6%96%B9%E6%B3%95%E6%9C%89%E6%95%88"><span class="toc-text">為什麼這個方法有效</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E5%85%A8%E6%8F%90%E7%A4%BA"><span class="toc-text">安全提示</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="問題描述">問題描述</h2>
+<p>資料夾裡累積了超過兩百萬個檔案。透過 Windows 檔案總管直接刪除，系統會卡死，沒有回應。Windows 在計算資源回收桶確認與 GUI 進度時開銷極大，檔案數量一多就撐不住。</p>
+<h2 id="解決方案：使用批次檔">解決方案：使用批次檔</h2>
+<p>以下是使用的批次檔程式碼：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br></pre></td><td class="code"><pre><span class="line">@echo off</span><br><span class="line">setlocal enabledelayedexpansion</span><br><span class="line"></span><br><span class="line">set &quot;folder_path=%~dp0&quot;</span><br><span class="line"></span><br><span class="line">echo 警告：此批次檔案將快速刪除以下資料夾中的所有檔案和子資料夾：</span><br><span class="line">echo %folder_path%</span><br><span class="line">echo.</span><br><span class="line">echo 請確認這是您想要清空的正確資料夾。</span><br><span class="line">echo 按 Y 繼續，或按任意其他鍵取消操作。</span><br><span class="line">set /p confirm=確認刪除 (Y/N)? </span><br><span class="line"></span><br><span class="line">if /i &quot;%confirm%&quot; neq &quot;Y&quot; (</span><br><span class="line">    echo 操作已取消。</span><br><span class="line">    goto :EOF</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line">echo.</span><br><span class="line">echo 正在快速刪除所有內容，請稍候...</span><br><span class="line"></span><br><span class="line">pushd &quot;%folder_path%&quot;</span><br><span class="line"></span><br><span class="line">:: 使用 robocopy 來快速清空資料夾</span><br><span class="line">mkdir empty_temp</span><br><span class="line">robocopy empty_temp . /mir /mt:32</span><br><span class="line"></span><br><span class="line">:: 刪除臨時資料夾</span><br><span class="line">rmdir empty_temp</span><br><span class="line"></span><br><span class="line">popd</span><br><span class="line"></span><br><span class="line">echo 所有內容已被刪除。</span><br><span class="line"></span><br><span class="line">echo.</span><br><span class="line">echo 按任意鍵退出。</span><br><span class="line">pause &gt; nul</span><br></pre></td></tr></table></figure>
+<h2 id="如何使用這個批次檔">如何使用這個批次檔</h2>
+<ol>
+<li>將上面的程式碼複製到文字編輯器（如記事本）。</li>
+<li>存成 <code>.bat</code> 格式，例如 <code>fast_delete_all.bat</code>。</li>
+<li>把這個 <code>.bat</code> 檔放進想要清空的資料夾。</li>
+<li>雙擊執行。</li>
+<li>仔細閱讀警告訊息，確認路徑正確。</li>
+<li>確認無誤後輸入 <code>Y</code> 並按 Enter。</li>
+</ol>
+<blockquote>
+<p><strong>注意：</strong> Windows 不允許刪除正在執行中的程式，所以執行完畢後資料夾內仍會殘留這支 <code>.bat</code> 檔本身，需手動刪除。</p>
+</blockquote>
+<h2 id="為什麼這個方法有效">為什麼這個方法有效</h2>
+<p>核心是 <code>robocopy</code>（Robust File Copy），Windows 內建的強大檔案複製工具。這裡用它把空資料夾鏡像到目標，讓目標多出來的所有檔案都被清除。</p>
+<p><code>/mir</code> 讓 robocopy 將目標資料夾鏡像成與空來源一致，因此目標中所有多餘的檔案都會被刪除。比直接在檔案總管刪除快的原因，是跳過了 GUI 的縮圖運算、資源回收桶確認及進度回報等 shell 開銷——每個檔案的刪除系統呼叫本身同樣是逐一執行的。<code>/mt:32</code> 開啟多執行緒，對以複製為主的情境效果顯著；不過在這個純刪除（purge）的使用情境下，加速效果有限，主要還是靠前述跳過 shell 開銷的優勢。</p>
+<p><strong>關於 exit code：</strong> robocopy 在純刪除操作後 exit code 通常是 1 或 3（非 0），若在外層腳本以 <code>errorlevel</code> 判斷成敗，會誤判為失敗。如果需要讓外層腳本正確判讀，可在 bat 最後加一行 <code>exit /b 0</code>。</p>
+<p><strong>關於重複執行：</strong> 若 <code>empty_temp</code> 目錄已存在（例如上次執行時 <code>rmdir</code> 失敗），robocopy 仍可正常執行，不會 fail。但如果目錄非空，它的內容反而會被鏡像進來。保險起見，可在 <code>mkdir</code> 前加一行防禦：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">if exist empty_temp rd /s /q empty_temp</span><br></pre></td></tr></table></figure>
+<h2 id="安全提示">安全提示</h2>
+<p>使用前請注意：</p>
+<ol>
+<li>務必確認 bat 放在正確的資料夾——腳本以自身所在位置（<code>%~dp0</code>）為操作目標。</li>
+<li>這個批次檔會刪除資料夾內的所有內容，包括子資料夾與隱藏檔案，無法復原。</li>
+<li>執行前先備份重要資料。</li>
+</ol>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/%E6%89%B9%E6%AC%A1%E6%AA%94/">批次檔</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/860c1b9/">https://kyosora.github.io/posts/860c1b9/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F860c1b9%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F860c1b9%2F&amp;text=%E5%A6%82%E4%BD%95%E5%BF%AB%E9%80%9F%E5%88%AA%E9%99%A4%E5%8C%85%E5%90%AB%E6%95%B8%E7%99%BE%E8%90%AC%E6%96%87%E4%BB%B6%E7%9A%84%E8%B3%87%E6%96%99%E5%A4%BE%EF%BC%9AWindows%20%E6%89%B9%E6%AC%A1%E6%AA%94%E6%A1%88%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F860c1b9%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/860c1b9/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/860c1b9/" data-title="如何快速刪除包含數百萬文件的資料夾：Windows 批次檔案解決方案" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/dacc99e3/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">SQL中的CASE語法：強大而靈活的條件表達式</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/8df7e6a/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">使用 Python 和 FFmpeg 打造簡易影片轉換器</span>
+    </a>
+    
+  </nav>
+  
+
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/860c1b9/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

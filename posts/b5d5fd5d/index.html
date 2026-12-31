@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL 查詢優化案例研究：提升水位監測系統性能 | kyosora 筆記</title>
+<meta name="description" content="五百萬筆水位資料讓查詢逾時、LINE 警報狂響怎麼辦？這篇實戰拆解如何重構子查詢、加上 24 小時時間過濾與覆蓋索引，把約一分鐘的查詢壓到一秒、效能提升逾 98%，給被慢查詢拖垮的後端與資料庫工程師。">
+<link rel="canonical" href="https://kyosora.github.io/posts/b5d5fd5d/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SQL 查詢優化案例研究：提升水位監測系統性能">
+<meta property="og:description" content="五百萬筆水位資料讓查詢逾時、LINE 警報狂響怎麼辦？這篇實戰拆解如何重構子查詢、加上 24 小時時間過濾與覆蓋索引，把約一分鐘的查詢壓到一秒、效能提升逾 98%，給被慢查詢拖垮的後端與資料庫工程師。">
+<meta property="og:url" content="https://kyosora.github.io/posts/b5d5fd5d/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-b5d5fd5d-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-b5d5fd5d-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-08-20T07:38:16.000Z">
+<meta property="article:modified_time" content="2026-12-31T06:42:20.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="SQL優化">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"SQL 查詢優化案例研究：提升水位監測系統性能","description":"五百萬筆水位資料讓查詢逾時、LINE 警報狂響怎麼辦？這篇實戰拆解如何重構子查詢、加上 24 小時時間過濾與覆蓋索引，把約一分鐘的查詢壓到一秒、效能提升逾 98%，給被慢查詢拖垮的後端與資料庫工程師。","url":"https://kyosora.github.io/posts/b5d5fd5d/","mainEntityOfPage":"https://kyosora.github.io/posts/b5d5fd5d/","image":"https://kyosora.github.io/images/posts/legacy-b5d5fd5d-cover.webp","datePublished":"2024-08-20T07:38:16.000Z","dateModified":"2026-12-31T06:42:20.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"SQL優化"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"SQL 查詢優化案例研究：提升水位監測系統性能","item":"https://kyosora.github.io/posts/b5d5fd5d/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-b5d5fd5d-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">SQL 查詢優化案例研究：提升水位監測系統性能</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-08-20T07:38:16.000Z">2024-08-20</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%83%8C%E6%99%AF"><span class="toc-text">背景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%88%9D%E5%A7%8B%E6%83%85%E6%B3%81"><span class="toc-text">初始情況</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%B3%BB%E7%B5%B1%E6%A6%82%E6%B3%81"><span class="toc-text">系統概況</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%8E%9F%E5%A7%8B%E6%9F%A5%E8%A9%A2"><span class="toc-text">原始查詢</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%84%AA%E5%8C%96%E9%81%8E%E7%A8%8B"><span class="toc-text">優化過程</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F-1%EF%BC%9A%E9%87%8D%E6%A7%8B%E5%AD%90%E6%9F%A5%E8%A9%A2%E4%B8%A6%E5%8A%A0%E6%99%82%E9%96%93%E9%81%8E%E6%BF%BE"><span class="toc-text">步驟 1：重構子查詢並加時間過濾</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F-2%EF%BC%9A%E5%BB%BA%E8%A6%86%E8%93%8B%E7%B4%A2%E5%BC%95"><span class="toc-text">步驟 2：建覆蓋索引</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%84%AA%E5%8C%96%E7%B5%90%E6%9E%9C"><span class="toc-text">優化結果</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E6%95%88%E6%9E%9C%E9%80%99%E9%BA%BC%E6%98%8E%E9%A1%AF"><span class="toc-text">為什麼效果這麼明顯</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BE%8C%E7%BA%8C%E5%BB%BA%E8%AD%B0"><span class="toc-text">後續建議</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="背景">背景</h2>
+<p>水位監測系統的主查詢開始出現「執行逾時到期。在作業完成之前超過逾時等待的時間，或是伺服器未回應。」，這是應用層的 CommandTimeout（預設 30 秒），一旦觸發就連帶觸發 LINE 通知錯誤，警報不斷。</p>
+<h2 id="初始情況">初始情況</h2>
+<h3 id="系統概況">系統概況</h3>
+<ul>
+<li>共 120 個監測站點（stt_no）</li>
+<li>每 10 分鐘向 <code>StationHistory</code> 匯入一次資料，觀察時已累積逾 500 萬筆</li>
+<li>需要查詢每個站點最近 24 小時的最新一筆</li>
+</ul>
+<h3 id="原始查詢">原始查詢</h3>
+<p>執行時間約 1 分鐘以上：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="keyword">DISTINCT</span> </span><br><span class="line">    WL.[ID], WL.[stt_name], <span class="comment">/* 其他欄位 ... */</span></span><br><span class="line">    WLH.[measure_time], WLH.[val], WLH.[Status], WLH.cstatus, WLH.[Epower], WLH.nodata</span><br><span class="line"><span class="keyword">FROM</span> [dbo].[Station] WL</span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> [dbo].[Station_detailed_View] WLD </span><br><span class="line">    <span class="keyword">ON</span> WL.[stt_name] <span class="operator">=</span> WLD.[MonitoringStationNumber]</span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> [ID], [stt_no], [dev_id], [measure_time], [val], [Status], [cstatus], [nodata], [power] <span class="keyword">AS</span> Epower, </span><br><span class="line">    <span class="built_in">ROW_NUMBER</span>() <span class="keyword">OVER</span> (<span class="keyword">PARTITION</span> <span class="keyword">BY</span> [stt_no] <span class="keyword">ORDER</span> <span class="keyword">BY</span> [measure_time] <span class="keyword">DESC</span>) <span class="keyword">AS</span> row_num </span><br><span class="line">    <span class="keyword">FROM</span> [dbo].[StationHistory] </span><br><span class="line">    <span class="keyword">WHERE</span> [dev_id] <span class="keyword">IS</span> <span class="keyword">NOT NULL</span></span><br><span class="line">) WLH <span class="keyword">ON</span> WL.[stt_no] <span class="operator">=</span> WLH.[stt_no] <span class="keyword">AND</span> WLH.row_num <span class="operator">=</span> <span class="number">1</span></span><br><span class="line"><span class="keyword">WHERE</span> WL.[memo2] <span class="operator">&lt;&gt;</span> <span class="string">&#x27;停用&#x27;</span> <span class="keyword">OR</span> WL.[memo2] <span class="keyword">IS</span> <span class="keyword">NULL</span>;</span><br></pre></td></tr></table></figure>
+<p>瓶頸在子查詢：它對整張 500 萬筆的 <code>StationHistory</code> 跑 <code>ROW_NUMBER()</code>，沒有時間範圍限制，也沒有索引可用。</p>
+<h2 id="優化過程">優化過程</h2>
+<h3 id="步驟-1：重構子查詢並加時間過濾">步驟 1：重構子查詢並加時間過濾</h3>
+<p>把時間條件推進子查詢，讓 <code>ROW_NUMBER()</code> 只看最近 24 小時的資料。120 個站點、每 10 分鐘一筆，24 小時最多 144 × 120 = 17,280 筆，比 500 萬少了幾個數量級：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 子查詢：只取每個站點最近 24 小時內的最新一筆</span></span><br><span class="line"><span class="keyword">SELECT</span></span><br><span class="line">    [ID], [stt_no], [dev_id], [measure_time], [val], [Status], </span><br><span class="line">    [cstatus], [nodata], [power] <span class="keyword">AS</span> Epower</span><br><span class="line"><span class="keyword">FROM</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> </span><br><span class="line">        [ID], [stt_no], [dev_id], [measure_time], [val], [Status], </span><br><span class="line">        [cstatus], [nodata], [power],</span><br><span class="line">        <span class="built_in">ROW_NUMBER</span>() <span class="keyword">OVER</span> (<span class="keyword">PARTITION</span> <span class="keyword">BY</span> [stt_no] <span class="keyword">ORDER</span> <span class="keyword">BY</span> [measure_time] <span class="keyword">DESC</span>) <span class="keyword">AS</span> row_num</span><br><span class="line">    <span class="keyword">FROM</span> [dbo].[StationHistory]</span><br><span class="line">    <span class="keyword">WHERE</span> [dev_id] <span class="keyword">IS</span> <span class="keyword">NOT NULL</span></span><br><span class="line">        <span class="keyword">AND</span> [measure_time] <span class="operator">&gt;=</span> DATEADD(<span class="keyword">HOUR</span>, <span class="number">-24</span>, GETDATE())</span><br><span class="line">) ranked</span><br><span class="line"><span class="keyword">WHERE</span> row_num <span class="operator">=</span> <span class="number">1</span></span><br></pre></td></tr></table></figure>
+<p>同時審視原始查詢對 <code>Station_detailed_View</code> 的 LEFT JOIN：那個 View 的欄位在最終 SELECT 清單中並未實際使用，屬於多餘的連接，直接移除。</p>
+<p>完整優化後的外層查詢：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="keyword">DISTINCT</span> </span><br><span class="line">    WL.[ID], WL.[stt_name], <span class="comment">/* 其他欄位 ... */</span></span><br><span class="line">    WLH.[measure_time], WLH.[val], WLH.[Status], WLH.cstatus, WLH.[Epower], WLH.nodata</span><br><span class="line"><span class="keyword">FROM</span> [dbo].[Station] WL</span><br><span class="line"><span class="keyword">LEFT</span> <span class="keyword">JOIN</span> (</span><br><span class="line">    <span class="keyword">SELECT</span></span><br><span class="line">        [ID], [stt_no], [dev_id], [measure_time], [val], [Status], </span><br><span class="line">        [cstatus], [nodata], [power] <span class="keyword">AS</span> Epower</span><br><span class="line">    <span class="keyword">FROM</span> (</span><br><span class="line">        <span class="keyword">SELECT</span> </span><br><span class="line">            [ID], [stt_no], [dev_id], [measure_time], [val], [Status], </span><br><span class="line">            [cstatus], [nodata], [power],</span><br><span class="line">            <span class="built_in">ROW_NUMBER</span>() <span class="keyword">OVER</span> (<span class="keyword">PARTITION</span> <span class="keyword">BY</span> [stt_no] <span class="keyword">ORDER</span> <span class="keyword">BY</span> [measure_time] <span class="keyword">DESC</span>) <span class="keyword">AS</span> row_num</span><br><span class="line">        <span class="keyword">FROM</span> [dbo].[StationHistory]</span><br><span class="line">        <span class="keyword">WHERE</span> [dev_id] <span class="keyword">IS</span> <span class="keyword">NOT NULL</span></span><br><span class="line">            <span class="keyword">AND</span> [measure_time] <span class="operator">&gt;=</span> DATEADD(<span class="keyword">HOUR</span>, <span class="number">-24</span>, GETDATE())</span><br><span class="line">    ) ranked</span><br><span class="line">    <span class="keyword">WHERE</span> row_num <span class="operator">=</span> <span class="number">1</span></span><br><span class="line">) WLH <span class="keyword">ON</span> WL.[stt_no] <span class="operator">=</span> WLH.[stt_no]</span><br><span class="line"><span class="keyword">WHERE</span> WL.[memo2] <span class="operator">&lt;&gt;</span> <span class="string">&#x27;停用&#x27;</span> <span class="keyword">OR</span> WL.[memo2] <span class="keyword">IS</span> <span class="keyword">NULL</span>;</span><br></pre></td></tr></table></figure>
+<h3 id="步驟-2：建覆蓋索引">步驟 2：建覆蓋索引</h3>
+<p>查詢的存取模式是「先用 <code>stt_no</code> 分組、再按 <code>measure_time</code> 降序取最新一筆」，索引鍵欄位照這個順序設：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- StationHistory：鍵欄位涵蓋過濾與排序，INCLUDE 涵蓋常用輸出欄位</span></span><br><span class="line"><span class="keyword">CREATE</span> NONCLUSTERED INDEX IX_StationHistory_stt_no_measure_time</span><br><span class="line"><span class="keyword">ON</span> [dbo].[StationHistory] ([stt_no], [measure_time] <span class="keyword">DESC</span>)</span><br><span class="line">INCLUDE ([val], [Status], [cstatus])</span><br><span class="line"><span class="keyword">WITH</span> (SORT_IN_TEMPDB <span class="operator">=</span> <span class="keyword">ON</span>);</span><br><span class="line"></span><br><span class="line"><span class="comment">-- Station：JOIN 條件用到 stt_no</span></span><br><span class="line"><span class="keyword">CREATE</span> NONCLUSTERED INDEX IX_Station_stt_name</span><br><span class="line"><span class="keyword">ON</span> [dbo].[Station] ([stt_name])</span><br><span class="line"><span class="keyword">WITH</span> (SORT_IN_TEMPDB <span class="operator">=</span> <span class="keyword">ON</span>);</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 建完索引後更新統計資訊，讓查詢最佳化工具拿到最新的分布資訊</span></span><br><span class="line"><span class="keyword">UPDATE</span> STATISTICS [dbo].[StationHistory] <span class="keyword">WITH</span> FULLSCAN;</span><br><span class="line"><span class="keyword">UPDATE</span> STATISTICS [dbo].[Station] <span class="keyword">WITH</span> FULLSCAN;</span><br></pre></td></tr></table></figure>
+<p><code>INCLUDE</code> 欄位沒有納入 <code>dev_id</code>、<code>nodata</code>、<code>power</code>，這是刻意的取捨：<code>dev_id</code> 雖出現在 WHERE（<code>IS NOT NULL</code>），但幾乎所有資料列都非 NULL，過濾效益有限；<code>nodata</code>、<code>power</code> 欄位相對較大。把這三個欄位加進 INCLUDE 會增加索引體積與維護成本。實際上因為 <code>ROW_NUMBER</code> 把結果集收窄到最多 120 筆，回表次數本來就可接受，不加 INCLUDE 是合理的。</p>
+<h2 id="優化結果">優化結果</h2>
+<p>用 <code>SET STATISTICS TIME ON</code> 量測：</p>
+<ul>
+<li>原始查詢：~60 秒</li>
+<li>優化後：~1 秒</li>
+<li>改善幅度：約 98%（60→1 秒的實測比率）</li>
+</ul>
+<p>數字背後的原理：子查詢從掃描 500 萬筆降到最多 17,280 筆，再加上覆蓋索引讓過濾階段免去大量回表，這兩個改動相乘才跑出這個數字。</p>
+<h2 id="為什麼效果這麼明顯">為什麼效果這麼明顯</h2>
+<p><strong>時間過濾推進子查詢</strong>是關鍵。原本 <code>ROW_NUMBER()</code> 要看完全部 500 萬筆才知道哪一筆是「最新的」；加了 24 小時限制之後，每個站點最多 144 筆，全部站點合計不超過 1.7 萬筆，計算量直接砍了幾個數量級。</p>
+<p><strong>索引鍵欄位順序</strong>要對。<code>(stt_no, measure_time DESC)</code> 讓 SQL Server 能針對每個 stt_no 範圍直接從最新的時間往前讀，不用排序。如果順序對調成 <code>(measure_time, stt_no)</code> 效果會差很多。</p>
+<p><strong>移除多餘 JOIN</strong>（<code>Station_detailed_View</code>）消除了一個 View 的額外展開，這個 View 本身可能含有複雜的子查詢或多層 JOIN。</p>
+<p><strong>資料分布剛好配合</strong>：120 個站點、固定 10 分鐘頻率，資料非常均勻，<code>PARTITION BY stt_no</code> 的效率最高，不會有某個 stt_no 累積異常多筆的偏態問題。</p>
+<h2 id="後續建議">後續建議</h2>
+<p><strong>定期維護</strong>：索引片段化程度超過 30% 就重建（<code>ALTER INDEX ... REBUILD</code>），統計資訊建議每週更新一次或在大量批次匯入後手動觸發。</p>
+<p><strong>資料保留策略</strong>：目前靠時間過濾迴避全表掃描，但 500 萬筆仍會讓索引維護成本持續增長。考慮只在主表保留近三個月，舊資料歸檔到歷史表。</p>
+<p><strong>查詢存放區（Query Store）監控</strong>：開啟後可以追蹤執行計畫的漂移，在計畫被換掉導致效能回退時提前發現。</p>
+<p><strong>分區表</strong>：如果資料量繼續增長到數千萬筆，按月分區配合 partition elimination 能讓時間過濾的效果更直接；但這是資料量真正成長到那個規模才需要考慮的事，目前不必急。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/SQL%E5%84%AA%E5%8C%96/">SQL優化</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/b5d5fd5d/">https://kyosora.github.io/posts/b5d5fd5d/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fb5d5fd5d%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fb5d5fd5d%2F&amp;text=SQL%20%E6%9F%A5%E8%A9%A2%E5%84%AA%E5%8C%96%E6%A1%88%E4%BE%8B%E7%A0%94%E7%A9%B6%EF%BC%9A%E6%8F%90%E5%8D%87%E6%B0%B4%E4%BD%8D%E7%9B%A3%E6%B8%AC%E7%B3%BB%E7%B5%B1%E6%80%A7%E8%83%BD" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fb5d5fd5d%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/b5d5fd5d/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/b5d5fd5d/" data-title="SQL 查詢優化案例研究：提升水位監測系統性能" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/ca226438/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">WebSocket 教學：用 Python 與 JavaScript 建一個即時聊天室</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/6c8ddd0c/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Vue3 + .NET 10 + SQL Server 的 Docker Compose 實戰</span>
+    </a>
+    
+  </nav>
+  
+
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/b5d5fd5d/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

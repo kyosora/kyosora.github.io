@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CSS實現DOM節點水平居中的多種方式 | kyosora 筆記</title>
+<meta name="description" content="比較 text-align、margin auto、Flexbox、Grid 與絕對定位加 transform 五種 CSS 水平置中寫法，說明各自的限制與適用條件，幫你依元素類型和是否已知寬度快速選對方法。">
+<link rel="canonical" href="https://kyosora.github.io/posts/12f680f0/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="CSS實現DOM節點水平居中的多種方式">
+<meta property="og:description" content="比較 text-align、margin auto、Flexbox、Grid 與絕對定位加 transform 五種 CSS 水平置中寫法，說明各自的限制與適用條件，幫你依元素類型和是否已知寬度快速選對方法。">
+<meta property="og:url" content="https://kyosora.github.io/posts/12f680f0/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-12f680f0-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-12f680f0-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-03-18T09:19:01.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="CSS">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"CSS實現DOM節點水平居中的多種方式","description":"比較 text-align、margin auto、Flexbox、Grid 與絕對定位加 transform 五種 CSS 水平置中寫法，說明各自的限制與適用條件，幫你依元素類型和是否已知寬度快速選對方法。","url":"https://kyosora.github.io/posts/12f680f0/","mainEntityOfPage":"https://kyosora.github.io/posts/12f680f0/","image":"https://kyosora.github.io/images/posts/legacy-12f680f0-cover.webp","datePublished":"2024-03-18T09:19:01.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"CSS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"CSS實現DOM節點水平居中的多種方式","item":"https://kyosora.github.io/posts/12f680f0/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-12f680f0-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">CSS實現DOM節點水平居中的多種方式</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-03-18T09:19:01.000Z">2024-03-18</time></span>
+        
+        <span>約 3 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-text-align-center"><span class="toc-text">1. text-align: center</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-margin-auto"><span class="toc-text">2. margin: auto</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-Flexbox"><span class="toc-text">3. Flexbox</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-Grid"><span class="toc-text">4. Grid</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%B5%95%E5%B0%8D%E5%AE%9A%E4%BD%8D%E5%8A%A0-transform"><span class="toc-text">5. 絕對定位加 transform</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%81%B8%E5%93%AA%E5%80%8B"><span class="toc-text">選哪個</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>水平置中看似基礎，但選錯方法往往要多加幾行補丁才能修正。以下五種寫法各有適用條件，選之前先確認目標元素是行內還是區塊、有無固定寬度、父容器是否允許改動。</p>
+<h2 id="1-text-align-center">1. text-align: center</h2>
+<p>作用在父容器，讓其中的<strong>行內元素或行內區塊元素</strong>水平置中。</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.parent</span> &#123;</span><br><span class="line">  <span class="attribute">text-align</span>: center;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>文字、<code>&lt;span&gt;</code>、<code>&lt;img&gt;</code>、<code>display: inline-block</code> 的元素都吃這個規則；<code>display: block</code> 的子元素不受影響。如果要置中的是區塊元素，這條沒用。</p>
+<h2 id="2-margin-auto">2. margin: auto</h2>
+<p>把區塊元素的左右邊距都設為 <code>auto</code>，瀏覽器會平均分配剩餘空間。</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.child</span> &#123;</span><br><span class="line">  <span class="attribute">width</span>: <span class="number">300px</span>;</span><br><span class="line">  <span class="attribute">margin</span>: <span class="number">0</span> auto;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>不想寫死寬度的話，可以用 <code>width: fit-content</code>，寬度跟著內容走，同樣能置中：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.child</span> &#123;</span><br><span class="line">  <span class="attribute">width</span>: fit-content;</span><br><span class="line">  <span class="attribute">margin</span>: <span class="number">0</span> auto;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>兩種寫法的前提一樣：元素必須是區塊元素，且寬度小於父容器。行內元素不適用。</p>
+<h2 id="3-Flexbox">3. Flexbox</h2>
+<p>把父容器設為 flex container，再用 <code>justify-content</code> 控制主軸（預設橫向）的排列。</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.parent</span> &#123;</span><br><span class="line">  <span class="attribute">display</span>: flex;</span><br><span class="line">  <span class="attribute">justify-content</span>: center;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>子元素不需要指定寬度，也不需要知道自己的尺寸。要同時垂直置中就加 <code>align-items: center</code>。Flexbox 是一維佈局工具，處理單行或單列排列是它的強項；現代瀏覽器全面支援，不需要擔心相容性問題。</p>
+<h2 id="4-Grid">4. Grid</h2>
+<p>把父容器設為 grid container，<code>justify-content: center</code> 會讓整個 grid 在父容器中水平置中：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.parent</span> &#123;</span><br><span class="line">  <span class="attribute">display</span>: grid;</span><br><span class="line">  <span class="attribute">justify-content</span>: center;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>如果只有一個子元素，用 <code>place-items: center</code> 更簡潔（同時處理水平與垂直）；或是在子元素上設 <code>margin: auto</code>，Grid 子元素的 <code>margin: auto</code> 會吃掉剩餘空間：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/* 子元素自己置中 */</span></span><br><span class="line"><span class="selector-class">.child</span> &#123;</span><br><span class="line">  <span class="attribute">margin</span>: auto;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Grid 的核心優勢是<strong>二維佈局</strong>（同時控制行與列）。單純做水平置中的話，Flexbox 語意更直觀；需要同時管理行列結構時才值得拉 Grid 進來。</p>
+<h2 id="5-絕對定位加-transform">5. 絕對定位加 transform</h2>
+<p>父容器設相對定位，子元素用絕對定位推到 50% 再用 <code>translateX</code> 拉回自身一半寬度：</p>
+<figure class="highlight css"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="selector-class">.parent</span> &#123;</span><br><span class="line">  <span class="attribute">position</span>: relative;</span><br><span class="line">&#125;</span><br><span class="line"><span class="selector-class">.child</span> &#123;</span><br><span class="line">  <span class="attribute">position</span>: absolute;</span><br><span class="line">  <span class="attribute">left</span>: <span class="number">50%</span>;</span><br><span class="line">  <span class="attribute">transform</span>: <span class="built_in">translateX</span>(-<span class="number">50%</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>子元素會脫離正常文件流，不佔據原本的空間，父容器高度也不會被它撐開。這個寫法的使用場景通常是 overlay、tooltip 或需要精確定位的浮層元件，而不是一般的內容置中。程式碼本身不複雜，但副作用（脫離文件流）是要留意的地方。</p>
+<h2 id="選哪個">選哪個</h2>
+<table>
+<thead>
+<tr>
+<th>情境</th>
+<th>建議</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>行內元素、文字置中</td>
+<td><code>text-align: center</code></td>
+</tr>
+<tr>
+<td>區塊元素、寬度已知或用 fit-content</td>
+<td><code>margin: auto</code></td>
+</tr>
+<tr>
+<td>一般元件置中，不需管垂直</td>
+<td>Flexbox <code>justify-content: center</code></td>
+</tr>
+<tr>
+<td>要同時處理水平垂直、或二維格線佈局</td>
+<td>Grid</td>
+</tr>
+<tr>
+<td>浮層、overlay、需脫離文件流</td>
+<td>絕對定位 + <code>translateX(-50%)</code></td>
+</tr>
+</tbody>
+</table>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/CSS/">CSS</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/12f680f0/">https://kyosora.github.io/posts/12f680f0/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F12f680f0%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F12f680f0%2F&amp;text=CSS%E5%AF%A6%E7%8F%BEDOM%E7%AF%80%E9%BB%9E%E6%B0%B4%E5%B9%B3%E5%B1%85%E4%B8%AD%E7%9A%84%E5%A4%9A%E7%A8%AE%E6%96%B9%E5%BC%8F" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F12f680f0%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/12f680f0/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/12f680f0/" data-title="CSS實現DOM節點水平居中的多種方式" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/825b4919/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Pinia的資料儲存機制：深入探討</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/bb0ec2b3/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">為甚麼應該從.Net Framework跳到.Net Core?</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/a955718e/">
+          <img src="/images/posts/legacy-a955718e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">2024年CSS終於實現垂直置中</span>
+          <span class="related-date">2024-09-05</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/9e294297/">
+          <img src="/images/posts/legacy-9e294297-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">CSS 偽元素指南</span>
+          <span class="related-date">2024-06-09</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/5d86d29a/">
+          <img src="/images/posts/legacy-5d86d29a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">實現左右佈局的多種CSS方法</span>
+          <span class="related-date">2024-02-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/931f146f/">
+          <img src="/images/posts/legacy-931f146f-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">網站圖片路徑大崩潰？一次搞懂網站部署時的圖片路徑問題</span>
+          <span class="related-date">2024-04-23</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/12f680f0/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

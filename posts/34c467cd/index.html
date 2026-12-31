@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法 | kyosora 筆記</title>
+<meta name="description" content="TWCA 舊中繼憑證 11/6 前廢止，IIS 換完新憑證 iPhone 卻跳不信任？Windows 選短鏈、Apple 沒收 CYBER Root，附修法與驗證指令。">
+<link rel="canonical" href="https://kyosora.github.io/posts/34c467cd/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法">
+<meta property="og:description" content="TWCA 舊中繼憑證 11/6 前廢止，IIS 換完新憑證 iPhone 卻跳不信任？Windows 選短鏈、Apple 沒收 CYBER Root，附修法與驗證指令。">
+<meta property="og:url" content="https://kyosora.github.io/posts/34c467cd/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/twca-cyber-root-iis-iphone-untrusted-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/twca-cyber-root-iis-iphone-untrusted-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-11-02T06:45:00.000Z">
+<meta property="article:modified_time" content="2026-11-02T06:45:51.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="IIS">
+<meta property="article:tag" content="憑證鏈">
+<meta property="article:tag" content="TWCA">
+<meta property="article:tag" content="SSL 憑證">
+<meta property="article:tag" content="iOS">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法","description":"TWCA 舊中繼憑證 11/6 前廢止，IIS 換完新憑證 iPhone 卻跳不信任？Windows 選短鏈、Apple 沒收 CYBER Root，附修法與驗證指令。","url":"https://kyosora.github.io/posts/34c467cd/","mainEntityOfPage":"https://kyosora.github.io/posts/34c467cd/","image":"https://kyosora.github.io/images/posts/twca-cyber-root-iis-iphone-untrusted-cover.webp","datePublished":"2026-11-02T06:45:00.000Z","dateModified":"2026-11-02T06:45:51.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"IIS, 憑證鏈, TWCA, SSL 憑證, iOS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法","item":"https://kyosora.github.io/posts/34c467cd/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/twca-cyber-root-iis-iphone-untrusted-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-11-02T06:45:00.000Z">2026-11-02</time></span>
+        
+        <span>約 15 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E9%80%B1-IIS-%E7%AB%99%E5%8F%B0%E8%A6%81%E5%81%9A%E7%9A%84%E4%BA%8B"><span class="toc-text">這週 IIS 站台要做的事</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%8A%E5%80%8B%E6%9C%88%E9%82%A3%E5%8F%B0-iPad"><span class="toc-text">上個月那台 iPad</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%9F%A5%E4%BA%86-Apple-%E6%B8%85%E5%96%AE%EF%BC%8CiOS-26-%E4%B9%9F%E6%B2%92%E6%9C%89"><span class="toc-text">查了 Apple 清單，iOS 26 也沒有</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B0%E6%86%91%E8%AD%89%E9%8F%88%E7%82%BA%E4%BB%80%E9%BA%BC%E9%95%B7%E6%88%90%E4%BA%94%E5%B1%A4"><span class="toc-text">新憑證鏈為什麼長成五層</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#IIS-%E7%82%BA%E4%BB%80%E9%BA%BC%E4%B8%8D%E9%80%81-uca-1"><span class="toc-text">IIS 為什麼不送 uca_1</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%AE%E6%B3%95%E8%A3%A1%E5%AE%B9%E6%98%93%E6%BC%8F%E7%9A%84%E5%B9%BE%E4%BB%B6%E4%BA%8B"><span class="toc-text">修法裡容易漏的幾件事</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E9%A9%97%EF%BC%9A%E7%9C%8B-exit-code%EF%BC%8C%E5%88%A5%E5%8F%AA%E7%9C%8B-OK"><span class="toc-text">怎麼驗：看 exit code，別只看 OK</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Java-%E4%B9%9F%E6%9C%83%E4%B8%AD"><span class="toc-text">Java 也會中</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E9%80%B1%E7%82%BA%E4%BB%80%E9%BA%BC%E7%AA%81%E7%84%B6%E8%A6%81%E6%8F%9B"><span class="toc-text">這週為什麼突然要換</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E9%82%A3%E4%BB%BD%E7%AD%86%E8%A8%98"><span class="toc-text">我那份筆記</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>TWCA 在 10/31 發了<a target="_blank" rel="noopener" href="https://www.twca.com.tw/news_detail/5f3395bf-bef6-4b40-b922-ceac4b06bf53">更換憑證公告</a>：舊中繼憑證 2026/11/06 00:00 前廢止（公告沒寫時區），受影響的站台要在那之前換上重新簽發的憑證。公告寫「收到新憑證後直接安裝即可」，也提醒要裝完整憑證鏈。</p>
+<p>如果你的站台跑 IIS，照這句話做完，電腦和 Android 可能都正常，iPhone 卻跳不信任。公告沒提這件事，TWCA 另一頁<a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/twca-cyber-iis.html">說明</a>才有寫。</p>
+<p>我上個月才碰過同一個問題：客戶的 iPad 開圖台一片白。當時我找到缺的那張憑證，也寫下了結論。今天為了寫這篇回頭查證，才發現那個結論是錯的。</p>
+<p>時間不多的話先看下一段，後面才講為什麼。文中的資料和實測都截至 2026-11-02，TWCA 的說明頁已經改過一版，動手前以官方最新內容為準。</p>
+<h2 id="這週-IIS-站台要做的事">這週 IIS 站台要做的事</h2>
+<p>這段適用於收到這次重簽通知、憑證裝在 IIS 上的站台。公告沒列受影響的中繼清單，不確定是否在範圍內就先問 TWCA。憑證如果裝在 IIS 前面的負載平衡器或反向代理上，TWCA 說可能不受影響，一樣要驗。</p>
+<p>動手前先核對兩件事：</p>
+<ul>
+<li>有用 TLS 憑證做用戶端驗證的：TWCA <a target="_blank" rel="noopener" href="https://www.twca.com.tw/news_detail/ad2496ee-39cf-4d74-b44a-410470f99570">4/15 的公告</a>寫新憑證鏈不再支援 clientAuth，緩衝期到 2027/02/28，期間有需求要在申請憑證前通知它。你這張重簽憑證實際帶什麼用途，要逐張確認。</li>
+<li>有做憑證釘選的：這次是原金鑰重簽，釘公鑰的不一定受影響，釘站台憑證或中繼憑證的要核對後更新。</li>
+</ul>
+<p>這些動作會改到整台機器的憑證存放區，同機其他站台和對外 TLS 呼叫都可能受影響。先排維護時段，留好回復資料：現有的 PFX、<code>netsh http show sslcert</code> 的繫結紀錄，以及這次要刪除或搬動的憑證（匯出一份，記下指紋和原存放區）。這些只能撤回存放區和繫結的變更，舊站台憑證在舊中繼廢止後就不能當復原方案了。回復流程我沒有演練過，上線前自己走一次。</p>
+<ol>
+<li>確認收到 TWCA 這次重新簽發的站台憑證，安裝到 IIS。還在用受影響舊中繼簽發的站台憑證時，只調整中繼鏈無法完成這次換證。</li>
+<li>裝過 10/31 四層版的，先照<a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/twca-cyber-iis.html">官方那一節</a>清掉舊中繼，尤其是簽發者為 Global Root、到期日 2030/10/30 的 G3。沒裝過的跳過。</li>
+<li>把 <a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/Cyber_g3_final_path/uca_1.cer">uca_1</a>、<a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/Cyber_g3_final_path/uca_2.cer">uca_2</a>、<a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/Cyber_g3_final_path/uca_3_SSL.cer">uca_3_SSL</a>（EV 憑證用 <a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/Cyber_g3_final_path/uca_3_EVSSL.cer">uca_3_EVSSL</a>）裝進本機電腦的「中繼憑證授權單位」。</li>
+<li>開 <code>certlm.msc</code>，把到期日 2047/11/22、簽發者是自己的 TWCA CYBER Root CA（SHA-1 指紋 <code>F6B11C1A8338E97BDBB3A8C83324E02D9C7F2666</code>），從「受信任的根憑證授權單位」搬到「沒有信任的憑證」。<strong>IIS 選到以自簽 CYBER Root 結束的路徑時不會送出 uca_1，這一步就是要避開它。</strong></li>
+<li>重新匯出 PFX，勾選「如果可能的話，包含憑證路徑中的所有憑證」，再匯回 IIS、重新繫結。PFX 含私鑰，密碼和檔案都要收好。</li>
+<li>裝過 10/31 四層版、走補救流程的，依官方要求重新啟動 IIS。其他人驗到的還是舊鏈時，也先重新啟動再驗。</li>
+<li>從外面驗證（指令在後面），再用 Chrome 和 iPhone 實機連一次，有 Java 呼叫的也實際跑一次。</li>
+</ol>
+<p>完整步驟以 <a target="_blank" rel="noopener" href="https://twiddemo.twca.com.tw/acme/twca-cyber-iis.html">TWCA 說明頁</a>為準。</p>
+<h2 id="上個月那台-iPad">上個月那台 iPad</h2>
+<p>回報很單純：iPad 開圖台一片空白，電腦和較新的 iPhone 都正常，清快取沒用。</p>
+<p>我先想重現。Playwright 的 WebKit 加上 iPad 機型設定跑一輪，畫面正常，Chromium 也正常。回頭看也不意外：機型設定改的是 viewport、User-Agent 這些，不代表它跟那台實機有相同的信任清單。</p>
+<p>後來改查頁面引用的每一台外部主機。主站沒事，但 ArcGIS JS API 和圖層從另一台主機載入，那台的憑證 10/14 剛換。</p>
+<p>這比跳警告難查。那台 iPad 沒有出現憑證警告，只是內嵌資源載入失敗，地圖頁就白了。TWCA 寫的症狀是「不信任站台」警告，那是主站本身出問題的情況。出問題的如果是內嵌資源的主機，你可能只會收到一張白畫面截圖。</p>
+<p>同一張中繼憑證，另一台主機就正常，差別在送出的張數：</p>
+<table>
+<thead>
+<tr>
+<th>主機</th>
+<th>送出幾張</th>
+<th>內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>圖資主機（白畫面）</td>
+<td>2</td>
+<td>站台憑證、TWCA SSL CA</td>
+</tr>
+<tr>
+<td>另一台（正常）</td>
+<td>3</td>
+<td>多一張由 Global Root CA 簽的 CYBER Root CA（交叉憑證）</td>
+</tr>
+</tbody>
+</table>
+<p>用 openssl 模擬只信任 Global Root 的裝置。今天拿同一張 10 月簽發的憑證重跑，結果跟當時一樣：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># -no-CApath -no-CAstore 別省，否則系統預設路徑的根憑證可能混進來，驗出假的 OK</span></span><br><span class="line">openssl verify -no-CApath -no-CAstore -CAfile global.pem -untrusted inter.pem leaf.pem</span><br><span class="line"><span class="comment"># error 20 at 1 depth lookup: unable to get local issuer certificate</span></span><br><span class="line"></span><br><span class="line">openssl verify -no-CApath -no-CAstore -CAfile global.pem -untrusted inter+cross.pem leaf.pem</span><br><span class="line"><span class="comment"># leaf.pem: OK</span></span><br></pre></td></tr></table></figure>
+<p>我當時在筆記寫下結論：舊 iPad 的信任清單太舊，沒有 2022 年才建立的 CYBER Root。解法兩條，請對方比照另一台裝交叉憑證，或把 iPadOS 更新。</p>
+<p>更新系統那條是錯的，裝交叉憑證那條則漏了 IIS 的選路條件。</p>
+<h2 id="查了-Apple-清單，iOS-26-也沒有">查了 Apple 清單，iOS 26 也沒有</h2>
+<p>今天動筆前，我想查「哪一版 iOS 開始收 CYBER Root」，好寫一句「升到 X 版就沒事」。結果翻完 Apple 官方 iOS <a target="_blank" rel="noopener" href="https://support.apple.com/en-us/103100">16</a>、<a target="_blank" rel="noopener" href="https://support.apple.com/en-us/102666">16.5</a>、<a target="_blank" rel="noopener" href="https://support.apple.com/en-us/105116">17</a>、<a target="_blank" rel="noopener" href="https://support.apple.com/en-us/121728">17.4</a>、<a target="_blank" rel="noopener" href="https://support.apple.com/en-us/121672">18</a>、<a target="_blank" rel="noopener" href="https://support.apple.com/en-us/126047">26</a> 六份清單，一份都沒有，TWCA 只列了 Global Root CA 和 Root Certification Authority 兩張。</p>
+<p>再查四家根憑證計畫共用的資料庫 CCADB，用的是 2026-11-02 下載的<a target="_blank" rel="noopener" href="https://ccadb.my.salesforce-sites.com/ccadb/AllCertificateRecordsCSVFormatv4">完整憑證報表</a>，看 Certificate Name 和各家 Status 欄：</p>
+<table>
+<thead>
+<tr>
+<th>憑證</th>
+<th>Apple</th>
+<th>Chrome</th>
+<th>Microsoft</th>
+<th>Mozilla</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TWCA CYBER Root CA（自簽）</td>
+<td>Not Included</td>
+<td>Included</td>
+<td>Included</td>
+<td>Included</td>
+</tr>
+<tr>
+<td>TWCA Global Root CA</td>
+<td>Included</td>
+<td>Included</td>
+<td>Included</td>
+<td>Included</td>
+</tr>
+</tbody>
+</table>
+<p>所以更新 iPadOS 解決不了這個缺鏈問題。Apple 的清單沒有這張根，要接到 Global Root 就得靠交叉憑證。我筆記裡的「舊 iPad」三個字是錯的。</p>
+<p>那支較新的 iPhone 為什麼正常，我解釋不了。機器不在我手上，沒辦法複驗。我當時被這條線索帶去「舊裝置」的方向，現在只能說不該拿一支手機下結論。</p>
+<h2 id="新憑證鏈為什麼長成五層">新憑證鏈為什麼長成五層</h2>
+<p>Apple 清單既然沒有 CYBER Root，留在 Global Root 看起來最省事，但這條路被 Chrome 擋住了。</p>
+<p><a target="_blank" rel="noopener" href="https://github.com/chromium/chromium/blob/4bd212c03e6f0b28c553927575bbbe4a58fa2e8a/net/data/ssl/chrome_root_store/root_store.textproto">Chrome Root Store</a>（連結固定在我查的 2026-10-31 版本）對 TWCA Global Root CA 掛了這個限制，CYBER Root CA 則沒有：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">constraints: &#123;</span><br><span class="line">  sct_not_after_sec: 1789430399    # 2026-09-14 23:59:59 UTC</span><br><span class="line">  min_version: &quot;153.0.8010.0&quot;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Chrome 153.0.8010.0 以上，2026-09-14 之後才進憑證透明度紀錄的憑證，不能再靠這張根取得信任。TWCA <a target="_blank" rel="noopener" href="https://www.twca.com.tw/news_detail/ad2496ee-39cf-4d74-b44a-410470f99570">4/15 的公告</a>也寫換鏈是「因應 Chrome 政策規定」，<a target="_blank" rel="noopener" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2017381">Mozilla bug 2017381</a> 記錄 TLS 憑證從 2026/05/04 起全面改走 CYBER Root。同一張 bug 裡，TWCA 自己列了依賴條件：Apple 要收 CYBER Root。看上面的 CCADB，到 2026-11-02 還沒納入。</p>
+<p>於是一條鏈要同時滿足兩邊：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">站台憑證</span><br><span class="line">└─ TWCA SSL CA（uca_3）</span><br><span class="line">   └─ TWCA CYBER Root CA G3（uca_2，由 CYBER Root 簽）</span><br><span class="line">      └─ TWCA CYBER Root CA（uca_1，由 Global Root 交叉簽）  ← Chrome 走到這裡就接上自己信任的根</span><br><span class="line">         └─ TWCA Global Root CA                            ← Apple 要走到這裡</span><br></pre></td></tr></table></figure>
+<p>TWCA 10/31 第一版給的是四層，G3 直接由 Global Root 簽，說明頁寫 Chrome 無法信任，之後才改成上面的五層。我對照那個 <code>sct_not_after</code>，推測原因就在這裡，TWCA 沒有明講。</p>
+<p>這條路徑共五層，根憑證不必送，伺服器要送的是站台憑證加三張中繼，共四張。IIS 選到自簽 CYBER Root 那條路徑時，就會漏掉其中的 uca_1。</p>
+<h2 id="IIS-為什麼不送-uca-1">IIS 為什麼不送 uca_1</h2>
+<p>Microsoft 的兩份文件湊起來就是答案。<a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/www-authentication-authorization/configure-intermediate-certificates">一份</a>說 IIS 用本機電腦環境建鏈，整條鏈扣掉根憑證後送給客戶端。<a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/troubleshoot/windows-server/certificates-and-public-key-infrastructure-pki/secured-website-certificate-validation-fails">另一份</a>說有多條可信路徑時比分數，同分就選最短的：</p>
+<blockquote>
+<p>If the scores for the multiple certification paths are the same, the shortest chain is selected.</p>
+</blockquote>
+<p>文件最後一行寫著 <code>This behavior is by design</code>。</p>
+<p>Windows 信任自簽的 CYBER Root，鏈建到那裡就結束，比 uca_1 那條短一層。我在開發機上跑了一次，把三張中繼都餵給 Windows 的鏈建構，用的是本機電腦環境：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$certType</span> = <span class="string">&#x27;Security.Cryptography.X509Certificates.X509Certificate2&#x27;</span></span><br><span class="line"><span class="variable">$leaf</span> = <span class="built_in">New-Object</span> <span class="variable">$certType</span> <span class="string">&quot;<span class="variable">$PWD</span>\leaf.pem&quot;</span></span><br><span class="line"><span class="variable">$chain</span> = <span class="built_in">New-Object</span> Security.Cryptography.X509Certificates.X509Chain(<span class="variable">$true</span>)   <span class="comment"># $true = 本機電腦環境，IIS 用的就是這個</span></span><br><span class="line"><span class="variable">$chain</span>.ChainPolicy.RevocationMode = <span class="string">&#x27;NoCheck&#x27;</span></span><br><span class="line"><span class="keyword">foreach</span> (<span class="variable">$f</span> <span class="keyword">in</span> <span class="string">&#x27;uca_3.pem&#x27;</span>, <span class="string">&#x27;uca_2.pem&#x27;</span>, <span class="string">&#x27;uca_1.pem&#x27;</span>) &#123;</span><br><span class="line">    [<span class="built_in">void</span>]<span class="variable">$chain</span>.ChainPolicy.ExtraStore.Add((<span class="built_in">New-Object</span> <span class="variable">$certType</span> <span class="string">&quot;<span class="variable">$PWD</span>\<span class="variable">$f</span>&quot;</span>))</span><br><span class="line">&#125;</span><br><span class="line">[<span class="built_in">void</span>]<span class="variable">$chain</span>.Build(<span class="variable">$leaf</span>)</span><br><span class="line"><span class="variable">$chain</span>.ChainElements | <span class="built_in">ForEach-Object</span> &#123; <span class="variable">$_</span>.Certificate.Subject + <span class="string">&quot;  &lt;-  &quot;</span> + <span class="variable">$_</span>.Certificate.Issuer &#125;</span><br></pre></td></tr></table></figure>
+<p>輸出整理過，拿掉了 O、C 這些欄位：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">CN=站台憑證                          &lt;-  CN=TWCA SSL Certification Authority</span><br><span class="line">CN=TWCA SSL Certification Authority  &lt;-  CN=TWCA CYBER Root CA G3</span><br><span class="line">CN=TWCA CYBER Root CA G3             &lt;-  CN=TWCA CYBER Root CA</span><br><span class="line">CN=TWCA CYBER Root CA                &lt;-  CN=TWCA CYBER Root CA</span><br></pre></td></tr></table></figure>
+<p>最後一行就是自簽的根。uca_1 明明給了，Windows 沒選它。根憑證不送，客戶端只拿到前三張。我再把這三張拿去只信任 Global Root 驗證，<code>verification failed</code>，補上 uca_1 才 <code>OK</code>。</p>
+<p>所以筆記裡「比照另一台裝交叉憑證」在 IIS 上光裝沒用。當時我沒測，看到另一台有就照抄。</p>
+<p>範圍要講清楚：這個實驗只驗到 Windows 選路，我沒有實際綁一個 IIS 站台去連。結果跟微軟文件和 TWCA 說明頁描述的行為一致。</p>
+<h2 id="修法裡容易漏的幾件事">修法裡容易漏的幾件事</h2>
+<p>前面的步驟來自 TWCA。微軟文件建議刪除或停用多餘路徑上的憑證，TWCA 改成搬到「沒有信任的憑證」，方向相同。動手時注意這幾點：</p>
+<ul>
+<li>要搬的只有自簽那張，動手前對一下指紋。中繼憑證區同名、由 Global Root 簽的 uca_1 要留著。</li>
+<li>舊的 TWCA SSL CA 跟新的金鑰不同（我比對過 Subject Key Identifier），新站台憑證不會選到它，不必為了選路去動它。</li>
+<li>2022 年那張舊交叉憑證跟 uca_1 是同一把金鑰，都留在中繼憑證區時 Windows 選哪張我沒測。驗證時看輸出編號 3 那組的到期日：<code>Nov 1 2030</code> 是 uca_1，<code>Dec 9 2030</code> 是舊的。公告沒說舊的在不在廢止範圍，看到它就先問 TWCA，別自己猜。</li>
+<li>每次 Windows Update 重開機後重驗一次。TWCA 寫「不排除」設定自動失效，微軟也提到自動根憑證更新可能讓不想要的憑證再度生效。</li>
+<li>這個設定要留到 TWCA 通知為止，它說會在 uca_1 到期（2030/11/01）前另行通知。要復原，到「沒有信任的憑證」把那張刪掉即可。</li>
+</ul>
+<p>我這台開發機沒有動本機憑證區，搬根憑證和重綁 IIS 這段我沒親手跑過，先在測試機走一遍再上正式機。這台伺服器自己當客戶端去連別的 TWCA 站台時行為會不會變，我也沒測，同機其他站台和對外呼叫要一起驗。</p>
+<h2 id="怎麼驗：看-exit-code，別只看-OK">怎麼驗：看 exit code，別只看 OK</h2>
+<p>這條指令檢查站台送出的鏈能不能接到 Global Root，主機名稱也一起驗。在 Git Bash 或 Linux 的 Bash 執行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">curl -s https://sslserver.twca.com.tw/cacert/global_root_2012.crt -o global.crt</span><br><span class="line">openssl x509 -<span class="keyword">in</span> global.crt -inform DER -out global.pem</span><br><span class="line"></span><br><span class="line">H=www.example.com.tw</span><br><span class="line"><span class="comment"># OpenSSL 1.1.1 沒有 -no-CAstore，拿掉即可</span></span><br><span class="line">openssl s_client -connect <span class="variable">$H</span>:443 -servername <span class="variable">$H</span> -showcerts \</span><br><span class="line">  -CAfile global.pem -no-CApath -no-CAstore \</span><br><span class="line">  -verify_hostname <span class="variable">$H</span> -verify_return_error &lt;/dev/null 2&gt;&amp;1 \</span><br><span class="line">  | grep -E <span class="string">&#x27;^ *[0-9]+ s:|^ *i:|^ *v:|^Verification|no peer certificate&#x27;</span></span><br><span class="line"><span class="built_in">echo</span> <span class="string">&quot;openssl exit=<span class="variable">$&#123;PIPESTATUS[0]&#125;</span>&quot;</span></span><br></pre></td></tr></table></figure>
+<p>修好的站台長這樣（前綴欄位我拿掉了）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"> 0 s:CN=www.example.com.tw</span><br><span class="line">   i:CN=TWCA SSL Certification Authority</span><br><span class="line"> 1 s:CN=TWCA SSL Certification Authority</span><br><span class="line">   i:CN=TWCA CYBER Root CA G3</span><br><span class="line"> 2 s:CN=TWCA CYBER Root CA G3</span><br><span class="line">   i:CN=TWCA CYBER Root CA</span><br><span class="line"> 3 s:CN=TWCA CYBER Root CA</span><br><span class="line">   i:CN=TWCA Global Root CA</span><br><span class="line">   v:NotBefore: Oct 31 21:11:07 2026 GMT; NotAfter: Nov  1 15:59:59 2030 GMT</span><br><span class="line">Verification: OK</span><br><span class="line">openssl exit=0</span><br></pre></td></tr></table></figure>
+<p>（上面只留編號 3 的 <code>v:</code> 行，你實際會看到每組都有。）少了編號 3，或 <code>exit</code> 不是 0，Apple 裝置就可能告警。我看到今天剛換好的站台有送 5 張的，連 Global Root 都送了，一樣驗得過，只是多傳一張。</p>
+<p>這裡有個差點騙到我的地方。批次掃的時候有一台握手根本沒成功，輸出是這樣：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">no peer certificate available</span><br><span class="line">Verification: OK</span><br><span class="line">openssl exit=1</span><br></pre></td></tr></table></figure>
+<p>一張憑證都沒拿到，OpenSSL 還是印 <code>Verification: OK</code>。如果腳本只 grep 那一行，這台會被算成通過。所以要看憑證清單和 exit code。</p>
+<p>它驗不到 Apple、Java 各自的完整政策和撤銷檢查，通過後還是要拿真機和真的 Java 呼叫驗收。我查到的兩張新憑證效期都是 198 天，你也核對一下自己那張的到期日，每次換完都重跑這條。</p>
+<h2 id="Java-也會中">Java 也會中</h2>
+<p>iPhone 只是比較容易被回報。後端服務如果信任清單裡沒有 CYBER Root，也會遇到一樣的問題。我 2026-11-02 在開發機上測：</p>
+<table>
+<thead>
+<tr>
+<th>客戶端</th>
+<th>清單裡有 CYBER Root？</th>
+<th>少了 uca_1</th>
+<th>四張都有</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Oracle JDK 17.0.12</td>
+<td>沒有</td>
+<td><code>PKIX path building failed</code></td>
+<td>OK</td>
+</tr>
+<tr>
+<td>Oracle JRE 8u431</td>
+<td>沒有</td>
+<td><code>PKIX path building failed</code></td>
+<td>OK</td>
+</tr>
+<tr>
+<td>Python certifi 2025.01.31（用 OpenSSL 載入這份清單驗）</td>
+<td>有</td>
+<td>OK</td>
+<td>沒測</td>
+</tr>
+<tr>
+<td>Node.js 22.22</td>
+<td>有</td>
+<td>沒測</td>
+<td>沒測</td>
+</tr>
+</tbody>
+</table>
+<p><a target="_blank" rel="noopener" href="https://github.com/openjdk/jdk/tree/master/src/java.base/share/data/cacerts">OpenJDK 主線的 cacerts</a> 同一天查也只有 <code>twcaglobalrootca</code>。別的系統用 Java 呼叫你的 API 時，你少送 uca_1，對方就可能看到 <code>unable to find valid certification path</code>。</p>
+<p>Mozilla 是 <a target="_blank" rel="noopener" href="https://bugzilla.mozilla.org/show_bug.cgi?id=1849702">2024 年的 NSS 3.104</a> 才收這張根，比那更舊的 Node、certifi 清單裡可能沒有，舊 Android 的系統清單我也沒測。對信任 Global Root、失敗原因又是缺 uca_1 的客戶端，伺服器把鏈送完整就解決了。<a href="/posts/5ba8c54d/">上個月 eMudhra 那篇</a>碰到的也是這件事：每個執行環境各看各的清單。</p>
+<h2 id="這週為什麼突然要換">這週為什麼突然要換</h2>
+<p>公告只寫「因應國際規範要求調整中繼憑證規格」，沒有寫原因，也沒列哪些中繼在廢止範圍，你手上的憑證請以 TWCA 通知為準。</p>
+<p>公開紀錄裡對得上的是 <a target="_blank" rel="noopener" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2087236">Mozilla bug 2087236</a>：外部研究者回報 TWCA 的 CA 憑證序號最多只有 24 bits 看起來是隨機的，規範從 2016 年起就要求 64 bits。TWCA 已回應正在調查，承諾 2026/11/12 19:00 UTC（台灣時間 11/13 03:00）前更新完整報告。<a target="_blank" rel="noopener" href="https://bugzilla.mozilla.org/show_bug.cgi?id=2087918">另一張 bug</a> 回報站台憑證的序號只有 63 bits，TWCA 說會併在同一份報告處理。我推測兩者跟這次更換有關，<a target="_blank" rel="noopener" href="https://blog.gslin.org/archives/2026/11/02/13314/twca-%E6%86%91%E8%AD%89%E5%BA%8F%E8%99%9F%E7%9A%84-entropy-%E4%B8%8D%E8%B6%B3-64-bits/">gslin 的文章</a>也提出類似的推測，公告沒有證實。</p>
+<h2 id="我那份筆記">我那份筆記</h2>
+<p>這次最尷尬的是那份筆記，寫得很有把握。如果上個月就把它發成文章，就會有人照著去叫客戶升級 iPad。</p>
+<p>又一次被<a href="/posts/be6334f9/">靜默的白畫面</a>耍了。那份筆記我已經改了。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/%E6%86%91%E8%AD%89%E9%8F%88/">憑證鏈</a></li><li><a href="/tags/TWCA/">TWCA</a></li><li><a href="/tags/SSL-%E6%86%91%E8%AD%89/">SSL 憑證</a></li><li><a href="/tags/iOS/">iOS</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/34c467cd/">https://kyosora.github.io/posts/34c467cd/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F34c467cd%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F34c467cd%2F&amp;text=TWCA%20%E6%86%91%E8%AD%89%E6%8F%9B%E5%AE%8C%20iPhone%20%E8%B7%B3%E4%B8%8D%E4%BF%A1%E4%BB%BB%EF%BC%9FIIS%20%E5%B0%91%E9%80%81%E4%B8%80%E5%BC%B5%E6%86%91%E8%AD%89%E7%9A%84%E4%BF%AE%E6%B3%95" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F34c467cd%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/34c467cd/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/34c467cd/" data-title="TWCA 憑證換完 iPhone 跳不信任？IIS 少送一張憑證的修法" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/4d323b4a/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">指數時間假說是什麼？OpenAI 和 Claude 宣稱推翻它，為什麼這是大事</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/7cf056d5/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">NIKKE 啟動器被下毒後，我回頭查部落格：13 個 CDN 資源，0 個有 SRI</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/60128597/">
+          <img src="/images/posts/chrome-p256-ca-distrust-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome 要停止信任 P-256 CA：怎麼檢查憑證鏈、該找誰換憑證</span>
+          <span class="related-date">2026-12-04</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ccd08425/">
+          <img src="/images/posts/iis-host-change-monitoring-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</span>
+          <span class="related-date">2026-12-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/e56ad1a1/">
+          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/28917f6b/">
+          <img src="/images/posts/iis-nemesiis-vhdx-forensics-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/6d0f0daf/">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</a><time datetime="2026-12-11T04:00:00.000Z">2026-12-11</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/34c467cd/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

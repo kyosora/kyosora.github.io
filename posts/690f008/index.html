@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SQL Server管理員必學：SQLCMD完整應用指南 | kyosora 筆記</title>
+<meta name="description" content="SQLCMD 是 SQL Server 管理者不可或缺的命令列工具。從基本語法、資料匯入匯出、執行指令檔、資料庫備份到自動化排程，並補上變數與錯誤處理等進階技巧，給想用指令把日常維護工作做得更有效率的 DBA。">
+<link rel="canonical" href="https://kyosora.github.io/posts/690f008/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SQL Server管理員必學：SQLCMD完整應用指南">
+<meta property="og:description" content="SQLCMD 是 SQL Server 管理者不可或缺的命令列工具。從基本語法、資料匯入匯出、執行指令檔、資料庫備份到自動化排程，並補上變數與錯誤處理等進階技巧，給想用指令把日常維護工作做得更有效率的 DBA。">
+<meta property="og:url" content="https://kyosora.github.io/posts/690f008/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-690f008-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-690f008-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-12-14T10:28:35.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資料庫">
+<meta property="article:tag" content="SQL Server">
+<meta property="article:tag" content="SQLCMD">
+<meta property="article:tag" content="資料庫維護">
+<meta property="article:tag" content="自動化工具">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"SQL Server管理員必學：SQLCMD完整應用指南","description":"SQLCMD 是 SQL Server 管理者不可或缺的命令列工具。從基本語法、資料匯入匯出、執行指令檔、資料庫備份到自動化排程，並補上變數與錯誤處理等進階技巧，給想用指令把日常維護工作做得更有效率的 DBA。","url":"https://kyosora.github.io/posts/690f008/","mainEntityOfPage":"https://kyosora.github.io/posts/690f008/","image":"https://kyosora.github.io/images/posts/legacy-690f008-cover.webp","datePublished":"2024-12-14T10:28:35.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資料庫","keywords":"SQL Server, SQLCMD, 資料庫維護, 自動化工具"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資料庫","item":"https://kyosora.github.io/categories/%E8%B3%87%E6%96%99%E5%BA%AB/"},{"@type":"ListItem","position":3,"name":"SQL Server管理員必學：SQLCMD完整應用指南","item":"https://kyosora.github.io/posts/690f008/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-690f008-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E6%96%99%E5%BA%AB/">資料庫</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">SQL Server管理員必學：SQLCMD完整應用指南</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-12-14T10:28:35.000Z">2024-12-14</time></span>
+        
+        <span>約 6 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E8%A8%80"><span class="toc-text">前言</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#SQLCMD-%E5%9F%BA%E6%9C%AC%E8%AA%9E%E6%B3%95"><span class="toc-text">SQLCMD 基本語法</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#Windows-%E6%95%B4%E5%90%88%E9%A9%97%E8%AD%89%EF%BC%88-E%EF%BC%89"><span class="toc-text">Windows 整合驗證（-E）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%BB%E8%A6%81%E6%87%89%E7%94%A8%E5%A0%B4%E6%99%AF"><span class="toc-text">主要應用場景</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%9F%B7%E8%A1%8C-SQL-%E6%8C%87%E4%BB%A4%E6%AA%94"><span class="toc-text">1. 執行 SQL 指令檔</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E8%B3%87%E6%96%99%E5%8C%AF%E5%85%A5"><span class="toc-text">2. 資料匯入</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E6%9F%A5%E8%A9%A2%E7%B5%90%E6%9E%9C%E8%BC%B8%E5%87%BA"><span class="toc-text">3. 查詢結果輸出</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E8%B3%87%E6%96%99%E5%BA%AB%E5%82%99%E4%BB%BD"><span class="toc-text">4. 資料庫備份</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E8%87%AA%E5%8B%95%E5%8C%96%E6%8E%92%E7%A8%8B%EF%BC%88%E6%89%B9%E6%AC%A1%E6%AA%94%EF%BC%89"><span class="toc-text">5. 自動化排程（批次檔）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%B2%E9%9A%8E%E6%8A%80%E5%B7%A7"><span class="toc-text">進階技巧</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%AE%8A%E6%95%B8%E4%BD%BF%E7%94%A8"><span class="toc-text">變數使用</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%8C%AF%E8%AA%A4%E8%99%95%E7%90%86"><span class="toc-text">錯誤處理</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E5%85%A8%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">安全注意事項</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="前言">前言</h2>
+<p>SQLCMD 是隨 SQL Server 一起安裝的命令列工具，日常用途涵蓋執行維護腳本、匯入匯出資料、串接 Windows 排程器自動跑批次作業。比起 SSMS 的 GUI，它的優勢在於可以寫成批次檔、進版控、在沒有桌面環境的伺服器上執行。</p>
+<svg viewBox="0 0 800 400" xmlns="http://www.w3.org/2000/svg">
+  <text x="400" y="40" text-anchor="middle" font-size="24" fill="#333">SQLCMD 功能概觀</text>
+  <circle cx="400" cy="200" r="60" fill="#4A90E2"/>
+  <text x="400" y="205" text-anchor="middle" font-size="16" fill="white">SQLCMD</text>
+  <g>
+    <circle cx="200" cy="100" r="50" fill="#81C784"/>
+    <text x="200" y="105" text-anchor="middle" font-size="14" fill="white">資料匯入匯出</text>
+    <line x1="340" y1="170" x2="240" y2="120" stroke="#666" stroke-width="2"/>
+    <circle cx="600" cy="100" r="50" fill="#81C784"/>
+    <text x="600" y="105" text-anchor="middle" font-size="14" fill="white">執行SQL指令</text>
+    <line x1="460" y1="170" x2="560" y2="120" stroke="#666" stroke-width="2"/>
+    <circle cx="200" cy="300" r="50" fill="#81C784"/>
+    <text x="200" y="305" text-anchor="middle" font-size="14" fill="white">資料庫備份</text>
+    <line x1="340" y1="230" x2="240" y2="280" stroke="#666" stroke-width="2"/>
+    <circle cx="600" cy="300" r="50" fill="#81C784"/>
+    <text x="600" y="305" text-anchor="middle" font-size="14" fill="white">自動化排程</text>
+    <line x1="460" y1="230" x2="560" y2="280" stroke="#666" stroke-width="2"/>
+  </g>
+</svg>
+<h2 id="SQLCMD-基本語法">SQLCMD 基本語法</h2>
+<p>常用旗標一覽：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd</span><br><span class="line">  -S &lt;伺服器名稱&gt;    -- 指定 SQL Server 執行個體（可含 \InstanceName 或 ,Port）</span><br><span class="line">  -U &lt;使用者名稱&gt;    -- SQL Server 登入帳號</span><br><span class="line">  -P &lt;密碼&gt;          -- 對應密碼</span><br><span class="line">  -E                 -- 使用 Windows 整合驗證（省略 -U/-P，優先選此）</span><br><span class="line">  -d &lt;資料庫名稱&gt;    -- 連線後預設切換到這個資料庫</span><br><span class="line">  -i &lt;輸入檔案&gt;      -- 執行指定的 SQL 指令檔</span><br><span class="line">  -o &lt;輸出檔案&gt;      -- 把查詢結果寫到檔案</span><br><span class="line">  -Q &quot;&lt;查詢&gt;&quot;        -- 執行單行查詢後自動結束</span><br><span class="line">  -v 變數=值         -- 定義腳本變數（在腳本內以 $(變數名) 引用）</span><br><span class="line">  -r                 -- 將錯誤訊息輸出到 stderr（預設是 stdout）</span><br></pre></td></tr></table></figure>
+<h3 id="Windows-整合驗證（-E）">Windows 整合驗證（-E）</h3>
+<p>在 Windows 網域環境下，<code>-E</code> 比帳密更常用也更安全——執行帳號的 Windows 身份直接對應到 SQL Server 登入，不需要在指令或環境變數裡放密碼：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S ServerName -E -d MyDB -i &quot;D:\scripts\maintenance.sql&quot;</span><br></pre></td></tr></table></figure>
+<p>若伺服器設定了具名執行個體或非預設埠：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S ServerName\SQLEXPRESS -E -d MyDB -Q &quot;SELECT @@VERSION&quot;</span><br><span class="line">sqlcmd -S ServerName,<span class="number">1433</span> -E -d MyDB -Q &quot;SELECT @@VERSION&quot;</span><br></pre></td></tr></table></figure>
+<h2 id="主要應用場景">主要應用場景</h2>
+<h3 id="1-執行-SQL-指令檔">1. 執行 SQL 指令檔</h3>
+<p><code>-i</code> 一次只接受一個輸入檔，重複寫 <code>-i file1 -i file2</code> 後面的會蓋掉前面的，只有最後一個生效。要依序執行多個腳本，有兩種做法：</p>
+<p><strong>做法一：用 <code>:r</code> 在主腳本內 include 其他檔案</strong></p>
+<p>建一支 <code>run_all.sql</code>，用 <code>:r</code> 逐一引入：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- run_all.sql</span></span><br><span class="line">:r D:\scripts\step1_schema.sql</span><br><span class="line">:r D:\scripts\step2_data.sql</span><br><span class="line">:r D:\scripts\step3_index.sql</span><br></pre></td></tr></table></figure>
+<p>然後只呼叫一次 sqlcmd：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S ServerName -E -d MyDB -i &quot;D:\scripts\run_all.sql&quot; -o &quot;D:\logs\run.log&quot;</span><br></pre></td></tr></table></figure>
+<p><strong>做法二：在批次檔裡分次呼叫</strong></p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line">sqlcmd -S ServerName -E -d MyDB -i &quot;D:\scripts\step1_schema.sql&quot;</span><br><span class="line"><span class="keyword">IF</span> <span class="variable">%ERRORLEVEL%</span> <span class="keyword">NEQ</span> <span class="number">0</span> ( <span class="built_in">echo</span> step1 失敗 &amp; <span class="keyword">exit</span> /b <span class="number">1</span> )</span><br><span class="line"></span><br><span class="line">sqlcmd -S ServerName -E -d MyDB -i &quot;D:\scripts\step2_data.sql&quot;</span><br><span class="line"><span class="keyword">IF</span> <span class="variable">%ERRORLEVEL%</span> <span class="keyword">NEQ</span> <span class="number">0</span> ( <span class="built_in">echo</span> step2 失敗 &amp; <span class="keyword">exit</span> /b <span class="number">1</span> )</span><br></pre></td></tr></table></figure>
+<h3 id="2-資料匯入">2. 資料匯入</h3>
+<p>執行外部 SQL 腳本把資料匯入目標資料庫（常見於還原純文字備份或跑遷移腳本）：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S <span class="number">192</span>.<span class="number">168</span>.<span class="number">0</span>.<span class="number">3</span> -E -d TargetDB -i &quot;D:\backup.sql&quot;</span><br></pre></td></tr></table></figure>
+<p>若伺服器只開 SQL Server 驗證：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S <span class="number">192</span>.<span class="number">168</span>.<span class="number">0</span>.<span class="number">3</span> -U DBAdmin -P MyPassword -d TargetDB -i &quot;D:\backup.sql&quot;</span><br></pre></td></tr></table></figure>
+<p><code>-r</code> 旗標的用途是把錯誤訊息導向 stderr（以便在 shell 管線中分離正常輸出與錯誤），跟「匯入」本身無直接關係，加不加不影響匯入行為。</p>
+<h3 id="3-查詢結果輸出">3. 查詢結果輸出</h3>
+<p>用 <code>-Q</code> 加 <code>-o</code> 把查詢結果寫入檔案：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S ServerName -E -d SourceDB -Q &quot;SELECT * FROM Users&quot; -o &quot;D:\export.txt&quot;</span><br></pre></td></tr></table></figure>
+<p>注意：<code>-o</code> 輸出的是 sqlcmd 預設的純文字表格格式（含欄位對齊空白），<strong>不是 CSV</strong>。若要後續用程式處理這份輸出，建議改用 <code>-s&quot;,&quot;</code> 設定欄位分隔符加 <code>-W</code> 去掉尾端空白：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sqlcmd -S ServerName -E -d SourceDB -Q &quot;<span class="built_in">SET</span> NOCOUNT ON; SELECT col1, col2 FROM Users&quot; -s&quot;,&quot; -W -o &quot;D:\export.csv&quot;</span><br></pre></td></tr></table></figure>
+<p>若資料量大或格式需求複雜，<code>bcp</code> 工具是更適合的選擇。</p>
+<h3 id="4-資料庫備份">4. 資料庫備份</h3>
+<p>透過 SQLCMD 執行 BACKUP 語句：</p>
+<figure class="highlight cmd"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">:: 完整備份</span><br><span class="line">sqlcmd -S ServerName -E -Q &quot;BACKUP DATABASE MyDB TO DISK=&#x27;D:\Backups\MyDB.bak&#x27;&quot;</span><br><span class="line"></span><br><span class="line">:: 差異備份</span><br><span class="line">sqlcmd -S ServerName -E -Q &quot;BACKUP DATABASE MyDB TO DISK=&#x27;D:\Backups\MyDB_Diff.bak&#x27; WITH DIFFERENTIAL&quot;</span><br></pre></td></tr></table></figure>
+<h3 id="5-自動化排程（批次檔）">5. 自動化排程（批次檔）</h3>
+<p>結合 Windows 工作排程器：</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">@<span class="built_in">echo</span> off</span><br><span class="line">sqlcmd -S ServerName -E -d MyDB -i &quot;D:\DailyMaintenance.sql&quot; -o &quot;D:\logs\daily.log&quot;</span><br><span class="line"><span class="keyword">IF</span> <span class="variable">%ERRORLEVEL%</span> <span class="keyword">NEQ</span> <span class="number">0</span> (</span><br><span class="line">    <span class="built_in">echo</span> [ERROR] 維護腳本執行失敗，結束碼：<span class="variable">%ERRORLEVEL%</span></span><br><span class="line">    <span class="keyword">exit</span> /b <span class="number">1</span></span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+<h2 id="進階技巧">進階技巧</h2>
+<h3 id="變數使用">變數使用</h3>
+<p>SQLCMD 腳本變數（<code>$(變數名)</code>）只在<strong>腳本內容或 <code>-Q</code> 的查詢字串</strong>中做替換，不適用於 <code>-S</code>、<code>-U</code>、<code>-P</code> 這些連線參數——那些位置由 shell 展開，不是 SQLCMD 處理。</p>
+<p>用 <code>-v</code> 定義變數，在腳本或查詢字串內引用：</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">:: 腳本內使用（maintenance.sql 內寫 $(DB)）</span><br><span class="line">sqlcmd -S MyServer -E -v DB=&quot;MyDatabase&quot; -i maintenance.sql</span><br><span class="line"></span><br><span class="line">:: 在 -Q 查詢字串內直接引用</span><br><span class="line">sqlcmd -S MyServer -E -v DB=&quot;MyDatabase&quot; -Q &quot;SELECT COUNT(*) FROM $(DB).dbo.Users&quot;</span><br></pre></td></tr></table></figure>
+<p><strong>注意</strong>：變數值直接做字串替換，沒有任何 quoting 或逸出。若變數值來自外部輸入，攻擊者可以注入任意 SQL。僅在受控的管理腳本中使用 <code>-v</code>，不要把外部輸入直接當作變數值帶入。</p>
+<p>若要讓伺服器名稱也可替換，用 shell 變數帶入連線參數（批次檔的 <code>%SERVER%</code>、PowerShell 的 <code>$env:SERVER</code>）；或在腳本內用 <code>:connect $(MyServer)</code> 語法。</p>
+<h3 id="錯誤處理">錯誤處理</h3>
+<p>SQLCMD 有兩套獨立的機制，用途不同：</p>
+<ul>
+<li><strong>SQLCMD 端</strong>：<code>:on error exit</code> 讓 sqlcmd 遇到批次錯誤時立即結束並回傳非零結束碼。</li>
+<li><strong>T-SQL 層</strong>：<code>BEGIN TRY / BEGIN CATCH</code> 在伺服器端攔截執行錯誤。</li>
+</ul>
+<p><code>:setvar</code>、<code>:on error</code> 等 SQLCMD 命令在解析階段就無條件處理，跟 T-SQL 執行流程無關——把 <code>:setvar</code> 寫進 <code>BEGIN CATCH</code> 裡不會讓它變成「只在錯誤時執行」。</p>
+<p>實務上兩者分開各司其職：</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">:: 批次檔層：判斷 sqlcmd 結束碼</span><br><span class="line">sqlcmd -S MyServer -E -i &quot;D:\scripts\task.sql&quot;</span><br><span class="line"><span class="keyword">IF</span> <span class="variable">%ERRORLEVEL%</span> <span class="keyword">NEQ</span> <span class="number">0</span> (</span><br><span class="line">    <span class="built_in">echo</span> [ERROR] SQLCMD 執行失敗，結束碼：<span class="variable">%ERRORLEVEL%</span></span><br><span class="line">    <span class="keyword">exit</span> /b <span class="number">1</span></span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- task.sql：T-SQL 層的錯誤處理</span></span><br><span class="line"><span class="keyword">BEGIN</span> TRY</span><br><span class="line">    <span class="keyword">SELECT</span> <span class="number">1</span> <span class="operator">/</span> <span class="number">1</span>;</span><br><span class="line"><span class="keyword">END</span> TRY</span><br><span class="line"><span class="keyword">BEGIN</span> CATCH</span><br><span class="line">    <span class="keyword">SELECT</span></span><br><span class="line">        ERROR_NUMBER()    <span class="keyword">AS</span> ErrorNumber,</span><br><span class="line">        ERROR_MESSAGE()   <span class="keyword">AS</span> ErrorMessage,</span><br><span class="line">        ERROR_SEVERITY()  <span class="keyword">AS</span> Severity;</span><br><span class="line">    <span class="comment">-- THROW 讓 sqlcmd 偵測到錯誤並回傳非零結束碼</span></span><br><span class="line">    THROW;</span><br><span class="line"><span class="keyword">END</span> CATCH</span><br><span class="line">GO</span><br></pre></td></tr></table></figure>
+<h2 id="安全注意事項">安全注意事項</h2>
+<p><strong>密碼管理</strong>：避免把密碼直接寫在指令裡（容易出現在 shell history 和批次檔裡）。有兩種常見替代方式：</p>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">:: 方式一：用 SQLCMDPASSWORD 環境變數</span><br><span class="line"><span class="built_in">set</span> SQLCMDPASSWORD=MyPassword</span><br><span class="line">sqlcmd -S ServerName -U DBAdmin -d MyDB -i &quot;D:\scripts\task.sql&quot;</span><br><span class="line"><span class="built_in">set</span> SQLCMDPASSWORD=</span><br></pre></td></tr></table></figure>
+<figure class="highlight bat"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">:: 方式二（Windows 網域環境首選）：-E 整合驗證，完全不需要密碼</span><br><span class="line">sqlcmd -S ServerName -E -d MyDB -i &quot;D:\scripts\task.sql&quot;</span><br></pre></td></tr></table></figure>
+<p>其他要點：</p>
+<ul>
+<li>大型檔案匯入時建議用批次處理，避免單一交易過大導致記錄檔爆增</li>
+<li>SQLCMD 執行帳號應遵循最小權限原則，不要用 <code>sa</code> 跑日常維護腳本</li>
+<li>務必加入錯誤處理與記錄機制，方便排除問題</li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/SQL-Server/">SQL Server</a></li><li><a href="/tags/SQLCMD/">SQLCMD</a></li><li><a href="/tags/%E8%B3%87%E6%96%99%E5%BA%AB%E7%B6%AD%E8%AD%B7/">資料庫維護</a></li><li><a href="/tags/%E8%87%AA%E5%8B%95%E5%8C%96%E5%B7%A5%E5%85%B7/">自動化工具</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/690f008/">https://kyosora.github.io/posts/690f008/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F690f008%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F690f008%2F&amp;text=SQL%20Server%E7%AE%A1%E7%90%86%E5%93%A1%E5%BF%85%E5%AD%B8%EF%BC%9ASQLCMD%E5%AE%8C%E6%95%B4%E6%87%89%E7%94%A8%E6%8C%87%E5%8D%97" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F690f008%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/690f008/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/690f008/" data-title="SQL Server管理員必學：SQLCMD完整應用指南" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/25bb4d85/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">SQL Server管理技巧：批量更新資料的神奇小法術</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/6e1c490b/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">SQL Server管理員必學：SQLCMD實戰指南</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/6e1c490b/">
+          <img src="/images/posts/legacy-6e1c490b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server管理員必學：SQLCMD實戰指南</span>
+          <span class="related-date">2024-12-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/93ae5adc/">
+          <img src="/images/posts/legacy-93ae5adc-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server CSV 匯出實戰：SQLCMD、BCP、SSIS 怎麼選怎麼調</span>
+          <span class="related-date">2024-12-17</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ba1ac67a/">
+          <img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/87da7885/">
+          <img src="/images/posts/sql-server-serial-number-race-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">流水號重複？SQL Server 只加 UPDLOCK 不夠，每月第一筆還是會撞號</span>
+          <span class="related-date">2026-09-23</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/690f008/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

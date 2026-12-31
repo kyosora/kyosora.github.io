@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Code 跑一半就停？Ralph Wiggum 讓 AI 自主工作 3 個月不中斷 | kyosora 筆記</title>
+<meta name="description" content="Claude Code 老是寫完測試就說「完成」卻沒真的跑過？Ralph Wiggum 用一個極簡的自主迴圈讓 AI 反覆重試、修 bug、跑測試直到真的通過。拆解原理、三個實戰場景與 Token 爆量等避坑要點，給想放手讓 AI 迭代的開發者。">
+<link rel="canonical" href="https://kyosora.github.io/posts/e299559c/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Claude Code 跑一半就停？Ralph Wiggum 讓 AI 自主工作 3 個月不中斷">
+<meta property="og:description" content="Claude Code 老是寫完測試就說「完成」卻沒真的跑過？Ralph Wiggum 用一個極簡的自主迴圈讓 AI 反覆重試、修 bug、跑測試直到真的通過。拆解原理、三個實戰場景與 Token 爆量等避坑要點，給想放手讓 AI 迭代的開發者。">
+<meta property="og:url" content="https://kyosora.github.io/posts/e299559c/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-e299559c-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-e299559c-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-01-07T06:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="開發效率">
+<meta property="article:tag" content="自動化開發">
+<meta property="article:tag" content="Ralph Wiggum">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Claude Code 跑一半就停？Ralph Wiggum 讓 AI 自主工作 3 個月不中斷","description":"Claude Code 老是寫完測試就說「完成」卻沒真的跑過？Ralph Wiggum 用一個極簡的自主迴圈讓 AI 反覆重試、修 bug、跑測試直到真的通過。拆解原理、三個實戰場景與 Token 爆量等避坑要點，給想放手讓 AI 迭代的開發者。","url":"https://kyosora.github.io/posts/e299559c/","mainEntityOfPage":"https://kyosora.github.io/posts/e299559c/","image":"https://kyosora.github.io/images/posts/legacy-e299559c-cover.webp","datePublished":"2026-01-07T06:30:00.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Claude Code, 開發效率, 自動化開發, Ralph Wiggum"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Claude Code 跑一半就停？Ralph Wiggum 讓 AI 自主工作 3 個月不中斷","item":"https://kyosora.github.io/posts/e299559c/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-e299559c-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Claude Code 跑一半就停？Ralph Wiggum 讓 AI 自主工作 3 個月不中斷</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-01-07T06:30:00.000Z">2026-01-07</time></span>
+        
+        <span>約 8 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%EF%BC%9AAI-%E7%9A%84%E3%80%8C%E4%B8%80%E6%AC%A1%E6%80%A7%E6%80%9D%E7%B6%AD%E3%80%8D%E5%9B%B0%E5%A2%83"><span class="toc-text">問題：AI 的「一次性思維」困境</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%97%87%E7%8B%80-1%EF%BC%9A%E8%99%9B%E5%81%87%E7%9A%84%E3%80%8C%E5%AE%8C%E6%88%90%E3%80%8D"><span class="toc-text">症狀 1：虛假的「完成」</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%97%87%E7%8B%80-2%EF%BC%9A%E8%BF%AD%E4%BB%A3%E9%96%8B%E7%99%BC%E7%9A%84%E9%AB%98%E6%88%90%E6%9C%AC"><span class="toc-text">症狀 2：迭代開發的高成本</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%97%87%E7%8B%80-3%EF%BC%9A%E8%A4%87%E9%9B%9C%E4%BB%BB%E5%8B%99%E7%9A%84%E6%94%BE%E6%A3%84%E6%A9%9F%E5%88%B6"><span class="toc-text">症狀 3：複雜任務的放棄機制</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88%EF%BC%9ARalph-Wiggum-%E7%9A%84%E8%87%AA%E4%B8%BB%E8%BF%B4%E5%9C%88"><span class="toc-text">解決方案：Ralph Wiggum 的自主迴圈</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E6%A6%82%E5%BF%B5%EF%BC%9A%E8%AE%93-AI-%E8%87%AA%E5%B7%B1%E9%87%8D%E8%A9%A6%E5%88%B0%E6%88%90%E5%8A%9F"><span class="toc-text">核心概念：讓 AI 自己重試到成功</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%AE%98%E6%96%B9%E5%A4%96%E6%8E%9B%EF%BC%9A%E6%9B%B4%E8%81%B0%E6%98%8E%E7%9A%84%E8%87%AA%E4%B8%BB%E8%BF%B4%E5%9C%88"><span class="toc-text">官方外掛：更聰明的自主迴圈</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E9%80%99%E9%BA%BC%E6%9C%89%E6%95%88%EF%BC%9F%E9%97%9C%E9%8D%B5%E6%98%AF%E3%80%8C%E4%B8%8A%E4%B8%8B%E6%96%87%E7%B4%AF%E7%A9%8D%E3%80%8D"><span class="toc-text">為什麼這麼有效？關鍵是「上下文累積」</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E6%88%B0%E7%AF%84%E4%BE%8B%EF%BC%9A%E5%BE%9E%E7%90%86%E8%AB%96%E5%88%B0%E5%AF%A6%E8%B8%90"><span class="toc-text">實戰範例：從理論到實踐</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AF%84%E4%BE%8B-1%EF%BC%9A%E6%B8%AC%E8%A9%A6%E8%A6%86%E8%93%8B%E7%8E%87%E6%8F%90%E5%8D%87%EF%BC%88%E6%9C%80%E5%B8%B8%E8%A6%8B%E5%A0%B4%E6%99%AF%EF%BC%89"><span class="toc-text">範例 1：測試覆蓋率提升（最常見場景）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AF%84%E4%BE%8B-2%EF%BC%9A%E6%A1%86%E6%9E%B6%E9%81%B7%E7%A7%BB%EF%BC%88%E8%A4%87%E9%9B%9C%E5%A0%B4%E6%99%AF%EF%BC%89"><span class="toc-text">範例 2：框架遷移（複雜場景）</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%AF%84%E4%BE%8B-3%EF%BC%9ABug-%E4%BF%AE%E5%BE%A9%EF%BC%88%E8%BF%AD%E4%BB%A3%E5%9E%8B%E4%BB%BB%E5%8B%99%EF%BC%89"><span class="toc-text">範例 3：Bug 修復（迭代型任務）</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E9%99%B7%E9%98%B1%E8%88%87%E9%81%BF%E5%9D%91%E6%8C%87%E5%8D%97"><span class="toc-text">常見陷阱與避坑指南</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%99%B7%E9%98%B1-1%EF%BC%9A-completion-promise-%E4%B8%8D%E5%8F%AF%E9%9D%A0"><span class="toc-text">陷阱 1：--completion-promise 不可靠</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%99%B7%E9%98%B1-2%EF%BC%9AToken-%E6%B6%88%E8%80%97%E7%88%86%E8%A1%A8"><span class="toc-text">陷阱 2：Token 消耗爆表</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%99%B7%E9%98%B1-3%EF%BC%9A%E6%A8%A1%E7%B3%8A%E7%9A%84%E6%88%90%E5%8A%9F%E6%A8%99%E6%BA%96"><span class="toc-text">陷阱 3：模糊的成功標準</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%99%B7%E9%98%B1-4%EF%BC%9A%E5%AE%89%E5%85%A8%E6%95%8F%E6%84%9F%E7%A8%8B%E5%BC%8F%E7%A2%BC%E5%88%A5%E8%87%AA%E5%8B%95%E5%8C%96"><span class="toc-text">陷阱 4：安全敏感程式碼別自動化</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9C%87%E6%92%BC%E6%A1%88%E4%BE%8B%EF%BC%9A%E7%9C%9F%E5%AF%A6%E4%B8%96%E7%95%8C%E7%9A%84%E6%88%90%E6%9E%9C"><span class="toc-text">震撼案例：真實世界的成果</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A1%88%E4%BE%8B-1%EF%BC%9A-297-%E5%AE%8C%E6%88%90-50K-%E7%9A%84%E5%A4%96%E5%8C%85%E6%A1%88"><span class="toc-text">案例 1：$297 完成 $50K 的外包案</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A1%88%E4%BE%8B-2%EF%BC%9A3-%E5%80%8B%E6%9C%88%E5%81%9A%E5%87%BA%E7%A8%8B%E5%BC%8F%E8%AA%9E%E8%A8%80%E7%B7%A8%E8%AD%AF%E5%99%A8"><span class="toc-text">案例 2：3 個月做出程式語言編譯器</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%A1%88%E4%BE%8B-3%EF%BC%9AHackathon-%E4%B8%80%E6%99%9A-6-%E5%80%8B-Repo"><span class="toc-text">案例 3：Hackathon 一晚 6 個 Repo</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B8%BD%E7%B5%90%EF%BC%9A%E4%BD%95%E6%99%82%E8%A9%B2%E7%94%A8-Ralph%EF%BC%9F"><span class="toc-text">總結：何時該用 Ralph？</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>你有沒有遇過這種情況：Claude Code 跑到一半說「完成了」，結果測試根本沒過？或是修好一個 bug 後，卻發現另外三個地方壞掉？</p>
+<p>更慘的是，每次都要手動檢查、手動下指令、再手動確認。一個簡單的「把所有測試跑通」任務，你可能要來回操作 10 次以上。</p>
+<p>有個技術能讓 Claude Code 自己迭代、自己修 bug、自己跑測試，直到真的完成為止——甚至有人用它讓 AI 自主開發了整整 3 個月，做出一個完整的程式語言編譯器。</p>
+<p>這就是 <strong>Ralph Wiggum</strong>。</p>
+<h2 id="問題：AI-的「一次性思維」困境">問題：AI 的「一次性思維」困境</h2>
+<h3 id="症狀-1：虛假的「完成」">症狀 1：虛假的「完成」</h3>
+<p>Claude Code 很聰明，但它有個致命問題：<strong>它以為自己做完了，但其實沒有</strong>。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">你：「幫我把這個 API 的測試覆蓋率提升到 80%」</span><br><span class="line">Claude：「好的，我已經新增了 5 個測試檔案」</span><br><span class="line">你：npm <span class="built_in">test</span></span><br><span class="line">結果：❌ 12 tests failed, coverage: 45%</span><br></pre></td></tr></table></figure>
+<p>問題在哪？Claude 寫完測試就認為任務結束，但它沒有<strong>真正驗證</strong>結果。</p>
+<h3 id="症狀-2：迭代開發的高成本">症狀 2：迭代開發的高成本</h3>
+<p>真實的開發場景通常是：</p>
+<ol>
+<li>寫程式碼</li>
+<li>跑測試 → 失敗</li>
+<li>看錯誤訊息</li>
+<li>修 bug</li>
+<li>再跑測試 → 又失敗</li>
+<li>重複 10 次...</li>
+</ol>
+<p>如果每一步都要你手動介入，AI 輔助開發的效率優勢就消失了。</p>
+<h3 id="症狀-3：複雜任務的放棄機制">症狀 3：複雜任務的放棄機制</h3>
+<p>當任務需要多次嘗試，Claude 很容易在第一次失敗後就「建議你手動處理」。但實際上，80% 的問題只要多試幾次、看看錯誤訊息，AI 自己就能解決。</p>
+<h2 id="解決方案：Ralph-Wiggum-的自主迴圈">解決方案：Ralph Wiggum 的自主迴圈</h2>
+<h3 id="核心概念：讓-AI-自己重試到成功">核心概念：讓 AI 自己重試到成功</h3>
+<p>Ralph Wiggum 的原理極其簡單，簡單到你可能會懷疑「就這樣？」</p>
+<p>最早的實作就是一行 Bash：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">while</span> :; <span class="keyword">do</span> <span class="built_in">cat</span> PROMPT.md | claude ; <span class="keyword">done</span></span><br></pre></td></tr></table></figure>
+<p>沒錯，就是<strong>無限迴圈</strong>。</p>
+<p>每次 Claude 說「我做完了」想退出，Ralph 就把它攔下來，塞回同一個指令：「繼續做，直到真的完成。」</p>
+<h3 id="官方外掛：更聰明的自主迴圈">官方外掛：更聰明的自主迴圈</h3>
+<p>2025 年夏天，Anthropic 把這個「民間土砲」正式化為官方外掛。現在你可以直接在 Claude Code 裡用：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">/ralph-loop <span class="string">&quot;修復所有測試失敗，確保覆蓋率達 80%&quot;</span> \</span><br><span class="line">  --max-iterations 30 \</span><br><span class="line">  --completion-promise <span class="string">&quot;ALL_TESTS_PASSED&quot;</span></span><br></pre></td></tr></table></figure>
+<p><strong>這背後發生了什麼？</strong></p>
+<ol>
+<li>Claude 開始執行任務</li>
+<li>寫程式碼、跑測試</li>
+<li>測試失敗 → Claude 想說「完成了」</li>
+<li><strong>Stop Hook 攔截</strong>：「等等，測試還沒過，繼續！」</li>
+<li>Claude 看到自己的錯誤訊息、修改程式碼</li>
+<li>再跑測試 → 還是失敗</li>
+<li>重複步驟 4-6...</li>
+<li>直到測試全過，或達到 <code>--max-iterations</code> 上限</li>
+</ol>
+<h3 id="為什麼這麼有效？關鍵是「上下文累積」">為什麼這麼有效？關鍵是「上下文累積」</h3>
+<p>每次迭代，Claude 都能看到：</p>
+<ul>
+<li><strong>上次修改的檔案</strong>（Git 記錄了變更）</li>
+<li><strong>上次的錯誤訊息</strong>（stdout/stderr 保留在終端）</li>
+<li><strong>上次的測試結果</strong>（哪些測試通過、哪些失敗）</li>
+</ul>
+<p>這就像你在 debug，每次失敗都是新的線索。差別在於，Ralph 讓 Claude <strong>自己收集線索、自己修正</strong>，你完全不用插手。</p>
+<h2 id="實戰範例：從理論到實踐">實戰範例：從理論到實踐</h2>
+<h3 id="範例-1：測試覆蓋率提升（最常見場景）">範例 1：測試覆蓋率提升（最常見場景）</h3>
+<p><strong>任務</strong>：把一個舊專案的測試覆蓋率從 30% 提升到 80%</p>
+<p><strong>傳統做法</strong>：</p>
+<ol>
+<li>看 coverage report → 找出沒測試的檔案</li>
+<li>請 Claude 寫測試</li>
+<li>跑測試 → 發現有些測試寫錯</li>
+<li>請 Claude 修正</li>
+<li>重複 10 次，花 2 小時</li>
+</ol>
+<p><strong>Ralph 做法</strong>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">/ralph-loop <span class="string">&quot;</span></span><br><span class="line"><span class="string">任務：提升測試覆蓋率到 80%</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">步驟：</span></span><br><span class="line"><span class="string">1. 跑 npm run test:coverage，檢查當前覆蓋率</span></span><br><span class="line"><span class="string">2. 找出覆蓋率最低的檔案</span></span><br><span class="line"><span class="string">3. 為這些檔案寫單元測試</span></span><br><span class="line"><span class="string">4. 跑測試，確保全過</span></span><br><span class="line"><span class="string">5. 如果有測試失敗，分析錯誤並修正</span></span><br><span class="line"><span class="string">6. 重複直到覆蓋率達 80%</span></span><br><span class="line"><span class="string">7. 輸出 &lt;promise&gt;COVERAGE_COMPLETE&lt;/promise&gt;</span></span><br><span class="line"><span class="string">&quot;</span> --max-iterations 40 --completion-promise <span class="string">&quot;COVERAGE_COMPLETE&quot;</span></span><br></pre></td></tr></table></figure>
+<p><strong>結果</strong>：去泡杯咖啡回來，測試覆蓋率已經從 30% → 82%，總共迭代了 23 次。</p>
+<h3 id="範例-2：框架遷移（複雜場景）">範例 2：框架遷移（複雜場景）</h3>
+<p><strong>任務</strong>：把一個 React Class Component 專案遷移到 Hooks</p>
+<p><strong>Ralph 做法</strong>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">/ralph-loop <span class="string">&quot;</span></span><br><span class="line"><span class="string">遷移 src/components 下所有 Class Component 到 Hooks</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">規則：</span></span><br><span class="line"><span class="string">- 保持功能完全一致</span></span><br><span class="line"><span class="string">- 每遷移一個檔案就跑測試</span></span><br><span class="line"><span class="string">- 測試失敗就修正，不要跳過</span></span><br><span class="line"><span class="string">- 完成後執行 npm run build 確保沒有 TypeScript 錯誤</span></span><br><span class="line"><span class="string">- 全部完成後輸出 &lt;promise&gt;MIGRATION_DONE&lt;/promise&gt;</span></span><br><span class="line"><span class="string">&quot;</span> --max-iterations 50 --completion-promise <span class="string">&quot;MIGRATION_DONE&quot;</span></span><br></pre></td></tr></table></figure>
+<p><strong>真實案例</strong>：某團隊在 YC Hackathon 用這個方法，<strong>一晚生成了 6 個 repositories</strong>，全都能跑。</p>
+<h3 id="範例-3：Bug-修復（迭代型任務）">範例 3：Bug 修復（迭代型任務）</h3>
+<p><strong>任務</strong>：修復一個會導致 API 500 錯誤的 bug</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">/ralph-loop <span class="string">&quot;</span></span><br><span class="line"><span class="string">修復 /api/users 端點的 500 錯誤</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">偵錯步驟：</span></span><br><span class="line"><span class="string">1. 查看錯誤記錄，找出錯誤堆疊</span></span><br><span class="line"><span class="string">2. 定位問題程式碼</span></span><br><span class="line"><span class="string">3. 修正問題</span></span><br><span class="line"><span class="string">4. 跑整合測試</span></span><br><span class="line"><span class="string">5. 如果測試失敗，繼續 debug</span></span><br><span class="line"><span class="string">6. 測試通過後輸出 &lt;promise&gt;BUG_FIXED&lt;/promise&gt;</span></span><br><span class="line"><span class="string">&quot;</span> --max-iterations 20 --completion-promise <span class="string">&quot;BUG_FIXED&quot;</span></span><br></pre></td></tr></table></figure>
+<h2 id="常見陷阱與避坑指南">常見陷阱與避坑指南</h2>
+<h3 id="陷阱-1：-completion-promise-不可靠">陷阱 1：<code>--completion-promise</code> 不可靠</h3>
+<p>官方文檔明確警告：<strong>這個功能用的是字串完全匹配</strong>。</p>
+<p>如果 Claude 輸出 <code>COMPLETE</code> 但你設的是 <code>COMPLETION</code>，迴圈不會停。</p>
+<p><strong>避坑方法</strong>：</p>
+<ul>
+<li>✅ <strong>永遠設定 <code>--max-iterations</code></strong> 作為安全網</li>
+<li>⚠️ 把 <code>--completion-promise</code> 當輔助，不要完全依賴</li>
+</ul>
+<h3 id="陷阱-2：Token-消耗爆表">陷阱 2：Token 消耗爆表</h3>
+<p>Ralph 的成本不是免費的。</p>
+<p><strong>實際數字</strong>：</p>
+<ul>
+<li>一次簡單任務（10 次迭代）：約 $5-10</li>
+<li>複雜任務（50 次迭代）：約 $50-100</li>
+<li>極端案例（3 個月持續迭代）：數千美元</li>
+</ul>
+<p><strong>避坑方法</strong>：</p>
+<ul>
+<li>先用小的 <code>--max-iterations</code>（如 10）測試</li>
+<li>監控 API 用量儀表板</li>
+<li>複雜任務分階段執行，不要一次跑到底</li>
+</ul>
+<h3 id="陷阱-3：模糊的成功標準">陷阱 3：模糊的成功標準</h3>
+<p><strong>❌ 不好的 Prompt</strong>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/ralph-loop <span class="string">&quot;讓這個專案變好&quot;</span> --max-iterations 50</span><br></pre></td></tr></table></figure>
+<p>Claude 不知道「好」的定義，會瞎忙 50 次然後放棄。</p>
+<p><strong>✅ 好的 Prompt</strong>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">/ralph-loop <span class="string">&quot;</span></span><br><span class="line"><span class="string">確保以下條件全部達成：</span></span><br><span class="line"><span class="string">- npm test 全過（0 failures）</span></span><br><span class="line"><span class="string">- npm run build 成功</span></span><br><span class="line"><span class="string">- eslint 零警告</span></span><br><span class="line"><span class="string">- 所有 TODO 註解已移除</span></span><br><span class="line"><span class="string">完成後輸出 &lt;promise&gt;DONE&lt;/promise&gt;</span></span><br><span class="line"><span class="string">&quot;</span> --max-iterations 30</span><br></pre></td></tr></table></figure>
+<h3 id="陷阱-4：安全敏感程式碼別自動化">陷阱 4：安全敏感程式碼別自動化</h3>
+<p><strong>絕對不要用 Ralph 做這些事</strong>：</p>
+<ul>
+<li>❌ 身份驗證邏輯</li>
+<li>❌ 支付系統整合</li>
+<li>❌ 加密/解密實作</li>
+<li>❌ 資料庫 migration（會炸資料）</li>
+</ul>
+<p>這些需要人工審查，不能讓 AI 自己迭代。</p>
+<p><strong>適合 Ralph 的場景</strong>：</p>
+<ul>
+<li>✅ 測試補充</li>
+<li>✅ 程式碼風格統一</li>
+<li>✅ 框架遷移</li>
+<li>✅ 文檔生成</li>
+<li>✅ Refactoring（有測試保護的前提下）</li>
+</ul>
+<h2 id="震撼案例：真實世界的成果">震撼案例：真實世界的成果</h2>
+<h3 id="案例-1：-297-完成-50K-的外包案">案例 1：$297 完成 $50K 的外包案</h3>
+<p>某開發者接了一個大型重構案，傳統報價 $50K。他用 Ralph 跑了整整一週，最終 API 成本：<strong>$297</strong>。</p>
+<h3 id="案例-2：3-個月做出程式語言編譯器">案例 2：3 個月做出程式語言編譯器</h3>
+<p>Geoffrey Huntley（Ralph 技術的創始人）讓 Claude 持續迭代 <strong>3 個月</strong>，產出了：</p>
+<ul>
+<li>完整的程式語言（Cursed）</li>
+<li>LLVM 後端支援</li>
+<li>標準函式庫</li>
+<li>編譯器工具鏈</li>
+</ul>
+<h3 id="案例-3：Hackathon-一晚-6-個-Repo">案例 3：Hackathon 一晚 6 個 Repo</h3>
+<p>YC 加速器團隊在測試中，<strong>一晚之間</strong>用 Ralph 生成了 6 個可運行的專案。</p>
+<h2 id="總結：何時該用-Ralph？">總結：何時該用 Ralph？</h2>
+<p><strong>核心判斷標準</strong>：</p>
+<ul>
+<li>✅ <strong>任務有明確的成功標準</strong>（測試通過、build 成功、覆蓋率達標）</li>
+<li>✅ <strong>需要多次迭代才能完成</strong>（一次做不完的事）</li>
+<li>✅ <strong>可以自動驗證結果</strong>（測試、linter、編譯器）</li>
+<li>❌ <strong>需要架構決策</strong>（選 Redux 還是 Context？）</li>
+<li>❌ <strong>安全敏感程式碼</strong>（auth、payments）</li>
+<li>❌ <strong>探索性開發</strong>（不知道要做什麼的時候）</li>
+</ul>
+<p>想上手的話，先從小任務開始：</p>
+<ol>
+<li>安裝 Ralph Wiggum 外掛：<code>claude plugin install ralph-wiggum</code></li>
+<li>找一個補測試覆蓋率的場景試水</li>
+<li><code>--max-iterations</code> 先設 10，不要一開始就放 50</li>
+<li>看 Claude 怎麼自己 debug，理解它的決策邏輯</li>
+<li>根據結果調整 Prompt</li>
+</ol>
+<p>Ralph Wiggum 改變的不只是開發效率，而是<strong>開發哲學</strong>：從「AI 幫我寫程式碼」到「AI 自己把事情做完」。</p>
+<p>很多你以為「必須人工介入」的任務，設好成功標準、設好迭代上限，AI 自己跑完的機率比你想的高。</p>
+<hr>
+<p><strong>延伸閱讀</strong>：</p>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/anthropics/claude-code/blob/main/plugins/ralph-wiggum/README.md">Ralph Wiggum 官方文檔</a></li>
+<li><a target="_blank" rel="noopener" href="https://ghuntley.com/ralph/">原始技術說明</a></li>
+<li><a target="_blank" rel="noopener" href="https://paddo.dev/blog/ralph-wiggum-autonomous-loops/">深入技術剖析</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/%E9%96%8B%E7%99%BC%E6%95%88%E7%8E%87/">開發效率</a></li><li><a href="/tags/%E8%87%AA%E5%8B%95%E5%8C%96%E9%96%8B%E7%99%BC/">自動化開發</a></li><li><a href="/tags/Ralph-Wiggum/">Ralph Wiggum</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/e299559c/">https://kyosora.github.io/posts/e299559c/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fe299559c%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fe299559c%2F&amp;text=Claude%20Code%20%E8%B7%91%E4%B8%80%E5%8D%8A%E5%B0%B1%E5%81%9C%EF%BC%9FRalph%20Wiggum%20%E8%AE%93%20AI%20%E8%87%AA%E4%B8%BB%E5%B7%A5%E4%BD%9C%203%20%E5%80%8B%E6%9C%88%E4%B8%8D%E4%B8%AD%E6%96%B7" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fe299559c%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/e299559c/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/e299559c/" data-title="Claude Code 跑一半就停？Ralph Wiggum 讓 AI 自主工作 3 個月不中斷" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/dae68e3b/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">100 兆 tokens 告訴你：為什麼降價 10% 也救不了你的 LLM 產品</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/945e6b35/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">每次都要輸入一串指令？用 PowerShell Function 把 Claude Code 變成一個字</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/claude-mem-persistent-memory/">
+          <img src="/images/posts/legacy-claude-mem-persistent-memory-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 每次開新對話都在「失憶」？這個工具讓它記住你說過的每件事</span>
+          <span class="related-date">2026-02-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/everything-claude-code/">
+          <img src="/images/posts/legacy-everything-claude-code-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">你還在每次重新教 Claude Code 你的開發習慣嗎？這個 51k Stars 的配置包幫你省掉這件事</span>
+          <span class="related-date">2026-02-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/awesome-claude-code/">
+          <img src="/images/posts/legacy-awesome-claude-code-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">你的 Claude Code 只用到了 20%？這份 25k Stars 的資源清單讓它變 5 倍強</span>
+          <span class="related-date">2026-02-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ca4cfc4b/">
+          <img src="/images/posts/fable5-one-shot-harness-for-weak-models-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Fable 5 只有一次機會，我沒叫它寫程式：讓最強模型幫接班的弱模型立制度</span>
+          <span class="related-date">2026-07-07</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/e299559c/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

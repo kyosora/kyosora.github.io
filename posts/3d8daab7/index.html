@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載 | kyosora 筆記</title>
+<meta name="description" content="某個專案的排程一跑，整台 SQL Server 連 SSMS 都卡住？用 Resource Governor 搭配專用登入帳號分配資源池，限制特定應用程式的 CPU 與查詢記憶體授權，並避開用 DB_NAME 分類連線的陷阱。">
+<link rel="canonical" href="https://kyosora.github.io/posts/3d8daab7/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載">
+<meta property="og:description" content="某個專案的排程一跑，整台 SQL Server 連 SSMS 都卡住？用 Resource Governor 搭配專用登入帳號分配資源池，限制特定應用程式的 CPU 與查詢記憶體授權，並避開用 DB_NAME 分類連線的陷阱。">
+<meta property="og:url" content="https://kyosora.github.io/posts/3d8daab7/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-3d8daab7-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-3d8daab7-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-08-08T01:36:04.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資料庫">
+<meta property="article:tag" content="SQL Server">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載","description":"某個專案的排程一跑，整台 SQL Server 連 SSMS 都卡住？用 Resource Governor 搭配專用登入帳號分配資源池，限制特定應用程式的 CPU 與查詢記憶體授權，並避開用 DB_NAME 分類連線的陷阱。","url":"https://kyosora.github.io/posts/3d8daab7/","mainEntityOfPage":"https://kyosora.github.io/posts/3d8daab7/","image":"https://kyosora.github.io/images/posts/legacy-3d8daab7-cover.webp","datePublished":"2024-08-08T01:36:04.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資料庫","keywords":"SQL Server"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資料庫","item":"https://kyosora.github.io/categories/%E8%B3%87%E6%96%99%E5%BA%AB/"},{"@type":"ListItem","position":3,"name":"使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載","item":"https://kyosora.github.io/posts/3d8daab7/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-3d8daab7-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E6%96%99%E5%BA%AB/">資料庫</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-08-08T01:36:04.000Z">2024-08-08</time></span>
+        
+        <span>約 8 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E8%83%8C%E6%99%AF"><span class="toc-text">1. 背景</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-Resource-Governor-%E7%9A%84%E6%A0%B8%E5%BF%83%E6%A6%82%E5%BF%B5"><span class="toc-text">2. Resource Governor 的核心概念</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#3-%E8%A8%AD%E5%AE%9A%E6%AD%A5%E9%A9%9F"><span class="toc-text">3. 設定步驟</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#3-1-%E5%BB%BA%E7%AB%8B%E8%B3%87%E6%BA%90%E6%B1%A0"><span class="toc-text">3.1 建立資源池</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-2-%E5%BB%BA%E7%AB%8B%E5%B7%A5%E4%BD%9C%E8%B2%A0%E8%BC%89%E7%BE%A4%E7%B5%84"><span class="toc-text">3.2 建立工作負載群組</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-3-%E5%BB%BA%E7%AB%8B%E5%88%86%E9%A1%9E%E5%87%BD%E6%95%B8"><span class="toc-text">3.3 建立分類函數</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-4-%E5%95%9F%E7%94%A8%E8%A8%AD%E5%AE%9A"><span class="toc-text">3.4 啟用設定</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#4-%E9%A9%97%E8%AD%89%E8%A8%AD%E5%AE%9A%E6%98%AF%E5%90%A6%E7%94%9F%E6%95%88"><span class="toc-text">4. 驗證設定是否生效</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#5-%E7%9B%A3%E6%8E%A7%E8%B3%87%E6%BA%90%E5%AF%A6%E9%9A%9B%E8%80%97%E7%94%A8"><span class="toc-text">5. 監控資源實際耗用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#6-%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">6. 常見問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#7-%E6%B8%85%E9%99%A4%E8%A8%AD%E5%AE%9A"><span class="toc-text">7. 清除設定</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#8-%E5%BB%B6%E4%BC%B8%E9%96%B1%E8%AE%80"><span class="toc-text">8. 延伸閱讀</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="1-背景">1. 背景</h2>
+<p>某次正式環境使用者抱怨網頁速度極慢，卡了好幾分鐘，我連上 SSMS 查詢也一樣卡。追查後發現另一個專案的排程在跑，CPU 衝高，大型 sort／hash 查詢也在搶 query memory grant，把整台 SQL Server 拖慢。理想解法是切獨立主機，但沒有資源時，Resource Governor 是次佳選項——不需重建環境，先限制那支排程所使用的登入帳號。</p>
+<p><strong>版本限制（重要）：</strong> SQL Server 2022（16.x）及更舊版本只有 Enterprise 與 Developer Edition 支援 Resource Governor；SQL Server 2025（17.x）起才加入 Standard 與 Standard Developer Edition。請先查 <code>SELECT SERVERPROPERTY('ProductMajorVersion'), SERVERPROPERTY('Edition')</code>，再依實際版本確認功能可用性。</p>
+<h2 id="2-Resource-Governor-的核心概念">2. Resource Governor 的核心概念</h2>
+<p>Resource Governor 管理的單位有三層：</p>
+<ul>
+<li><strong>資源池 (Resource Pool)</strong>：定義 CPU 與記憶體的用量上限，可建立多個池子分別對應不同優先級的工作負載。</li>
+<li><strong>工作負載群組 (Workload Group)</strong>：關聯到某個資源池，細分同一個池子內的工作分類。</li>
+<li><strong>分類函數 (Classifier Function)</strong>：每個連線進來時由 SQL Server 呼叫此函數，回傳應該進入哪個工作負載群組的名稱。</li>
+</ul>
+<p>這裡有一個會讓整套設定失效的邊界：Resource Governor 分類的是「剛建立的 session」，不是每一條 SQL，也不是目前正在查詢的資料庫。session 一旦被分組，直到連線結束都不會重新分類；中途執行 <code>USE OtherDatabase</code> 也一樣。</p>
+<p>所以別用 <code>DB_NAME()</code> 假裝限制整個資料庫。它最多只能看到登入當下的初始資料庫，遇到連線池、跨資料庫查詢或中途切換資料庫就不可靠。我最後採用專用登入帳號：讓高耗用排程固定用 <code>adhoc_batch</code> 連線，再由 classifier 依登入名稱分組。這限制的是那個工作負載，不會誤導成資料庫層級隔離。</p>
+<p><strong>重要：MAX 與 CAP 的差異</strong></p>
+<p>資源池有兩種 CPU 上限，語意完全不同，常見混淆：</p>
+<table>
+<thead>
+<tr>
+<th>參數</th>
+<th>行為</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MAX_CPU_PERCENT</code></td>
+<td><strong>軟性上限</strong>：只在多個池子互搶 CPU 時才強制執行。伺服器 CPU 空閒時，該資源池可超過此值，甚至用到 100%。</td>
+</tr>
+<tr>
+<td><code>CAP_CPU_PERCENT</code></td>
+<td><strong>硬性上限</strong>：不論伺服器是否空閒，該資源池永遠不能超過此值。</td>
+</tr>
+</tbody>
+</table>
+<p>若你的目的是「無論如何不讓這個應用程式工作負載超過某個 CPU 比例」，必須用 <code>CAP_CPU_PERCENT</code>。只設 <code>MAX_CPU_PERCENT</code> 在離峰時段不會形成硬限制。</p>
+<p><code>MAX_MEMORY_PERCENT</code> 不能照 CPU 的 MAX／CAP 邏輯類推。對一般磁碟式資料表，它限制的是資源池可取得的 query workspace memory，也就是 sort、hash、索引建立等操作要求的 memory grant；buffer pool 裡的資料頁、索引頁與整個 SQL Server 程序記憶體不在這個上限內。若目標是限制單一查詢的 grant，還要在 workload group 設定 <code>REQUEST_MAX_MEMORY_GRANT_PERCENT</code>。</p>
+<h2 id="3-設定步驟">3. 設定步驟</h2>
+<p>以下以限制 <code>adhoc_batch</code> 這個排程登入帳號為例，執行順序：建立資源池 → 建立工作負載群組 → 建立分類函數 → 啟用。這個帳號只授予目標資料庫需要的最低權限，避免它換到別的資料庫後仍帶著同一組資源限制與過大的存取權。</p>
+<h3 id="3-1-建立資源池">3.1 建立資源池</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- MAX：壓力下最多使用 20% CPU，空閒時可超過</span></span><br><span class="line"><span class="comment">-- CAP：硬性不超過 30% CPU（依實際情況調整）</span></span><br><span class="line"><span class="keyword">CREATE</span> RESOURCE POOL PoolAdhocDB</span><br><span class="line"><span class="keyword">WITH</span> (</span><br><span class="line">    MIN_CPU_PERCENT    <span class="operator">=</span> <span class="number">0</span>,</span><br><span class="line">    MAX_CPU_PERCENT    <span class="operator">=</span> <span class="number">20</span>,</span><br><span class="line">    CAP_CPU_PERCENT    <span class="operator">=</span> <span class="number">30</span>,</span><br><span class="line">    MIN_MEMORY_PERCENT <span class="operator">=</span> <span class="number">0</span>,</span><br><span class="line">    MAX_MEMORY_PERCENT <span class="operator">=</span> <span class="number">25</span></span><br><span class="line">);</span><br></pre></td></tr></table></figure>
+<p><code>MIN_CPU_PERCENT = 0</code> 表示不保證最低量；若這個工作負載有關鍵查詢需要保底資源才考慮調高。<code>MAX_MEMORY_PERCENT = 25</code> 只限制這個 pool 的 query workspace memory，不能拿它推算整體 RAM 上限。</p>
+<h3 id="3-2-建立工作負載群組">3.2 建立工作負載群組</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> WORKLOAD <span class="keyword">GROUP</span> GroupAdhocDB</span><br><span class="line"><span class="keyword">USING</span> PoolAdhocDB;</span><br></pre></td></tr></table></figure>
+<h3 id="3-3-建立分類函數">3.3 建立分類函數</h3>
+<p>分類函數有幾個強制規則：</p>
+<ul>
+<li>必須建立在 <code>master</code> 資料庫</li>
+<li>必須是純量函數，回傳 <code>sysname</code></li>
+<li>必須加 <code>WITH SCHEMABINDING</code>（Resource Governor 的強制要求）</li>
+<li>classifier 可以讀取 <code>master</code> 中符合 schema-binding 要求的物件，官方 walkthrough 也有查表範例；但它位於所有新連線的分類路徑，查表、阻塞或複雜邏輯都會拖慢登入，因此能用 <code>SUSER_SNAME()</code> 等系統函數解決就不要查表</li>
+</ul>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">USE master;</span><br><span class="line">GO</span><br><span class="line"></span><br><span class="line"><span class="keyword">CREATE</span> <span class="keyword">FUNCTION</span> dbo.fn_WorkloadClassifier()</span><br><span class="line"><span class="keyword">RETURNS</span> sysname</span><br><span class="line"><span class="keyword">WITH</span> SCHEMABINDING</span><br><span class="line"><span class="keyword">AS</span></span><br><span class="line"><span class="keyword">BEGIN</span></span><br><span class="line">    <span class="keyword">RETURN</span> <span class="keyword">CASE</span></span><br><span class="line">               <span class="keyword">WHEN</span> SUSER_SNAME() <span class="operator">=</span> N<span class="string">&#x27;adhoc_batch&#x27;</span> <span class="keyword">THEN</span> N<span class="string">&#x27;GroupAdhocDB&#x27;</span></span><br><span class="line">               <span class="keyword">ELSE</span> <span class="string">&#x27;default&#x27;</span></span><br><span class="line">           <span class="keyword">END</span>;</span><br><span class="line"><span class="keyword">END</span>;</span><br><span class="line">GO</span><br></pre></td></tr></table></figure>
+<p>若要同時限制多個工作負載，可以替它們分配不同的專用登入帳號，再在 <code>CASE</code> 裡加條件：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">RETURN</span> <span class="keyword">CASE</span></span><br><span class="line">           <span class="keyword">WHEN</span> SUSER_SNAME() <span class="operator">=</span> N<span class="string">&#x27;adhoc_batch&#x27;</span>    <span class="keyword">THEN</span> N<span class="string">&#x27;GroupAdhocDB&#x27;</span></span><br><span class="line">           <span class="keyword">WHEN</span> SUSER_SNAME() <span class="operator">=</span> N<span class="string">&#x27;reporting_app&#x27;</span>  <span class="keyword">THEN</span> N<span class="string">&#x27;GroupReporting&#x27;</span></span><br><span class="line">           <span class="keyword">ELSE</span> <span class="string">&#x27;default&#x27;</span></span><br><span class="line">       <span class="keyword">END</span>;</span><br></pre></td></tr></table></figure>
+<p><code>APP_NAME()</code> 也能拿來輔助分類，但 application name 是客戶端連線字串自己提供的，不能當成安全邊界。需要可靠隔離時，專用登入帳號比 application name 更適合。</p>
+<h3 id="3-4-啟用設定">3.4 啟用設定</h3>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER</span> RESOURCE GOVERNOR <span class="keyword">WITH</span> (CLASSIFIER_FUNCTION <span class="operator">=</span> dbo.fn_WorkloadClassifier);</span><br><span class="line"><span class="keyword">ALTER</span> RESOURCE GOVERNOR RECONFIGURE;</span><br></pre></td></tr></table></figure>
+<p><code>RECONFIGURE</code> 會立即套用，<strong>不需要重啟服務</strong>，現有連線不中斷，新進連線才走新的分類邏輯。</p>
+<h2 id="4-驗證設定是否生效">4. 驗證設定是否生效</h2>
+<p>光查系統檢視只能確認設定存在，看不出分類是否正確把連線路由過去。完整驗證流程如下：</p>
+<p><strong>步驟一：確認 Resource Governor 已啟用、分類函數已掛上</strong></p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> is_enabled, classifier_function_id</span><br><span class="line"><span class="keyword">FROM</span> sys.dm_resource_governor_configuration;</span><br><span class="line"><span class="comment">-- is_enabled = 1 且 classifier_function_id 非 0 才算正常</span></span><br></pre></td></tr></table></figure>
+<p><strong>步驟二：確認資源池與工作負載群組的設定值</strong></p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> name, max_cpu_percent, cap_cpu_percent, max_memory_percent</span><br><span class="line"><span class="keyword">FROM</span> sys.resource_governor_resource_pools</span><br><span class="line"><span class="keyword">WHERE</span> name <span class="operator">=</span> <span class="string">&#x27;PoolAdhocDB&#x27;</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">SELECT</span> name, pool_id</span><br><span class="line"><span class="keyword">FROM</span> sys.resource_governor_workload_groups</span><br><span class="line"><span class="keyword">WHERE</span> name <span class="operator">=</span> <span class="string">&#x27;GroupAdhocDB&#x27;</span>;</span><br></pre></td></tr></table></figure>
+<p><strong>步驟三：確認現有連線被分到正確的群組（最關鍵）</strong></p>
+<p>用 <code>adhoc_batch</code> 開一個全新 session，然後在另一個視窗執行：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span></span><br><span class="line">    s.session_id,</span><br><span class="line">    s.login_name,</span><br><span class="line">    s.host_name,</span><br><span class="line">    DB_NAME(s.database_id) <span class="keyword">AS</span> current_database,</span><br><span class="line">    wg.name               <span class="keyword">AS</span> workload_group,</span><br><span class="line">    rp.name               <span class="keyword">AS</span> resource_pool</span><br><span class="line"><span class="keyword">FROM</span> sys.dm_exec_sessions s</span><br><span class="line"><span class="keyword">JOIN</span> sys.dm_resource_governor_workload_groups wg</span><br><span class="line">    <span class="keyword">ON</span> s.group_id <span class="operator">=</span> wg.group_id</span><br><span class="line"><span class="keyword">JOIN</span> sys.dm_resource_governor_resource_pools rp</span><br><span class="line">    <span class="keyword">ON</span> wg.pool_id <span class="operator">=</span> rp.pool_id</span><br><span class="line"><span class="keyword">WHERE</span> s.login_name <span class="operator">=</span> N<span class="string">&#x27;adhoc_batch&#x27;</span>;</span><br></pre></td></tr></table></figure>
+<p><code>workload_group</code> 欄位應該顯示 <code>GroupAdhocDB</code>，而不是 <code>default</code>。若還是 <code>default</code>，先確認這是設定生效後建立的新連線；既有 session 不會重新分類。接著再查登入名稱與分類函數是否正確掛上。</p>
+<h2 id="5-監控資源實際耗用">5. 監控資源實際耗用</h2>
+<p>設定完不等於結束，需要持續觀察實際效果。以下 DMV 可以看資源池的累計耗用：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span></span><br><span class="line">    rp.name,</span><br><span class="line">    rp.total_cpu_usage_ms,</span><br><span class="line">    rp.total_cpu_active_ms,</span><br><span class="line">    rp.out_of_memory_count,</span><br><span class="line">    rp.total_memgrant_count</span><br><span class="line"><span class="keyword">FROM</span> sys.dm_resource_governor_resource_pools rp</span><br><span class="line"><span class="keyword">WHERE</span> rp.name <span class="operator">=</span> <span class="string">&#x27;PoolAdhocDB&#x27;</span>;</span><br></pre></td></tr></table></figure>
+<p>若 <code>out_of_memory_count</code> 持續累積，代表資源池曾無法滿足記憶體配置，但不能直接下結論說上限太低。先查等待中的 memory grant、實際執行計畫、統計資訊、並行度與其他 pool 的競爭；大型 sort／hash 也可能是查詢或估算問題。確認容量確實不足後，才調整 <code>MAX_MEMORY_PERCENT</code> 或 workload group 的 <code>REQUEST_MAX_MEMORY_GRANT_PERCENT</code>，再執行 <code>ALTER RESOURCE GOVERNOR RECONFIGURE</code>。</p>
+<h2 id="6-常見問題">6. 常見問題</h2>
+<p><strong>Q：RECONFIGURE 回報「找不到分類函數」</strong><br>
+確認函數存在於 <code>master</code> 資料庫，且函數名稱含結構描述（<code>dbo.fn_WorkloadClassifier</code>）。</p>
+<p><strong>Q：catalog view 和 DMV 顯示的設定不一樣？</strong><br>
+<code>sys.resource_governor_configuration</code> 是已儲存的 metadata；<code>sys.dm_resource_governor_configuration</code> 才是目前生效的記憶體內設定。執行 <code>ALTER RESOURCE GOVERNOR RECONFIGURE</code> 後應以 DMV 驗證，必要時並列兩者找出尚未套用的差異。SQL Server 2022 之後，讀取相關伺服器層 DMV 的非 sysadmin 帳號通常還需要 <code>VIEW SERVER PERFORMANCE STATE</code>。</p>
+<p><strong>Q：設了 MAX_CPU_PERCENT = 20，但監控看到 CPU 超過 20%</strong><br>
+這是預期行為。<code>MAX_CPU_PERCENT</code> 是軟性上限，伺服器 CPU 空閒時不限制。若需要硬限，改用 <code>CAP_CPU_PERCENT</code>。</p>
+<p><strong>Q：Standard Edition 能用嗎？</strong><br>
+SQL Server 2022（16.x）及更舊版本不行，只有 Enterprise 與 Developer Edition 支援；SQL Server 2025（17.x）起 Standard 與 Standard Developer Edition 也能使用。</p>
+<h2 id="7-清除設定">7. 清除設定</h2>
+<p>若實驗後要還原，依序執行：</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 1. 解除分類函數綁定</span></span><br><span class="line"><span class="keyword">ALTER</span> RESOURCE GOVERNOR <span class="keyword">WITH</span> (CLASSIFIER_FUNCTION <span class="operator">=</span> <span class="keyword">NULL</span>);</span><br><span class="line"><span class="keyword">ALTER</span> RESOURCE GOVERNOR RECONFIGURE;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 2. 刪除工作負載群組（要先移出資源池）</span></span><br><span class="line"><span class="keyword">DROP</span> WORKLOAD <span class="keyword">GROUP</span> GroupAdhocDB;</span><br><span class="line"><span class="keyword">ALTER</span> RESOURCE GOVERNOR RECONFIGURE;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 3. 刪除資源池</span></span><br><span class="line"><span class="keyword">DROP</span> RESOURCE POOL PoolAdhocDB;</span><br><span class="line"><span class="keyword">ALTER</span> RESOURCE GOVERNOR RECONFIGURE;</span><br><span class="line"></span><br><span class="line"><span class="comment">-- 4. 刪除分類函數</span></span><br><span class="line">USE master;</span><br><span class="line">GO</span><br><span class="line"><span class="keyword">DROP</span> <span class="keyword">FUNCTION</span> dbo.fn_WorkloadClassifier;</span><br></pre></td></tr></table></figure>
+<p>順序不能反，Resource Governor 不允許刪除仍在使用中的池子或群組。</p>
+<h2 id="8-延伸閱讀">8. 延伸閱讀</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sql/relational-databases/resource-governor/resource-governor">SQL Server 官方文件：Resource Governor</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sql/relational-databases/resource-governor/resource-governor-resource-pool">Resource Governor Resource Pool（MAX vs CAP 詳細說明）</a></li>
+<li><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sql/relational-databases/extended-events/monitor-system-activity-using-extended-events">使用 Extended Events 監控系統活動</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/SQL-Server/">SQL Server</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/3d8daab7/">https://kyosora.github.io/posts/3d8daab7/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3d8daab7%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3d8daab7%2F&amp;text=%E4%BD%BF%E7%94%A8%20SQL%20Server%20Resource%20Governor%20%E9%99%90%E5%88%B6%E7%89%B9%E5%AE%9A%E6%87%89%E7%94%A8%E7%A8%8B%E5%BC%8F%E7%9A%84%E8%B3%87%E6%96%99%E5%BA%AB%E5%B7%A5%E4%BD%9C%E8%B2%A0%E8%BC%89" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3d8daab7%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/3d8daab7/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/3d8daab7/" data-title="使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/ce7143a6/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">深入解析:使用Python構建全面的市場風險監測工具</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/ca226438/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">WebSocket 教學：用 Python 與 JavaScript 建一個即時聊天室</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ba1ac67a/">
+          <img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/87da7885/">
+          <img src="/images/posts/sql-server-serial-number-race-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">流水號重複？SQL Server 只加 UPDLOCK 不夠，每月第一筆還是會撞號</span>
+          <span class="related-date">2026-09-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/11879e22/">
+          <img src="/images/posts/sql-server-datetime-dateformat-trap-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server 日期轉換失敗？先查 DATEFORMAT</span>
+          <span class="related-date">2026-09-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/64f9d1d6/">
+          <img src="/images/posts/legacy-64f9d1d6-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">SQL Server資料庫加密實戰:透明資料加密(TDE)完整實作指南</span>
+          <span class="related-date">2024-12-20</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/3d8daab7/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法 | kyosora 筆記</title>
+<meta name="description" content="IIS 主機被入侵怎麼早點發現？每 5 分鐘比對網站檔案、服務、排程與帳號，有變動就寄信。整理 13 天 219 封警示的降噪經驗，附 PowerShell 單機版。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ccd08425/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法">
+<meta property="og:description" content="IIS 主機被入侵怎麼早點發現？每 5 分鐘比對網站檔案、服務、排程與帳號，有變動就寄信。整理 13 天 219 封警示的降噪經驗，附 PowerShell 單機版。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ccd08425/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/iis-host-change-monitoring-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/iis-host-change-monitoring-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-28T03:58:59.000Z">
+<meta property="article:modified_time" content="2026-12-31T06:41:58.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="IIS">
+<meta property="article:tag" content="Windows Server">
+<meta property="article:tag" content="PowerShell">
+<meta property="article:tag" content="主機監控">
+<meta property="article:tag" content="資安監控">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法","description":"IIS 主機被入侵怎麼早點發現？每 5 分鐘比對網站檔案、服務、排程與帳號，有變動就寄信。整理 13 天 219 封警示的降噪經驗，附 PowerShell 單機版。","url":"https://kyosora.github.io/posts/ccd08425/","mainEntityOfPage":"https://kyosora.github.io/posts/ccd08425/","image":"https://kyosora.github.io/images/posts/iis-host-change-monitoring-cover.webp","datePublished":"2026-12-28T03:58:59.000Z","dateModified":"2026-12-31T06:41:58.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"IIS, Windows Server, PowerShell, 主機監控, 資安監控"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法","item":"https://kyosora.github.io/posts/ccd08425/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/iis-host-change-monitoring-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></span>
+        
+        <span>約 23 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%BE%9E%E6%97%A5%E8%AA%8C%E7%9C%8B%E5%BE%97%E5%87%BA%E6%98%AF-AI-%E5%9C%A8%E6%94%BB%E6%93%8A%E5%97%8E%EF%BC%9F"><span class="toc-text">從日誌看得出是 AI 在攻擊嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Windows-%E4%B8%BB%E6%A9%9F%E6%AF%8F-5-%E5%88%86%E9%90%98%E8%A6%81%E6%AA%A2%E6%9F%A5%E4%BB%80%E9%BA%BC%EF%BC%9F"><span class="toc-text">Windows 主機每 5 分鐘要檢查什麼？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%A3%E6%8E%A7%E7%A8%8B%E5%BC%8F%E8%A6%81%E8%A3%9D%E5%9C%A8%E8%A2%AB%E7%9B%A3%E6%8E%A7%E7%9A%84%E4%B8%BB%E6%A9%9F%E4%B8%8A%E5%97%8E%EF%BC%9F"><span class="toc-text">監控程式要裝在被監控的主機上嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%94%BB%E6%93%8A%E8%AB%8B%E6%B1%82%E5%85%A9%E8%90%AC%E5%A4%9A%E6%AC%A1%EF%BC%8C%E7%82%BA%E4%BB%80%E9%BA%BC%E5%8F%AA%E6%9C%89-8-%E5%B0%81%E4%BF%A1%E5%9C%A8%E8%AC%9B%E5%AE%83%EF%BC%9F"><span class="toc-text">攻擊請求兩萬多次，為什麼只有 8 封信在講它？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%AD%A6%E7%A4%BA%E4%BF%A1%E5%A4%AA%E5%A4%9A%EF%BC%8C%E6%80%8E%E9%BA%BC%E9%99%8D%E4%B8%8B%E4%BE%86%EF%BC%9F"><span class="toc-text">警示信太多，怎麼降下來？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%9C%8D%E5%8B%99%E5%90%8D%E7%A8%B1%E6%9C%83%E8%87%AA%E5%B7%B1%E8%AE%8A"><span class="toc-text">服務名稱會自己變</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A4%96%E9%83%A8%E6%9C%8D%E5%8B%99%E7%9A%84-IP-%E4%B8%80%E7%9B%B4%E6%8F%9B"><span class="toc-text">外部服務的 IP 一直換</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%BE%86%E6%BA%90-IP-%E5%88%86%E4%B8%8D%E5%87%BA%E4%BA%BA%EF%BC%8C%E5%B0%B1%E8%AA%8D%E9%87%91%E9%91%B0"><span class="toc-text">來源 IP 分不出人，就認金鑰</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%81%9C%E7%94%A8%E7%9A%84%E7%AB%99%E5%8F%B0%EF%BC%8C%E8%A6%81%E8%A8%98%E6%88%90%E3%80%8C%E6%87%89%E8%A9%B2%E6%98%AF%E5%81%9C%E7%9A%84%E3%80%8D"><span class="toc-text">停用的站台，要記成「應該是停的」</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%AA%A2%E6%9F%A5%E9%80%BE%E6%99%82%EF%BC%8C%E7%9C%8B%E8%B5%B7%E4%BE%86%E5%83%8F%E4%B8%BB%E6%A9%9F%E6%8E%9B%E4%BA%86"><span class="toc-text">檢查逾時，看起來像主機掛了</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9B%A3%E6%8E%A7%E8%87%AA%E5%B7%B1%E5%A3%9E%E6%8E%89%EF%BC%8C%E8%A6%81%E6%80%8E%E9%BA%BC%E7%9F%A5%E9%81%93%EF%BC%9F"><span class="toc-text">監控自己壞掉，要怎麼知道？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%94%A8-PowerShell-5-1-%E7%9B%A3%E6%8E%A7-IIS%E3%80%81%E6%9C%8D%E5%8B%99%E3%80%81%E6%8E%92%E7%A8%8B%E5%92%8C%E7%AE%A1%E7%90%86%E5%93%A1%E7%BE%A4%E7%B5%84"><span class="toc-text">用 PowerShell 5.1 監控 IIS、服務、排程和管理員群組</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%83%A8%E7%BD%B2%E9%A0%86%E5%BA%8F"><span class="toc-text">部署順序</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%80%99%E6%94%AF%E7%AF%84%E4%BE%8B%E6%80%8E%E9%BA%BC%E6%B8%AC%E7%9A%84"><span class="toc-text">這支範例怎麼測的</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E5%A5%97%E7%9B%A3%E6%8E%A7%E6%8A%93%E4%B8%8D%E5%88%B0%E4%BB%80%E9%BA%BC%EF%BC%9F"><span class="toc-text">這套監控抓不到什麼？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>寫監控不難，難的是讓自己還願意看信。</p>
+<p>12 月中，我參與處理了一台被 NemesIIS 打進去的 IIS 反向代理。處理完之後，我請 Claude Code 幫我替 Windows 主機加上監控，每 5 分鐘比對一次網站檔案、服務、排程和帳號，有變動就寄信給我。從 12 月 15 日傍晚到今天快 13 天，陸續接上 5 台，檢查成功 13,508 次，寄出 219 封警示信。</p>
+<p>頭 16 個小時寄來 21 封標「高」的警示，我和 Claude Code 一封一封對過，沒有一封是入侵。</p>
+<p><a href="/posts/28917f6b/">事後的鑑識</a>和<a href="/posts/e56ad1a1/">其他主機的巡檢</a>都寫過了。這篇講的是哪些事要立刻寄信、哪些留到日報、監控自己壞掉時怎麼發現。最後留下來的規則有三條：攻擊特徵的請求只有拿到 2xx、3xx 或 500 才寄信；檢查失敗本身也是一種警示；每天固定寄日報，哪天沒收到，就去查監控、主機和寄信管道出了什麼事。文末附一支 Windows PowerShell 5.1 能直接跑的單機版。</p>
+<h2 id="從日誌看得出是-AI-在攻擊嗎？">從日誌看得出是 AI 在攻擊嗎？</h2>
+<p>看不出來，我也沒有打算分。我能確定的是，13 天裡有網站流量的 4 台主機，收到 21,982 次符合 NemesIIS 特徵的請求。網站小，照樣有人來掃。</p>
+<p><a href="/posts/faaafd38/">韓國銀行那起案子</a>的攻擊者主機上放著 Claude Code 的設定檔，但它在攻擊裡做了什麼，外人也看不出來。不管對面是人還是 AI，得手之後要做的事差不多：放檔案、加帳號、建服務或排程、往外連線。所以我最先列的，是主機被動過手腳之後，哪些地方會跟昨天不一樣。攻擊特徵也看，但當成輔助。</p>
+<h2 id="Windows-主機每-5-分鐘要檢查什麼？">Windows 主機每 5 分鐘要檢查什麼？</h2>
+<p>檢查「平常不會變，一變就值得看一眼」的東西。我目前看的是這些，最右欄是文末範例有沒有做：</p>
+<table>
+<thead>
+<tr>
+<th>類別</th>
+<th>看什麼</th>
+<th>怎麼判斷</th>
+<th>範例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>網站目錄</td>
+<td>aspx、ashx、php、dll、config</td>
+<td>新增或被改</td>
+<td>有</td>
+</tr>
+<tr>
+<td>常駐手段</td>
+<td>服務、排程、Run 機碼、WMI 事件訂閱</td>
+<td>跟上一次比</td>
+<td>服務、排程</td>
+</tr>
+<tr>
+<td>帳號</td>
+<td>本機帳號、管理員群組、遠端桌面群組</td>
+<td>跟上一次比</td>
+<td>管理員群組</td>
+</tr>
+<tr>
+<td>IIS 日誌</td>
+<td>攻擊特徵與狀態碼</td>
+<td>拿到 2xx、3xx、500</td>
+<td>有</td>
+</tr>
+<tr>
+<td>IIS 設定</td>
+<td>全域模組、站台與集區、設定檔雜湊</td>
+<td>有變動，或該跑的停了</td>
+<td>無</td>
+</tr>
+<tr>
+<td>網路</td>
+<td>監聽的埠、w3wp 主動往外的連線</td>
+<td>出現不在清單上的</td>
+<td>無</td>
+</tr>
+<tr>
+<td>登入</td>
+<td>RDP、網路登入、SSH</td>
+<td>來源不在允許清單</td>
+<td>無</td>
+</tr>
+<tr>
+<td>SQL Server</td>
+<td>登入帳號、sysadmin 成員、<code>xp_cmdshell</code> 設定、Agent 作業</td>
+<td>跟上一次比</td>
+<td>無</td>
+</tr>
+<tr>
+<td>防毒</td>
+<td>即時防護、排除清單</td>
+<td>被關或被改</td>
+<td>無</td>
+</tr>
+<tr>
+<td>備份</td>
+<td>排程結果、當天的檔案在不在</td>
+<td>失敗或缺檔</td>
+<td>無</td>
+</tr>
+</tbody>
+</table>
+<p>最後一列是後來才加的，跟資安沒有直接關係，卻很快就派上用場。有天凌晨 2 點的資料庫備份失敗，02:04 信就到了。以前這種事，通常是要還原的那天才會知道。</p>
+<p>IIS 日誌每次只讀上一輪之後新增的部分，不要整份重讀，不然流量大的站光讀檔就超過 5 分鐘。</p>
+<h2 id="監控程式要裝在被監控的主機上嗎？">監控程式要裝在被監控的主機上嗎？</h2>
+<p>能放在另一台就放另一台。攻擊者拿到 SYSTEM 之後，同一台主機上的監控、歷史紀錄和寄信設定都可能被他關掉或改掉。</p>
+<p>我的做法是找一台內網的 Linux 當監控主機，cron 每 5 分鐘用 SSH 連到各台 Windows，執行一支查詢用的 PowerShell，把結果拉回來比對、寄信。這樣至少以前拉回來的紀錄還在。被監控的主機如果已經整台失陷，它現在回報的資料還是可能有假。</p>
+<p>那把 SSH 金鑰本身也是風險，要限制用途。Windows 的 OpenSSH 可以在 <code>C:\ProgramData\ssh\administrators_authorized_keys</code> 寫明它只能從哪裡來、只能執行哪個命令：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">restrict,from=&quot;10.0.0.5&quot;,command=&quot;powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\HostWatch\probe.ps1&quot; ssh-ed25519 AAAA... monitor</span><br></pre></td></tr></table></figure>
+<p>這樣正常情況下，拿這把金鑰開不了互動式 shell。但腳本還是用登入帳號的權限在跑，<code>command=</code> 不會讓它變成唯讀，所以 <code>probe.ps1</code> 和它讀的設定檔要鎖好，不能讓一般使用者改。這個金鑰檔是所有管理員帳號共用的，它自己的權限也要鎖。部署完要真的拿這把金鑰試一次別的指令，確認擋得住。</p>
+<p>有一種主機做不到：對方的內網只准遠端桌面進去，監控主機連不到。那就退一步，用排程在本機跑。代價是攻擊者關得掉它，所以每天那封日報更不能省。</p>
+<h2 id="攻擊請求兩萬多次，為什麼只有-8-封信在講它？">攻擊請求兩萬多次，為什麼只有 8 封信在講它？</h2>
+<p>因為我只在符合攻擊特徵的請求拿到 2xx、3xx 或 500 時寄信，其他狀態碼只記次數，寫進日報。兩萬多次每一次都寄，真正要看的那幾封就找不到了。</p>
+<p>這是我拿來排先後的規則，不是判定。200 不代表攻擊成功，404 也不保證攻擊失敗。500 特別留下來，是因為有些攻擊已經造成影響，頁面最後還是會噴錯。</p>
+<p>這條規則也有誤判。8 封裡有 6 封來自同一台主機，它是純靜態的單頁應用程式，不存在的路徑一律回 <code>index.html</code> 和 200，攻擊者打什麼都拿到 200。其中一批 73 筆請求，回應大小全部是 1,008 bytes，跟正常開首頁一樣；再對過這台的路由設定，主機上也沒有新檔案，我才判成誤報。後來替這台加了例外：不是後端路徑的 2xx、3xx 不寄信，500 照寄。</p>
+<p>你的網站如果也是 SPA，這條一開始就要處理。</p>
+<h2 id="警示信太多，怎麼降下來？">警示信太多，怎麼降下來？</h2>
+<p>先把信分類，再一類一類改規則，不要直接調高門檻。第一批那 21 封查完是這樣：13 封是我們自己人在操作，2 封是服務真的中斷，6 封是誤報。</p>
+<p>13 天下來的 219 封，照主旨的第一項分類：</p>
+<table>
+<thead>
+<tr>
+<th>警示內容</th>
+<th>封數</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有人登入（Windows 或 SSH）</td>
+<td>73</td>
+</tr>
+<tr>
+<td>設定檔、防火牆、服務、排程有變動</td>
+<td>60</td>
+</tr>
+<tr>
+<td>SQL Server 帳號或資料庫清單有變動</td>
+<td>31</td>
+</tr>
+<tr>
+<td>程式主動往外連線</td>
+<td>21</td>
+</tr>
+<tr>
+<td>連不上，或站台停止</td>
+<td>10</td>
+</tr>
+<tr>
+<td>網站目錄有檔案新增或被改</td>
+<td>9</td>
+</tr>
+<tr>
+<td>攻擊特徵的請求拿到 2xx、3xx 或 500</td>
+<td>8</td>
+</tr>
+<tr>
+<td>其他（備份失敗、w3wp 異常結束等）</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+<p>登入和設定變動占了六成，多半對得回同事的部署或搬資料庫。這種信我留著，因為攻擊者做的事長得一模一樣，收到時對一下「是不是我們剛剛做的」就好。真正要改的是下面這幾種。</p>
+<h3 id="服務名稱會自己變">服務名稱會自己變</h3>
+<p>有人登入 Windows 時，系統會替那個使用者建一批服務，名稱後面帶著識別碼，像 <code>CDPUserSvc_1a2b3</code>，每次都報「新增服務」。我把這種尾碼的整批排除。代價是攻擊者把服務取成同樣格式的名字，這一項就看不到，要靠排程、檔案和連線那幾項補。</p>
+<h3 id="外部服務的-IP-一直換">外部服務的 IP 一直換</h3>
+<p>w3wp 主動往外連很可疑，但網站本來就會去抓氣象、交通之類的開放資料。這些服務的 IP 常換，寫死 IP 沒幾天又開始叫；整段放行 CDN 更糟，因為惡意主機也可能躲在同一家 CDN 後面。</p>
+<p>我改成放行網域名稱：每次檢查時當場解析，連線的 IP 在解析結果裡、而且是 443 埠，才放過。解析失敗就照樣寄信。它比的仍然是 IP，沒辦法證明程式真的連去那個網域，共用 CDN 的服務還是有盲點。</p>
+<h3 id="來源-IP-分不出人，就認金鑰">來源 IP 分不出人，就認金鑰</h3>
+<p>有一台主機的 SSH 連線都經過同一個出口 IP，靠來源 IP 已經分不出誰是誰。OpenSSH 的登入紀錄有金鑰指紋，所以改成認指紋：認得的金鑰不吵，其他金鑰和密碼登入一律寄信。前提是每個人有自己的金鑰，幾個人共用一把就沒用了。</p>
+<h3 id="停用的站台，要記成「應該是停的」">停用的站台，要記成「應該是停的」</h3>
+<p>有些站台是故意停掉的，每輪都報「站台停止」很煩。直接忽略它也不對，哪天有人把它打開，你不會知道。比較好的寫法是記下預期狀態：這個站台應該是 <code>Stopped</code>，不是的時候才寄信。</p>
+<h3 id="檢查逾時，看起來像主機掛了">檢查逾時，看起來像主機掛了</h3>
+<p>有一台主機的檢查平常 18 到 24 秒跑完，偶爾會卡到 240 秒逾時，三天內出現 12 次，信上卻寫「連不上」。我翻紀錄，它最多連續逾時兩次，就從連續兩次改成連續三次才寄。真的斷線時，會比原本晚一輪、約 5 分鐘收到信。</p>
+<h2 id="監控自己壞掉，要怎麼知道？">監控自己壞掉，要怎麼知道？</h2>
+<p>靠每天固定時間的一封日報，沒有異常也要寄。但收到日報只代表程式有跑完、信寄得出來，不代表每一項都查得到，所以日報裡要列出哪幾項還壞著。</p>
+<p>程式裡還有三個地方容易讓監控「安靜地壞掉」：</p>
+<ol>
+<li>查詢失敗時，不要拿空清單去比。權限不足或逾時讓結果變成空的，程式會以為服務全部被刪光。把空清單存成新的基準更糟，下一輪查詢恢復，原本那些服務全部變成「新增」，真正的變動就淹在裡面。</li>
+<li>日誌整段都看得懂，才能把讀取位置往前移。先移再解析，中間出錯的那一段就再也不會被看到。「沒有日誌可以查」也要寫出來，不能算成沒事。</li>
+<li>信寄出去了，才能更新基準。順序反過來的話，寄信失敗那一輪的警示會直接消失，因為下一輪比對時，那個後門檔已經是「正常狀態」了。</li>
+</ol>
+<h2 id="用-PowerShell-5-1-監控-IIS、服務、排程和管理員群組">用 PowerShell 5.1 監控 IIS、服務、排程和管理員群組</h2>
+<p>下面這支是整理過、方便分享的單機版，只做四種清單比對，加上 IIS 日誌。我自己跑的那套分成監控主機和被監控主機兩邊，也綁了公司環境，不適合直接貼。服務和排程只挑幾個欄位比，像排程改了執行時間，這支看不出來。</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br><span class="line">109</span><br><span class="line">110</span><br><span class="line">111</span><br><span class="line">112</span><br><span class="line">113</span><br><span class="line">114</span><br><span class="line">115</span><br><span class="line">116</span><br><span class="line">117</span><br><span class="line">118</span><br><span class="line">119</span><br><span class="line">120</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># watch.ps1：Windows PowerShell 5.1，以系統管理員或 SYSTEM 執行。檢查只讀不改，狀態存在自己的資料夾</span></span><br><span class="line"><span class="keyword">param</span>([<span class="built_in">string</span>]<span class="variable">$Dir</span> = <span class="string">&#x27;C:\ProgramData\HostWatch&#x27;</span>, [<span class="type">switch</span>]<span class="variable">$DryRun</span>)</span><br><span class="line"><span class="variable">$ErrorActionPreference</span> = <span class="string">&#x27;Stop&#x27;</span></span><br><span class="line"><span class="variable">$cfg</span>   = <span class="built_in">Get-Content</span> <span class="string">&quot;<span class="variable">$Dir</span>\config.json&quot;</span> <span class="literal">-Raw</span> <span class="literal">-Encoding</span> UTF8 | <span class="built_in">ConvertFrom-Json</span></span><br><span class="line"><span class="variable">$state</span> = <span class="string">&quot;<span class="variable">$Dir</span>\state.xml&quot;</span></span><br><span class="line"><span class="variable">$old</span>   = <span class="keyword">if</span> (<span class="built_in">Test-Path</span> <span class="variable">$state</span>) &#123; <span class="built_in">Import-Clixml</span> <span class="variable">$state</span> &#125; <span class="keyword">else</span> &#123; <span class="variable">$null</span> &#125;</span><br><span class="line"><span class="variable">$new</span>   = <span class="selector-tag">@</span>&#123; inv = <span class="selector-tag">@</span>&#123;&#125;; off = <span class="selector-tag">@</span>&#123;&#125;; fail = <span class="selector-tag">@</span>&#123;&#125;; quiet = <span class="number">0</span>; digest = <span class="string">&#x27;&#x27;</span> &#125;</span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$old</span>) &#123; <span class="variable">$new</span>.quiet = <span class="variable">$old</span>.quiet; <span class="variable">$new</span>.digest = <span class="variable">$old</span>.digest &#125;</span><br><span class="line"><span class="variable">$alerts</span> = <span class="built_in">New-Object</span> System.Collections.ArrayList</span><br><span class="line"></span><br><span class="line"><span class="comment"># 同一項檢查壞掉只寄一次，恢復時再寄一次；還沒修好的，日報每天都會列</span></span><br><span class="line"><span class="variable">$seen</span> = <span class="built_in">New-Object</span> System.Collections.ArrayList</span><br><span class="line"><span class="function"><span class="keyword">function</span> <span class="title">Set-Check</span><span class="params">(<span class="variable">$name</span>, <span class="variable">$err</span>)</span></span> &#123;</span><br><span class="line">  [<span class="built_in">void</span>]<span class="variable">$seen</span>.Add(<span class="variable">$name</span>)</span><br><span class="line">  <span class="variable">$was</span> = <span class="variable">$old</span> <span class="operator">-and</span> <span class="variable">$old</span>.fail<span class="function">[<span class="variable">$name</span>]</span></span><br><span class="line">  <span class="keyword">if</span> (<span class="variable">$err</span>) &#123; <span class="variable">$new</span>.fail[<span class="variable">$name</span>] = <span class="string">&quot;<span class="variable">$err</span>&quot;</span>; <span class="keyword">if</span> (<span class="operator">-not</span> <span class="variable">$was</span>) &#123; [<span class="built_in">void</span>]<span class="variable">$alerts</span>.Add(<span class="string">&quot;「<span class="variable">$name</span>」沒查成：<span class="variable">$err</span>&quot;</span>) &#125; &#125;</span><br><span class="line">  <span class="keyword">elseif</span> (<span class="variable">$was</span>) &#123; [<span class="built_in">void</span>]<span class="variable">$alerts</span>.Add(<span class="string">&quot;「<span class="variable">$name</span>」恢復檢查&quot;</span>) &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="variable">$checks</span> = [<span class="type">ordered</span>]<span class="selector-tag">@</span>&#123;</span><br><span class="line">  <span class="string">&#x27;Windows 服務&#x27;</span> = &#123; <span class="built_in">Get-CimInstance</span> Win32_Service | <span class="built_in">Where-Object</span> &#123; <span class="variable">$_</span>.Name <span class="operator">-notmatch</span> <span class="string">&#x27;_[0-9a-f]&#123;4,8&#125;$&#x27;</span> &#125; |</span><br><span class="line">      <span class="built_in">ForEach-Object</span> &#123; <span class="string">&quot;<span class="variable">$</span>(<span class="variable">$_</span>.Name)|<span class="variable">$</span>(<span class="variable">$_</span>.PathName)|<span class="variable">$</span>(<span class="variable">$_</span>.StartName)&quot;</span> &#125; &#125;</span><br><span class="line">  <span class="string">&#x27;排程工作&#x27;</span>     = &#123; <span class="keyword">foreach</span> (<span class="variable">$t</span> <span class="keyword">in</span> <span class="built_in">Get-ScheduledTask</span>) &#123; <span class="keyword">foreach</span> (<span class="variable">$a</span> <span class="keyword">in</span> <span class="variable">$t</span>.Actions) &#123; <span class="string">&quot;<span class="variable">$</span>(<span class="variable">$t</span>.TaskPath)<span class="variable">$</span>(<span class="variable">$t</span>.TaskName)|<span class="variable">$</span>(<span class="variable">$t</span>.Principal.UserId)|<span class="variable">$</span>(<span class="variable">$a</span>.Execute) <span class="variable">$</span>(<span class="variable">$a</span>.Arguments)&quot;</span> &#125; &#125; &#125;</span><br><span class="line">  <span class="string">&#x27;管理員群組&#x27;</span>   = &#123;   <span class="comment"># 只比 SID</span></span><br><span class="line">      <span class="variable">$g</span> = (<span class="function">[<span class="type">Security.Principal.SecurityIdentifier</span>]&#x27;<span class="title">S</span></span><span class="literal">-1-5-32-544</span><span class="string">&#x27;).Translate([Security.Principal.NTAccount]).Value.Split(&#x27;</span>\<span class="string">&#x27;)[-1]</span></span><br><span class="line"><span class="string">      foreach ($m in ([ADSI]&quot;WinNT://./$g,group&quot;).Invoke(&#x27;</span>Members<span class="string">&#x27;)) &#123;</span></span><br><span class="line"><span class="string">        (New-Object Security.Principal.SecurityIdentifier ([byte[]]([ADSI]$m).InvokeGet(&#x27;</span>objectSid<span class="string">&#x27;)), 0).Value &#125; &#125;</span></span><br><span class="line"><span class="string">  &#x27;</span>網站程式檔<span class="string">&#x27;   = &#123; Get-Item $cfg.webRoot | Get-ChildItem -Recurse -File -Force -Include *.aspx, *.ashx, *.asmx, *.php, *.config, *.dll |</span></span><br><span class="line"><span class="string">      ForEach-Object &#123; &quot;$($_.FullName)|$((Get-FileHash -LiteralPath $_.FullName).Hash)&quot; &#125; &#125;</span></span><br><span class="line"><span class="string">&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string">foreach ($name in $checks.Keys) &#123;</span></span><br><span class="line"><span class="string">  $before = $null</span></span><br><span class="line"><span class="string">  if ($old) &#123; $before = $old.inv[$name] &#125;   # 不要寫成 $before = if (...)，空清單會變成 $null</span></span><br><span class="line"><span class="string">  try &#123; $now = @(&amp; $checks[$name] | Sort-Object -Unique); Set-Check $name &#125;</span></span><br><span class="line"><span class="string">  catch &#123;</span></span><br><span class="line"><span class="string">    # 沒查到不等於沒有：沿用上次的基準，不要拿空清單去比</span></span><br><span class="line"><span class="string">    Set-Check $name $_.Exception.Message</span></span><br><span class="line"><span class="string">    $new.inv[$name] = $before; continue</span></span><br><span class="line"><span class="string">  &#125;</span></span><br><span class="line"><span class="string">  $new.inv[$name] = $now</span></span><br><span class="line"><span class="string">  if ($null -eq $before) &#123; continue &#125;   # 第一次執行只記基準</span></span><br><span class="line"><span class="string">  $was = [Collections.Generic.HashSet[string]]::new([string[]]$before)   # 用 -contains 比，檔案上萬個會跑到逾時</span></span><br><span class="line"><span class="string">  $is  = [Collections.Generic.HashSet[string]]::new([string[]]$now)</span></span><br><span class="line"><span class="string">  foreach ($x in $now)    &#123; if (-not $was.Contains($x)) &#123; [void]$alerts.Add(&quot;「$name」新增或改變：$x&quot;) &#125; &#125;</span></span><br><span class="line"><span class="string">  foreach ($x in $before) &#123; if (-not $is.Contains($x))  &#123; [void]$alerts.Add(&quot;「$name」消失或改變前：$x&quot;) &#125; &#125;</span></span><br><span class="line"><span class="string">&#125;</span></span><br><span class="line"><span class="string"></span></span><br><span class="line"><span class="string"># 從上次讀到的位置往後讀。有一行看不懂就整段不算，位置留在原地</span></span><br><span class="line"><span class="string">function Read-Log($path, $prev) &#123;</span></span><br><span class="line"><span class="string">  $fs = [IO.File]::Open($path, &#x27;</span>Open<span class="string">&#x27;, &#x27;</span>Read<span class="string">&#x27;, &#x27;</span>ReadWrite,Delete<span class="string">&#x27;)   # IIS 還開著這個檔，不這樣開會失敗</span></span><br><span class="line"><span class="string">  try &#123;</span></span><br><span class="line"><span class="string">    $r = @&#123; next = 0; header = &#x27;</span><span class="string">&#x27;; hit = @&#123;&#125;; quiet = 0 &#125;</span></span><br><span class="line"><span class="string">    if ($prev -and $prev.next -le $fs.Length) &#123; $r.next = $prev.next; $r.header = $prev.header &#125;</span></span><br><span class="line"><span class="string">    elseif (-not $old) &#123; $r.next = $fs.Length; $r.header = &quot;$((Select-String -LiteralPath $path -Pattern &#x27;</span>^<span class="comment">#Fields: &#x27; | Select-Object -Last 1).Line)&quot; &#125;</span></span><br><span class="line">    [<span class="built_in">void</span>]<span class="variable">$fs</span>.Seek(<span class="variable">$r</span>.next, <span class="string">&#x27;Begin&#x27;</span>)</span><br><span class="line">    <span class="variable">$buf</span> = <span class="built_in">New-Object</span> byte[] ([<span class="type">Math</span>]::Min(<span class="variable">$fs</span>.Length - <span class="variable">$r</span>.next, <span class="number">32</span>MB)); <span class="variable">$n</span> = <span class="variable">$fs</span>.Read(<span class="variable">$buf</span>, <span class="number">0</span>, <span class="variable">$buf</span>.Length)</span><br><span class="line">  &#125; <span class="keyword">finally</span> &#123; <span class="variable">$fs</span>.Close() &#125;</span><br><span class="line">  <span class="variable">$end</span> = <span class="keyword">if</span> (<span class="variable">$n</span> <span class="operator">-gt</span> <span class="number">0</span>) &#123; [<span class="built_in">Array</span>]::LastIndexOf(<span class="variable">$buf</span>, [<span class="built_in">byte</span>]<span class="number">10</span>, <span class="variable">$n</span> - <span class="number">1</span>) + <span class="number">1</span> &#125; <span class="keyword">else</span> &#123; <span class="number">0</span> &#125;   <span class="comment"># 最後半行留到下一輪</span></span><br><span class="line">  <span class="variable">$r</span>.next += <span class="variable">$end</span></span><br><span class="line">  <span class="variable">$cols</span> = <span class="variable">$null</span></span><br><span class="line">  <span class="keyword">foreach</span> (<span class="variable">$line</span> <span class="keyword">in</span> <span class="selector-tag">@</span>(<span class="variable">$r</span>.header) + ([<span class="type">Text.Encoding</span>]::UTF8.GetString(<span class="variable">$buf</span>, <span class="number">0</span>, <span class="variable">$end</span>) <span class="operator">-split</span> <span class="string">&quot;`r?`n&quot;</span>)) &#123;</span><br><span class="line">    <span class="keyword">if</span> (<span class="variable">$line</span> <span class="operator">-like</span> <span class="string">&#x27;#Fields:*&#x27;</span>) &#123;   <span class="comment"># IIS 重開會在同一個檔再寫一次表頭，欄位可能不同</span></span><br><span class="line">      <span class="variable">$r</span>.header = <span class="variable">$line</span>; <span class="variable">$cols</span> = <span class="variable">$line</span>.Substring(<span class="number">8</span>).Trim() <span class="operator">-split</span> <span class="string">&#x27; &#x27;</span></span><br><span class="line">      <span class="variable">$iUrl</span>, <span class="variable">$iQs</span>, <span class="variable">$iIp</span>, <span class="variable">$iSt</span> = <span class="string">&#x27;cs-uri-stem&#x27;</span>, <span class="string">&#x27;cs-uri-query&#x27;</span>, <span class="string">&#x27;c-ip&#x27;</span>, <span class="string">&#x27;sc-status&#x27;</span> | <span class="built_in">ForEach-Object</span> &#123; [<span class="built_in">Array</span>]::IndexOf(<span class="variable">$cols</span>, <span class="variable">$_</span>) &#125;</span><br><span class="line">      <span class="keyword">continue</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">if</span> (<span class="operator">-not</span> <span class="variable">$line</span> <span class="operator">-or</span> <span class="variable">$line</span>[<span class="number">0</span>] <span class="operator">-eq</span> <span class="string">&#x27;#&#x27;</span>) &#123; <span class="keyword">continue</span> &#125;</span><br><span class="line">    <span class="variable">$c</span> = <span class="variable">$line</span>.TrimEnd() <span class="operator">-split</span> <span class="string">&#x27; &#x27;</span></span><br><span class="line">    <span class="keyword">if</span> (<span class="variable">$c</span>.Count <span class="operator">-ne</span> <span class="variable">$cols</span>.Count <span class="operator">-or</span> <span class="selector-tag">@</span>(<span class="variable">$iUrl</span>, <span class="variable">$iQs</span>, <span class="variable">$iIp</span>, <span class="variable">$iSt</span>) <span class="operator">-contains</span> <span class="literal">-1</span> <span class="operator">-or</span> <span class="variable">$c</span>[<span class="variable">$iSt</span>] <span class="operator">-notmatch</span> <span class="string">&#x27;^\d&#123;3&#125;$&#x27;</span>) &#123; <span class="keyword">throw</span> <span class="string">&quot;看不懂這一行：<span class="variable">$</span>(<span class="variable">$line</span>.Substring(0, [Math]::Min(80, <span class="variable">$line</span>.Length)))&quot;</span> &#125;</span><br><span class="line">    <span class="keyword">if</span> (<span class="string">&quot;<span class="variable">$</span>(<span class="variable">$c</span>[<span class="variable">$iUrl</span>])?<span class="variable">$</span>(<span class="variable">$c</span>[<span class="variable">$iQs</span>])&quot;</span> <span class="operator">-notmatch</span> <span class="variable">$cfg</span>.attack) &#123; <span class="keyword">continue</span> &#125;</span><br><span class="line">    <span class="keyword">if</span> (<span class="variable">$c</span>[<span class="variable">$iSt</span>] <span class="operator">-notmatch</span> <span class="string">&#x27;^(2|3|500)&#x27;</span>) &#123; <span class="variable">$r</span>.quiet++; <span class="keyword">continue</span> &#125;</span><br><span class="line">    <span class="variable">$r</span>.hit[<span class="variable">$c</span>[<span class="variable">$iIp</span>]] = <span class="selector-tag">@</span>&#123; n = <span class="number">1</span> + [<span class="built_in">int</span>]<span class="variable">$r</span>.hit[<span class="variable">$c</span>[<span class="variable">$iIp</span>]].n; last = <span class="string">&quot;<span class="variable">$</span>(<span class="variable">$c</span>[<span class="variable">$iUrl</span>]) → <span class="variable">$</span>(<span class="variable">$c</span>[<span class="variable">$iSt</span>])&quot;</span> &#125;</span><br><span class="line">  &#125;</span><br><span class="line">  <span class="variable">$r</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="variable">$logs</span> = <span class="selector-tag">@</span>(); <span class="variable">$read</span> = <span class="number">0</span>   <span class="comment"># 先 Get-Item：資料夾不存在時，Get-ChildItem -Recurse -Filter 不會報錯，只會回傳空的</span></span><br><span class="line"><span class="keyword">try</span> &#123; <span class="variable">$logs</span> = <span class="selector-tag">@</span>(<span class="built_in">Get-Item</span> <span class="variable">$cfg</span>.iisLog | <span class="built_in">Get-ChildItem</span> <span class="literal">-Recurse</span> <span class="literal">-Filter</span> <span class="string">&#x27;u_ex*.log&#x27;</span> | <span class="built_in">Where-Object</span> &#123; <span class="variable">$_</span>.LastWriteTime <span class="operator">-gt</span> (<span class="built_in">Get-Date</span>).AddDays(<span class="literal">-2</span>) &#125;); <span class="built_in">Set-Check</span> <span class="string">&#x27;IIS 日誌目錄&#x27;</span> &#125;</span><br><span class="line"><span class="keyword">catch</span> &#123; <span class="built_in">Set-Check</span> <span class="string">&#x27;IIS 日誌目錄&#x27;</span> <span class="variable">$_</span>.Exception.Message; <span class="keyword">if</span> (<span class="variable">$old</span>) &#123; <span class="variable">$new</span>.off = <span class="variable">$old</span>.off &#125; &#125;</span><br><span class="line"><span class="keyword">foreach</span> (<span class="variable">$f</span> <span class="keyword">in</span> <span class="variable">$logs</span>) &#123;</span><br><span class="line">  <span class="variable">$name</span> = <span class="string">&quot;日誌 <span class="variable">$</span>(<span class="variable">$f</span>.Directory.Name)\<span class="variable">$</span>(<span class="variable">$f</span>.Name)&quot;</span>; <span class="variable">$prev</span> = <span class="variable">$null</span></span><br><span class="line">  <span class="keyword">if</span> (<span class="variable">$old</span>) &#123; <span class="variable">$prev</span> = <span class="variable">$old</span>.off[<span class="variable">$f</span><span class="type">.FullName</span>] &#125;</span><br><span class="line">  <span class="keyword">try</span> &#123;</span><br><span class="line">    <span class="variable">$r</span> = <span class="built_in">Read-Log</span> <span class="variable">$f</span>.FullName <span class="variable">$prev</span></span><br><span class="line">    <span class="variable">$new</span>.off[<span class="variable">$f</span><span class="type">.FullName</span>] = <span class="selector-tag">@</span>&#123; next = <span class="variable">$r</span>.next; header = <span class="variable">$r</span>.header &#125;; <span class="variable">$new</span>.quiet += <span class="variable">$r</span>.quiet   <span class="comment"># 整段都看懂才往前移</span></span><br><span class="line">    <span class="variable">$read</span>++</span><br><span class="line">    <span class="keyword">foreach</span> (<span class="variable">$ip</span> <span class="keyword">in</span> <span class="variable">$r</span>.hit.Keys) &#123; [<span class="built_in">void</span>]<span class="variable">$alerts</span>.Add(<span class="string">&quot;攻擊特徵的請求拿到 2xx、3xx 或 500：<span class="variable">$ip</span> 共 <span class="variable">$</span>(<span class="variable">$r</span>.hit[<span class="variable">$ip</span>].n) 筆，最後一筆 <span class="variable">$</span>(<span class="variable">$r</span>.hit[<span class="variable">$ip</span>].last)&quot;</span>) &#125;</span><br><span class="line">    <span class="built_in">Set-Check</span> <span class="variable">$name</span></span><br><span class="line">  &#125; <span class="keyword">catch</span> &#123; <span class="keyword">if</span> (<span class="variable">$prev</span>) &#123; <span class="variable">$new</span>.off[<span class="variable">$f</span><span class="type">.FullName</span>] = <span class="variable">$prev</span> &#125;; <span class="built_in">Set-Check</span> <span class="variable">$name</span> <span class="variable">$_</span>.Exception.Message &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">foreach</span> (<span class="variable">$k</span> <span class="keyword">in</span> <span class="selector-tag">@</span>(<span class="keyword">if</span> (<span class="variable">$old</span>) &#123; <span class="variable">$old</span>.fail.Keys | <span class="built_in">Where-Object</span> &#123; <span class="operator">-not</span> <span class="variable">$seen</span>.Contains(<span class="variable">$_</span>) &#125; &#125;)) &#123;</span><br><span class="line">  <span class="keyword">if</span> (<span class="variable">$new</span>.fail[<span class="string">&#x27;IIS 日誌目錄&#x27;</span>]) &#123; <span class="variable">$new</span>.fail[<span class="variable">$k</span>] = <span class="variable">$old</span>.fail[<span class="variable">$k</span>]; <span class="keyword">continue</span> &#125;   <span class="comment"># 目錄讀不到，沿用上次的結果</span></span><br><span class="line">  [<span class="built_in">void</span>]<span class="variable">$alerts</span>.Add(<span class="string">&quot;「<span class="variable">$k</span>」已經不在檢查範圍，出錯之後那一段始終沒查過&quot;</span>)          <span class="comment"># 超過兩天或被刪掉的日誌</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="function"><span class="keyword">function</span> <span class="title">Send-Mail</span><span class="params">(<span class="variable">$subject</span>, <span class="variable">$body</span>)</span></span> &#123;</span><br><span class="line">  <span class="keyword">if</span> (<span class="variable">$DryRun</span>) &#123; <span class="string">&quot;[<span class="variable">$subject</span>]`n<span class="variable">$body</span>&quot;</span>; <span class="keyword">return</span> &#125;</span><br><span class="line">  <span class="variable">$m</span> = <span class="built_in">New-Object</span> Net.Mail.MailMessage <span class="variable">$cfg</span>.from, <span class="variable">$cfg</span>.to, <span class="variable">$subject</span>, <span class="variable">$body</span></span><br><span class="line">  <span class="variable">$s</span> = <span class="built_in">New-Object</span> Net.Mail.SmtpClient <span class="variable">$cfg</span>.smtp, <span class="variable">$cfg</span>.port</span><br><span class="line">  <span class="variable">$s</span>.EnableSsl = <span class="variable">$cfg</span>.ssl</span><br><span class="line">  <span class="keyword">if</span> (<span class="built_in">Test-Path</span> <span class="string">&quot;<span class="variable">$Dir</span>\cred.xml&quot;</span>) &#123; <span class="variable">$s</span>.Credentials = (<span class="built_in">Import-Clixml</span> <span class="string">&quot;<span class="variable">$Dir</span>\cred.xml&quot;</span>).GetNetworkCredential() &#125;</span><br><span class="line">  <span class="keyword">try</span> &#123; <span class="variable">$s</span>.Send(<span class="variable">$m</span>) &#125; <span class="keyword">finally</span> &#123; <span class="variable">$m</span>.Dispose(); <span class="variable">$s</span>.Dispose() &#125;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="variable">$today</span> = <span class="built_in">Get-Date</span> <span class="literal">-Format</span> <span class="string">&#x27;yyyy-MM-dd&#x27;</span></span><br><span class="line"><span class="keyword">if</span> (<span class="operator">-not</span> <span class="variable">$old</span>) &#123; <span class="built_in">Send-Mail</span> <span class="string">&quot;[<span class="variable">$env:COMPUTERNAME</span>] 已開始監控&quot;</span> <span class="string">&#x27;第一次執行，已記下目前狀態當基準。&#x27;</span> &#125;</span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$alerts</span>.Count) &#123; <span class="built_in">Send-Mail</span> <span class="string">&quot;[<span class="variable">$env:COMPUTERNAME</span>] <span class="variable">$</span>(<span class="variable">$alerts</span>.Count) 項警示&quot;</span> (<span class="variable">$alerts</span> <span class="operator">-join</span> <span class="string">&quot;`n&quot;</span>) &#125;</span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$new</span>.digest <span class="operator">-ne</span> <span class="variable">$today</span> <span class="operator">-and</span> (<span class="built_in">Get-Date</span>).Hour <span class="operator">-ge</span> <span class="number">8</span>) &#123;</span><br><span class="line">  <span class="variable">$body</span> = <span class="selector-tag">@</span>(<span class="string">&#x27;監控程式有在跑。&#x27;</span>)</span><br><span class="line">  <span class="variable">$body</span> += <span class="keyword">if</span> (<span class="variable">$new</span>.fail.Count) &#123; <span class="variable">$new</span>.fail.Keys | <span class="built_in">ForEach-Object</span> &#123; <span class="string">&quot;還沒修好：<span class="variable">$_</span>（<span class="variable">$</span>(<span class="variable">$new</span>.fail[<span class="variable">$_</span>])）&quot;</span> &#125; &#125; <span class="keyword">else</span> &#123; <span class="string">&quot;<span class="variable">$</span>(<span class="variable">$checks</span>.Count) 種清單都有查到。&quot;</span> &#125;</span><br><span class="line">  <span class="variable">$body</span> += <span class="keyword">if</span> (<span class="variable">$new</span>.fail[<span class="string">&#x27;IIS 日誌目錄&#x27;</span>]) &#123; <span class="string">&#x27;IIS 日誌目錄讀不到，不知道有幾個檔。&#x27;</span> &#125;</span><br><span class="line">    <span class="keyword">elseif</span> (<span class="variable">$logs</span>.Count) &#123; <span class="string">&quot;近兩天的 IIS 日誌 <span class="variable">$</span>(<span class="variable">$logs</span>.Count) 個，讀成功 <span class="variable">$read</span> 個。&quot;</span> &#125;</span><br><span class="line">    <span class="keyword">else</span> &#123; <span class="string">&#x27;近兩天沒有任何 IIS 日誌可查，請確認路徑，還有站台的記錄功能有沒有開。&#x27;</span> &#125;</span><br><span class="line">  <span class="variable">$body</span> += <span class="string">&quot;有攻擊特徵、但沒有即時寄信的請求：<span class="variable">$</span>(<span class="variable">$new</span>.quiet) 次。&quot;</span></span><br><span class="line">  <span class="built_in">Send-Mail</span> <span class="string">&quot;[<span class="variable">$env:COMPUTERNAME</span>] 每日報告<span class="variable">$</span>(if (<span class="variable">$new</span>.fail.Count) &#123; &quot;</span>：<span class="variable">$</span>(<span class="variable">$new</span>.fail.Count) 項查不到<span class="string">&quot; &#125;)&quot;</span> (<span class="variable">$body</span> <span class="operator">-join</span> <span class="string">&quot;`n&quot;</span>)</span><br><span class="line">  <span class="variable">$new</span>.digest = <span class="variable">$today</span>; <span class="variable">$new</span>.quiet = <span class="number">0</span></span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">if</span> (<span class="operator">-not</span> <span class="variable">$DryRun</span>) &#123; <span class="variable">$new</span> | <span class="built_in">Export-Clixml</span> <span class="variable">$state</span> &#125;   <span class="comment"># 信寄成功才更新基準；寄失敗的話，下一輪會再比一次</span></span><br></pre></td></tr></table></figure>
+<p>存檔時要選 UTF-8 with BOM，不然 Windows PowerShell 5.1 會把中文讀壞。IIS 日誌要是預設的 W3C 格式。同一個資料夾放 <code>config.json</code>：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;webRoot&quot;</span><span class="punctuation">:</span> <span class="string">&quot;C:/inetpub/wwwroot&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;iisLog&quot;</span><span class="punctuation">:</span> <span class="string">&quot;C:/inetpub/logs/LogFiles&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;attack&quot;</span><span class="punctuation">:</span> <span class="string">&quot;(?i)(&lt;|%3c)%|eval\\(|\\.\\./|xp_cmdshell|union(\\+|%20)+select&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;smtp&quot;</span><span class="punctuation">:</span> <span class="string">&quot;smtp.example.com&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;port&quot;</span><span class="punctuation">:</span> <span class="number">587</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;ssl&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;from&quot;</span><span class="punctuation">:</span> <span class="string">&quot;watch@example.com&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;to&quot;</span><span class="punctuation">:</span> <span class="string">&quot;you@example.com&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+<p><code>attack</code> 只是示範，要換成你自己日誌裡看得到的東西。寄信走 STARTTLS，只收 OAuth 或 465 埠的郵件服務要另外改寫。</p>
+<h3 id="部署順序">部署順序</h3>
+<p>這支會用 SYSTEM 執行，誰能改這個檔，誰就能拿到 SYSTEM。<code>ProgramData</code> 底下的新資料夾可能繼承一般使用者的寫入權限，所以先鎖資料夾，再放檔案，最後才建排程。</p>
+<ol>
+<li>用系統管理員建資料夾、設權限，用 <code>icacls</code> 看一次結果，只能剩 SYSTEM 和 Administrators：</li>
+</ol>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">New-Item</span> <span class="literal">-ItemType</span> Directory C:\ProgramData\HostWatch</span><br><span class="line">icacls C:\ProgramData\HostWatch /inheritance:<span class="built_in">r</span> /grant:<span class="built_in">r</span> <span class="string">&#x27;*S-1-5-18:(OI)(CI)F&#x27;</span> <span class="string">&#x27;*S-1-5-32-544:(OI)(CI)F&#x27;</span></span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$LASTEXITCODE</span> <span class="operator">-ne</span> <span class="number">0</span>) &#123; <span class="keyword">throw</span> <span class="string">&#x27;資料夾權限設定失敗&#x27;</span> &#125;</span><br><span class="line">icacls C:\ProgramData\HostWatch</span><br></pre></td></tr></table></figure>
+<ol start="2">
+<li>放入 <code>watch.ps1</code> 和 <code>config.json</code>，加 <code>-DryRun</code> 手動跑一次。信會印在畫面上，不會真的寄，也不會寫基準。</li>
+<li>寄信要帳密的話，用跑排程的那個帳號執行 <code>Get-Credential | Export-Clixml C:\ProgramData\HostWatch\cred.xml</code>。密碼用 DPAPI 加密，換一個帳號或換一台電腦就解不開。用 SYSTEM 不方便做這一步，可以改用一個專用的管理員帳號跑排程，下一步的 <code>-User</code> 也要跟著換，並加上 <code>-Password</code>。</li>
+<li>建排程，並確認收到「已開始監控」那封信：</li>
+</ol>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="variable">$a</span> = <span class="built_in">New-ScheduledTaskAction</span> <span class="literal">-Execute</span> <span class="string">&#x27;powershell.exe&#x27;</span> <span class="literal">-Argument</span> <span class="string">&#x27;-NoProfile -ExecutionPolicy Bypass -File C:\ProgramData\HostWatch\watch.ps1&#x27;</span></span><br><span class="line"><span class="variable">$t</span> = <span class="built_in">New-ScheduledTaskTrigger</span> <span class="literal">-Once</span> <span class="literal">-At</span> (<span class="built_in">Get-Date</span>) <span class="literal">-RepetitionInterval</span> (<span class="built_in">New-TimeSpan</span> <span class="literal">-Minutes</span> <span class="number">5</span>)</span><br><span class="line"><span class="variable">$s</span> = <span class="built_in">New-ScheduledTaskSettingsSet</span> <span class="literal">-MultipleInstances</span> IgnoreNew <span class="literal">-ExecutionTimeLimit</span> (<span class="built_in">New-TimeSpan</span> <span class="literal">-Minutes</span> <span class="number">10</span>)</span><br><span class="line"><span class="built_in">Register-ScheduledTask</span> <span class="literal">-TaskName</span> <span class="string">&#x27;HostWatch&#x27;</span> <span class="literal">-User</span> <span class="string">&#x27;SYSTEM&#x27;</span> <span class="literal">-RunLevel</span> Highest <span class="literal">-Action</span> <span class="variable">$a</span> <span class="literal">-Trigger</span> <span class="variable">$t</span> <span class="literal">-Settings</span> <span class="variable">$s</span></span><br></pre></td></tr></table></figure>
+<ol start="5">
+<li>在網站目錄放一個無害的 <code>test.aspx</code>，等信；刪掉，再等一次信。兩封都收到才算裝好。</li>
+</ol>
+<h3 id="這支範例怎麼測的">這支範例怎麼測的</h3>
+<p>我在 Windows 11、PowerShell 5.1 上，用假的網站目錄、IIS 日誌和收信程式跑過這些情境：</p>
+<ul>
+<li>第一次執行、完全沒有變動</li>
+<li>原本一個 aspx 都沒有的目錄，放進第一個（還設成隱藏）</li>
+<li>一次多 60 個檔</li>
+<li>寄信失敗，下一輪恢復</li>
+<li>日誌最後一行只寫到一半</li>
+<li>日誌有一行缺欄位，處理掉之後再補查</li>
+<li>同一個日誌檔中途換了欄位順序</li>
+<li>壞掉的日誌超過兩天，或近兩天完全沒有日誌</li>
+<li>日誌目錄、網站目錄整個不見，再放回來</li>
+</ul>
+<p>資料夾權限和建排程那兩段沒有在這個測試裡，跟我實際部署用的是同一種寫法。</p>
+<p>有三個坑是測試和審稿時抓到的：</p>
+<ol>
+<li><code>Get-LocalGroupMember</code> 在我這台加入網域的電腦上噴 <code>error code = 1789</code>，改用 ADSI 取成員的 SID 才正常。</li>
+<li><code>$before = if (...) &#123; ... &#125;</code> 會把空清單變成 <code>$null</code>，程式就以為沒有基準。網站目錄原本一個 aspx 都沒有的話，第一個被放進來的後門反而不會通知。這個是 Codex 審稿時抓到的。</li>
+<li>資料夾不存在時，<code>Get-ChildItem -Recurse -Filter</code> 不會報錯，只會回傳空的。日誌目錄整個不見，程式還以為今天沒有流量。所以範例裡先用 <code>Get-Item</code> 確認資料夾在，再往下列。</li>
+</ol>
+<p>用之前還有兩件事要知道。服務和排程的執行參數會存進狀態檔，也會寄進信裡，有人把密碼寫在參數裡的話，先處理掉。網站檔案有幾萬個的話，每 5 分鐘全部算一次雜湊太重，我自己那套平常只看上一輪之後新增或改過的檔案；日誌則是每輪每個檔最多讀 32 MB，流量很大的站會越讀越落後。日誌裡有一行看不懂的話，那個檔會停在原地，日報每天提醒，要自己去看那一行是什麼。</p>
+<h2 id="這套監控抓不到什麼？">這套監控抓不到什麼？</h2>
+<p>抓不到的不少，裝之前要知道：</p>
+<ul>
+<li>兩次檢查之間出現又消失的檔案、服務或連線。日誌有留下的，還有機會補回來。</li>
+<li>建基準的那一刻主機已經被入侵，後門會被當成正常。要先查乾淨再開始監控。</li>
+<li>只活在記憶體、不落檔也不改設定的後門。</li>
+<li>分散在很多 IP、很多天的試探。單筆符合規則會寄信，但它不會把這些串起來，告訴你是同一波。</li>
+<li>攻擊特徵沒列到的新打法。日誌這一項會漏，要靠檔案、帳號、連線那幾項補。</li>
+<li>攻擊者拿到 SYSTEM 之後改掉的紀錄。</li>
+</ul>
+<p>它也不會替你擋任何東西。更新、關掉不必要的對外埠、資料庫帳號不要給 sysadmin，這些還是要先做。</p>
+<h2 id="常見問題">常見問題</h2>
+<p><strong>Q：這 13 天有抓到真的入侵嗎？</strong><br>
+照我手上的紀錄，沒有。抓到的是服務中斷、備份失敗，和很多「我們自己人剛剛做的事」。</p>
+<p><strong>Q：要不要讓 AI 來看日誌、判斷是不是攻擊？</strong><br>
+每 5 分鐘那一輪我沒有用 AI，全部是固定規則。比對清單這種事，程式又快又穩，也不會被日誌裡夾帶的文字騙。AI 我用在寫監控，還有收到警示之後幫忙查原因。</p>
+<p><strong>Q：已經有防毒了，還需要這個嗎？</strong><br>
+我需要。我現在用的防毒，沒有替我追蹤管理員群組多了誰、排程被改了什麼。上次那批攻擊請求，也有一台主機的防毒紀錄裡一筆對應的告警都沒有。</p>
+<p><strong>Q：為什麼不裝 Wazuh 這類現成的？</strong><br>
+主機多、要留稽核紀錄、有人專門看，就該裝現成的。我這邊是幾台主機、一個人看信，一支看得懂、改得動的腳本比較撐得久。</p>
+<p>今天早上我們改了一批帳號的狀態，3 分多鐘後，「系統帳號與權限有變動」的信就寄到了。改的人是我們自己，這封信看完就可以刪。但哪天改的人不是我們，我要的也就是這 3 分多鐘。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/Windows-Server/">Windows Server</a></li><li><a href="/tags/PowerShell/">PowerShell</a></li><li><a href="/tags/%E4%B8%BB%E6%A9%9F%E7%9B%A3%E6%8E%A7/">主機監控</a></li><li><a href="/tags/%E8%B3%87%E5%AE%89%E7%9B%A3%E6%8E%A7/">資安監控</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ccd08425/">https://kyosora.github.io/posts/ccd08425/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fccd08425%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fccd08425%2F&amp;text=IIS%20%E4%B8%BB%E6%A9%9F%E8%A2%AB%E5%85%A5%E4%BE%B5%E6%80%8E%E9%BA%BC%E6%97%A9%E9%BB%9E%E7%99%BC%E7%8F%BE%EF%BC%9F13%20%E5%A4%A9%E3%80%81219%20%E5%B0%81%E8%AD%A6%E7%A4%BA%E4%BF%A1%E5%BE%8C%E7%95%99%E4%B8%8B%E7%9A%84%E7%9B%A3%E6%8E%A7%E5%81%9A%E6%B3%95" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fccd08425%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ccd08425/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ccd08425/" data-title="IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/53b2e916/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/a55ea09d/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/e56ad1a1/">
+          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7463bf4c/">
+          <img src="/images/posts/windows-openssh-key-only-four-machines-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Windows Server 開 OpenSSH 只用金鑰登入：四台機器，四種卡法</span>
+          <span class="related-date">2026-11-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/28917f6b/">
+          <img src="/images/posts/iis-nemesiis-vhdx-forensics-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4d1e7271/">
+          <img src="/images/posts/legacy-4d1e7271-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 用 C# 呼叫 LibreOffice：轉檔權限與逾時修正</span>
+          <span class="related-date">2024-11-02</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/6d0f0daf/">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</a><time datetime="2026-12-11T04:00:00.000Z">2026-12-11</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ccd08425/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

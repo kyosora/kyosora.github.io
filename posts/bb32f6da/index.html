@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它 | kyosora 筆記</title>
+<meta name="description" content="Chrome 除錯埠 9222 明明有加，卻連不上、netstat 也查不到誰佔用？可能是 Windows 把那段埠保留走了。教你用 netsh 查範圍、換埠，或讓系統自己挑。">
+<link rel="canonical" href="https://kyosora.github.io/posts/bb32f6da/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它">
+<meta property="og:description" content="Chrome 除錯埠 9222 明明有加，卻連不上、netstat 也查不到誰佔用？可能是 Windows 把那段埠保留走了。教你用 netsh 查範圍、換埠，或讓系統自己挑。">
+<meta property="og:url" content="https://kyosora.github.io/posts/bb32f6da/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/windows-reserved-port-chrome-9222-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/windows-reserved-port-chrome-9222-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-12-31T06:36:00.000Z">
+<meta property="article:modified_time" content="2026-12-31T06:36:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="Windows">
+<meta property="article:tag" content="Chrome DevTools">
+<meta property="article:tag" content="WebView2">
+<meta property="article:tag" content="Hyper-V">
+<meta property="article:tag" content="netsh">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它","description":"Chrome 除錯埠 9222 明明有加，卻連不上、netstat 也查不到誰佔用？可能是 Windows 把那段埠保留走了。教你用 netsh 查範圍、換埠，或讓系統自己挑。","url":"https://kyosora.github.io/posts/bb32f6da/","mainEntityOfPage":"https://kyosora.github.io/posts/bb32f6da/","image":"https://kyosora.github.io/images/posts/windows-reserved-port-chrome-9222-cover.webp","datePublished":"2026-12-31T06:36:00.000Z","dateModified":"2026-12-31T06:36:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"Windows, Chrome DevTools, WebView2, Hyper-V, netsh"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它","item":"https://kyosora.github.io/posts/bb32f6da/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/windows-reserved-port-chrome-9222-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></span>
+        
+        <span>約 7 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E6%9F%A5-9222-%E6%98%AF%E4%B8%8D%E6%98%AF%E8%A2%AB-Windows-%E4%BF%9D%E7%95%99%EF%BC%9F"><span class="toc-text">怎麼查 9222 是不是被 Windows 保留？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC-netstat-%E7%9C%8B%E4%B8%8D%E5%88%B0%E6%98%AF%E8%AA%B0%E4%BD%94%E7%94%A8%EF%BC%9F"><span class="toc-text">為什麼 netstat 看不到是誰佔用？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%80%8F%E8%A6%BD%E5%99%A8%E7%B6%81%E4%B8%8D%E4%B8%8A%E6%99%82%EF%BC%8C%E6%9C%83%E6%9C%89%E9%8C%AF%E8%AA%A4%E8%A8%8A%E6%81%AF%E5%97%8E%EF%BC%9F"><span class="toc-text">瀏覽器綁不上時，會有錯誤訊息嗎？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E6%9C%83%E4%BF%9D%E7%95%99%E5%88%B0-9222-%E9%99%84%E8%BF%91%EF%BC%9F"><span class="toc-text">為什麼會保留到 9222 附近？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E8%A7%A3%E6%B1%BA%EF%BC%9F%E7%85%A7%E5%8B%95%E5%88%B0%E7%9A%84%E7%AF%84%E5%9C%8D%E7%94%B1%E5%B0%8F%E5%88%B0%E5%A4%A7"><span class="toc-text">怎麼解決？照動到的範圍由小到大</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E8%B6%95%E6%99%82%E9%96%93%EF%BC%9A%E6%8F%9B%E4%B8%80%E5%80%8B%E7%AF%84%E5%9C%8D%E5%A4%96%E7%9A%84%E5%9F%A0"><span class="toc-text">1. 趕時間：換一個範圍外的埠</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E8%87%AA%E5%B7%B1%E5%AF%AB%E7%9A%84%E5%B7%A5%E5%85%B7%EF%BC%9A%E5%9F%A0%E7%B5%A6-0%EF%BC%8C%E8%AE%93%E7%B3%BB%E7%B5%B1%E6%8C%91"><span class="toc-text">2. 自己寫的工具：埠給 0，讓系統挑</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E5%9F%A0%E8%99%9F%E4%B8%8D%E8%83%BD%E6%94%B9%EF%BC%9A%E5%85%88%E6%8A%8A%E5%AE%83%E7%99%BB%E8%A8%98%E8%B5%B7%E4%BE%86"><span class="toc-text">3. 埠號不能改：先把它登記起來</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E5%8B%95%E6%85%8B%E5%9F%A0%E8%A2%AB%E6%94%B9%E4%BD%8E%E4%BA%86%EF%BC%9A%E8%80%83%E6%85%AE%E6%94%B9%E5%9B%9E%E9%A0%90%E8%A8%AD%E5%80%BC"><span class="toc-text">4. 動態埠被改低了：考慮改回預設值</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">常見問題</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>12 月 10 日，我平常用來測桌面程式介面的腳本突然連不上，只回一句 <code>fetch failed</code>。</p>
+<p>那支程式用 WebView2 做介面，啟動參數有加 <code>--remote-debugging-port=9222</code>，平常都連得上。看執行中程序的命令列，參數確實有帶進去，<code>netstat</code> 卻沒有任何程式在聽 9222，也沒有人佔用它。</p>
+<p>答案是 Windows 把 9143 到 9242 整段保留走了，9222 剛好在裡面。先用 <code>netsh</code> 查保留範圍，換一個範圍外的埠就會通。自己寫的工具，直接讓系統挑埠更省事。</p>
+<p>如果你用的是一般的 Chrome，先排除另一個原因：<a target="_blank" rel="noopener" href="https://developer.chrome.com/blog/remote-debugging-port">從 136 版開始</a>，沒有另外指定 <code>--user-data-dir</code>、或指到預設的資料夾，Chrome 會直接忽略這個參數。症狀跟這篇一模一樣，但跟埠無關。</p>
+<h2 id="怎麼查-9222-是不是被-Windows-保留？">怎麼查 9222 是不是被 Windows 保留？</h2>
+<p>跑這一行，不用系統管理員：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">netsh interface ipv4 show excludedportrange protocol=tcp</span><br></pre></td></tr></table></figure>
+<p>12 月 31 日寫這篇時，我在同一台電腦又跑了一次，節錄幾行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">Start Port    End Port</span><br><span class="line">----------    --------</span><br><span class="line">      3000        3000     *</span><br><span class="line">      4094        4193</span><br><span class="line">      9524        9623</span><br><span class="line">     13496       13595</span><br><span class="line">     50000       50059     *</span><br><span class="line"></span><br><span class="line">* - Administered port exclusions.</span><br></pre></td></tr></table></figure>
+<p>你要用的埠落在沒有星號的範圍裡，就很可疑。換一個範圍外的埠再試，如果馬上就通，多半就是它。</p>
+<p>這些範圍會變。出事那天有 9143 到 9242，寫這篇時已經沒有了，9222 又能用，換成 4094 到 4193 不行。昨天能跑、今天不能跑，重開機又好了，很符合這個症狀。</p>
+<h2 id="為什麼-netstat-看不到是誰佔用？">為什麼 netstat 看不到是誰佔用？</h2>
+<p>因為沒有程式在聽那個埠，它只是被系統預留，不給一般程式用。<code>netstat</code> 列的是連線和監聽，不會列保留範圍。</p>
+<p>我想知道它跟一般的埠號衝突差在哪，就寫了一小段 Python 去綁幾個埠：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> socket</span><br><span class="line"></span><br><span class="line"><span class="keyword">for</span> port <span class="keyword">in</span> (<span class="number">3000</span>, <span class="number">4104</span>, <span class="number">50010</span>, <span class="number">9222</span>):</span><br><span class="line">    <span class="keyword">with</span> socket.socket() <span class="keyword">as</span> s:</span><br><span class="line">        <span class="keyword">try</span>:</span><br><span class="line">            s.bind((<span class="string">&quot;127.0.0.1&quot;</span>, port))</span><br><span class="line">            <span class="built_in">print</span>(port, <span class="string">&quot;OK&quot;</span>)</span><br><span class="line">        <span class="keyword">except</span> OSError <span class="keyword">as</span> e:</span><br><span class="line">            <span class="built_in">print</span>(port, e)</span><br></pre></td></tr></table></figure>
+<table>
+<thead>
+<tr>
+<th>埠</th>
+<th>狀況</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3000</td>
+<td>已經有程式在用</td>
+<td><code>WinError 10048</code></td>
+</tr>
+<tr>
+<td>4104</td>
+<td>在保留範圍內，沒有星號</td>
+<td><code>WinError 10013</code>，存取權限不足</td>
+</tr>
+<tr>
+<td>50010</td>
+<td>在保留範圍內，有星號</td>
+<td>綁得上</td>
+</tr>
+<tr>
+<td>9222</td>
+<td>當天不在範圍內</td>
+<td>綁得上</td>
+</tr>
+</tbody>
+</table>
+<p>10013 的字面是權限不足，但不要急著用系統管理員重跑，先查保留範圍。它也不是保留埠專屬的錯誤，<a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/win32/winsock/windows-sockets-error-codes-2">別的程式用獨占方式佔住同一個埠</a>也可能回 10013，所以要兩邊對起來看。</p>
+<h2 id="瀏覽器綁不上時，會有錯誤訊息嗎？">瀏覽器綁不上時，會有錯誤訊息嗎？</h2>
+<p>有，但寫在 stderr，瀏覽器本身照樣正常啟動。我用 Edge 無頭模式指定保留範圍內的 4104，印出來的是：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">bind() returned an error: 嘗試存取通訊端被拒絕，因為存取權限不足。 (0x271D)</span><br><span class="line">Cannot start http server for devtools.</span><br></pre></td></tr></table></figure>
+<p><code>0x271D</code> 換成十進位就是 10013。WebView2 包在桌面程式裡，沒有人去接它的 stderr，這兩行就不見了，看起來就像參數被忽略。</p>
+<p>正常的時候會印這一行：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">DevTools listening on ws://127.0.0.1:19555/devtools/browser/...</span><br></pre></td></tr></table></figure>
+<p>最直接的確認方式是打開 <code>http://127.0.0.1:9222/json/version</code>，回傳的 JSON 裡有 <code>Browser</code> 和 <code>webSocketDebuggerUrl</code> 就是通了。</p>
+<h2 id="為什麼會保留到-9222-附近？">為什麼會保留到 9222 附近？</h2>
+<p>我這台最可疑的地方，是 TCP 動態埠從 1024 開始。查自己的設定：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">netsh interface ipv4 show dynamicport tcp</span><br></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Start Port      : 1024</span><br><span class="line">Number of Ports : 13977</span><br></pre></td></tr></table></figure>
+<p><a target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/windows/client-management/troubleshoot-tcpip-port-exhaust">Windows 的預設值</a>是從 49152 開始、共 16384 個。我這台是 1024 到 15000，什麼時候、被哪個軟體改掉的，我查不到。</p>
+<p>Hyper-V、WSL2、容器用到的 Windows 虛擬網路元件，會從動態埠裡預留一段一段的範圍，我看到的多半一段 100 個。起點這麼低，開發常用的 3000、5000、8000、9222 就全部落在裡面。<code>netsh</code> 不會告訴你每一段是誰保留的，所以這是照範圍推的，我沒有抓到現行犯。</p>
+<h2 id="怎麼解決？照動到的範圍由小到大">怎麼解決？照動到的範圍由小到大</h2>
+<h3 id="1-趕時間：換一個範圍外的埠">1. 趕時間：換一個範圍外的埠</h3>
+<p>那天我改用 9555，馬上就通。缺點是範圍會變，哪天 9555 也可能中獎，像 12 月 31 日的 9524 到 9623 就包含它。</p>
+<h3 id="2-自己寫的工具：埠給-0，讓系統挑">2. 自己寫的工具：埠給 0，讓系統挑</h3>
+<p>系統只會挑當下能用的埠。瀏覽器這樣開：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&amp; <span class="string">&quot;<span class="variable">$</span>&#123;env:ProgramFiles(x86)&#125;\Microsoft\Edge\Application\msedge.exe&quot;</span> <span class="literal">--remote-debugging-port</span>=<span class="number">0</span> <span class="literal">--user-data-dir</span>=<span class="string">&quot;<span class="variable">$env:TEMP</span>\edge-debug&quot;</span></span><br><span class="line"><span class="built_in">Start-Sleep</span> <span class="number">3</span></span><br><span class="line"><span class="built_in">Get-Content</span> <span class="string">&quot;<span class="variable">$env:TEMP</span>\edge-debug\DevToolsActivePort&quot;</span> <span class="literal">-TotalCount</span> <span class="number">1</span>   <span class="comment"># 第一行就是實際的埠</span></span><br></pre></td></tr></table></figure>
+<p>這裡為了示範直接等 3 秒。正式的腳本要每次用新的資料夾，等 <code>DevToolsActivePort</code> 出現再讀，並設逾時，不然可能讀到上一次留下來的舊檔。</p>
+<p>我原本以為只要開了除錯埠就會有這個檔，還拿它判斷有沒有綁成功。寫這篇時重測才發現不對：指定固定的埠時，連得上也沒有這個檔，埠給 0 才會產生。</p>
+<p>Python 的測試伺服器也一樣，<code>ThreadingHTTPServer(('127.0.0.1', 0), Handler)</code> 開起來之後，讀 <code>server.server_port</code> 就知道是幾號。那天我平常拿來開靜態頁的 8732 也在保留範圍裡，後來就改成這樣寫。</p>
+<p>除錯埠可以直接操作瀏覽器，測試時用獨立的資料夾，不要開給本機以外的電腦連，用完就關掉。</p>
+<h3 id="3-埠號不能改：先把它登記起來">3. 埠號不能改：先把它登記起來</h3>
+<p>自己登記的就是上面有星號的那種。名字叫「排除」，看起來像是把自己也擋掉，實際上它擋的是系統的自動分配。我這台的 50010 就是這種，程式指定要用還是綁得上。</p>
+<p>用系統管理員執行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">netsh interface ipv4 add excludedportrange protocol=tcp startport=<span class="number">9222</span> numberofports=<span class="number">1</span></span><br></pre></td></tr></table></figure>
+<p>以後不需要了，再用這行取消：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">netsh interface ipv4 delete excludedportrange protocol=tcp startport=<span class="number">9222</span> numberofports=<span class="number">1</span></span><br></pre></td></tr></table></figure>
+<p>要趁 9222 還沒被別人保留的時候加，已經被佔走就會失敗。網路上常見的做法是先停掉 <code>winnat</code> 服務再加，這可能會讓 WSL 或容器的網路中斷，我沒有試過。</p>
+<h3 id="4-動態埠被改低了：考慮改回預設值">4. 動態埠被改低了：考慮改回預設值</h3>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">netsh interface ipv4 <span class="built_in">set</span> dynamicport tcp <span class="built_in">start</span>=<span class="number">49152</span> num=<span class="number">16384</span></span><br></pre></td></tr></table></figure>
+<p>改完要重開機。這可以降低常用開發埠被保留的機會，但不保證以後都不會遇到，其他軟體還是可以在範圍外自己保留。我這台是公司電腦，還沒改，要先確認沒有別的軟體靠現在的設定。</p>
+<h2 id="常見問題">常見問題</h2>
+<p><strong>Q：Docker、Node.js、IIS Express 也會遇到嗎？</strong><br>
+都有可能，訊息各自不同。Node.js 看到的通常是 <code>EACCES: permission denied</code>，Docker 的訊息裡常有 <code>An attempt was made to access a socket in a way forbidden by its access permissions</code>。</p>
+<p><strong>Q：IPv6 也要查嗎？</strong><br>
+程式聽的是 <code>::1</code> 或用 <code>localhost</code> 連的話，把指令裡的 <code>ipv4</code> 換成 <code>ipv6</code> 再查一次。</p>
+<p><strong>Q：把 Hyper-V 關掉可以嗎？</strong><br>
+我不會為了一個埠去關虛擬化功能。關掉底層的 hypervisor 會影響 WSL2 和 Docker Desktop，換一個埠便宜多了。</p>
+<p>那天我還去查了公司政策有沒有擋除錯參數，結果沒有，最後才查到埠。現在只要是「參數有給、程式沒反應、netstat 也乾淨」，我第一個就跑 <code>excludedportrange</code>。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Windows/">Windows</a></li><li><a href="/tags/Chrome-DevTools/">Chrome DevTools</a></li><li><a href="/tags/WebView2/">WebView2</a></li><li><a href="/tags/Hyper-V/">Hyper-V</a></li><li><a href="/tags/netsh/">netsh</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/bb32f6da/">https://kyosora.github.io/posts/bb32f6da/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbb32f6da%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbb32f6da%2F&amp;text=Chrome%E3%80%81Edge%20%E7%9A%84%209222%20%E9%99%A4%E9%8C%AF%E5%9F%A0%E9%80%A3%E4%B8%8D%E4%B8%8A%EF%BC%8Cnetstat%20%E4%B9%9F%E6%9F%A5%E4%B8%8D%E5%88%B0%EF%BC%9F%E5%85%88%E7%9C%8B%20Windows%20%E6%9C%89%E6%B2%92%E6%9C%89%E4%BF%9D%E7%95%99%E5%AE%83" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fbb32f6da%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/bb32f6da/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/bb32f6da/" data-title="Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/ba1ac67a/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/6a9da963/">
+          <img src="/images/posts/legacy-6a9da963-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome DevTools MCP vs Claude in Chrome：兩種 AI 瀏覽器自動化方案，你該選哪個？</span>
+          <span class="related-date">2026-03-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3a7f9c21/">
+          <img src="/images/posts/legacy-3a7f9c21-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇</span>
+          <span class="related-date">2026-04-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4f8c5648/">
+          <img src="/images/posts/bat-errorlevel-negative-exit-code-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">bat 用 if errorlevel 1 檢查失敗？結束代碼是負數就會漏接，照樣往下部署</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7d2b90da/">
+          <img src="/images/posts/windows-multi-nic-default-route-remove-netroute-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">遠端下一行 Remove-NetRoute，主機就斷線了：Windows 多網卡預設路由怎麼選</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/bb32f6da/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

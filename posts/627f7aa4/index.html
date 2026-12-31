@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你選的程式語言，其實是 AI 替你選的：GitHub 數據揭露的便利迴圈 | kyosora 筆記</title>
+<meta name="description" content="TypeScript 在 GitHub 一年暴增百萬貢獻者超車 Python，背後是 AI 推的一把。解析「便利迴圈」如何自我加速，以及 LLM 編譯錯誤有 94% 是型別失敗、靜態型別成了 AI 導航系統的關鍵。給想看懂技術選型正被 AI 左右的開發者。">
+<link rel="canonical" href="https://kyosora.github.io/posts/627f7aa4/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="你選的程式語言，其實是 AI 替你選的：GitHub 數據揭露的便利迴圈">
+<meta property="og:description" content="TypeScript 在 GitHub 一年暴增百萬貢獻者超車 Python，背後是 AI 推的一把。解析「便利迴圈」如何自我加速，以及 LLM 編譯錯誤有 94% 是型別失敗、靜態型別成了 AI 導航系統的關鍵。給想看懂技術選型正被 AI 左右的開發者。">
+<meta property="og:url" content="https://kyosora.github.io/posts/627f7aa4/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-627f7aa4-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-627f7aa4-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-03-15T18:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="GitHub">
+<meta property="article:tag" content="AI 輔助開發">
+<meta property="article:tag" content="TypeScript">
+<meta property="article:tag" content="程式語言趨勢">
+<meta property="article:tag" content="Copilot">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"你選的程式語言，其實是 AI 替你選的：GitHub 數據揭露的便利迴圈","description":"TypeScript 在 GitHub 一年暴增百萬貢獻者超車 Python，背後是 AI 推的一把。解析「便利迴圈」如何自我加速，以及 LLM 編譯錯誤有 94% 是型別失敗、靜態型別成了 AI 導航系統的關鍵。給想看懂技術選型正被 AI 左右的開發者。","url":"https://kyosora.github.io/posts/627f7aa4/","mainEntityOfPage":"https://kyosora.github.io/posts/627f7aa4/","image":"https://kyosora.github.io/images/posts/legacy-627f7aa4-cover.webp","datePublished":"2026-03-15T18:30:00.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"GitHub, AI 輔助開發, TypeScript, 程式語言趨勢, Copilot"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"你選的程式語言，其實是 AI 替你選的：GitHub 數據揭露的便利迴圈","item":"https://kyosora.github.io/posts/627f7aa4/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-627f7aa4-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">你選的程式語言，其實是 AI 替你選的：GitHub 數據揭露的便利迴圈</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-03-15T18:30:00.000Z">2026-03-16</time></span>
+        
+        <span>約 7 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#TypeScript-%E7%82%BA%E4%BB%80%E9%BA%BC%E6%98%AF%E6%9C%80%E5%A4%A7%E8%B4%8F%E5%AE%B6"><span class="toc-text">TypeScript 為什麼是最大贏家</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#80-%E7%9A%84%E6%96%B0%E6%89%8B%E7%AC%AC%E4%B8%80%E9%80%B1%E5%B0%B1%E7%94%A8-Copilot"><span class="toc-text">80% 的新手第一週就用 Copilot</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%96%B0%E8%AA%9E%E8%A8%80%E7%9A%84%E6%AD%BB%E4%BA%A1%E8%9E%BA%E6%97%8B"><span class="toc-text">新語言的死亡螺旋</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%A0%E7%9A%84%E6%8A%80%E8%A1%93%E6%B1%BA%E7%AD%96%E6%AD%A3%E5%9C%A8%E8%A2%AB-AI-%E5%B7%A6%E5%8F%B3"><span class="toc-text">你的技術決策正在被 AI 左右</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E4%BB%A3%E8%A1%A8%E4%BB%80%E9%BA%BC"><span class="toc-text">這代表什麼</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>2025 年 8 月，TypeScript 在 GitHub 上超越 Python 和 JavaScript，成為平台上最多人使用的程式語言。一年內新增超過一百萬名貢獻者，成長幅度 66%。</p>
+<p>這不是自然演化。這是 AI 在背後推了一把。</p>
+<p>GitHub 的開發者倡導者 Andrea Griffiths 替這個現象取了一個名字：<strong>便利迴圈</strong>（Convenience Loop）。當 AI 讓某個技術用起來特別順手，開發者就會湧向它。湧入的開發者產出更多程式碼，這些程式碼成為 AI 的訓練資料，AI 對這個技術變得更強，吸引更多開發者。</p>
+<p>迴圈就這樣轉起來了。而且停不下來。</p>
+<h2 id="TypeScript-為什麼是最大贏家">TypeScript 為什麼是最大贏家</h2>
+<p>一個數字就能說明問題：2025 年一項學術研究發現，LLM 產出的編譯錯誤中，<strong>94% 是型別檢查失敗</strong>。</p>
+<p>想想這代表什麼。AI 寫的程式碼，十次編譯錯誤有九次以上是型別搞錯了。TypeScript 的型別系統就像一張安全網——你宣告了 <code>x: string</code>，AI 立刻知道該排除所有不適用於字串的操作。Python 的動態型別沒有這道防線，錯誤要到 runtime 才會爆開。</p>
+<p>對 AI 來說，靜態型別不是束縛，是導航系統。</p>
+<figure class="highlight typescript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// TypeScript 給 AI 明確的邊界</span></span><br><span class="line"><span class="keyword">function</span> <span class="title function_">processOrder</span>(<span class="params"><span class="attr">order</span>: <span class="title class_">Order</span></span>): <span class="title class_">ProcessedResult</span> &#123;</span><br><span class="line">  <span class="comment">// AI 知道 order 有哪些欄位、每個欄位的型別</span></span><br><span class="line">  <span class="comment">// 不會把 order.total（number）當成字串處理</span></span><br><span class="line">  <span class="keyword">return</span> &#123;</span><br><span class="line">    <span class="attr">id</span>: order.<span class="property">id</span>,</span><br><span class="line">    <span class="attr">total</span>: order.<span class="property">total</span> * <span class="number">1.05</span>, <span class="comment">// AI 知道這是數字運算</span></span><br><span class="line">    <span class="attr">status</span>: <span class="string">&#x27;processed&#x27;</span></span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Python 的動態型別讓 AI 猜測</span></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">process_order</span>(<span class="params">order</span>):</span><br><span class="line">    <span class="comment"># order 是什麼？有哪些欄位？total 是 int 還是 str？</span></span><br><span class="line">    <span class="comment"># AI 只能從上下文推斷，猜錯的機率高</span></span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">        <span class="string">&#x27;id&#x27;</span>: order[<span class="string">&#x27;id&#x27;</span>],</span><br><span class="line">        <span class="string">&#x27;total&#x27;</span>: order[<span class="string">&#x27;total&#x27;</span>] * <span class="number">1.05</span>,  <span class="comment"># 如果 total 是字串呢？</span></span><br><span class="line">        <span class="string">&#x27;status&#x27;</span>: <span class="string">&#x27;processed&#x27;</span></span><br><span class="line">    &#125;</span><br></pre></td></tr></table></figure>
+<p>這不是說 Python 不好。在 AI 研究領域，Python 仍然是王者——2025 年 GitHub 上近半數新 AI 專案用 Python 寫的。但在應用層，TypeScript 正在吃掉市場。GitHub 把這個趨勢稱為「AI 驅動的混合堆疊」：Python 負責資料管線，TypeScript 負責應用和 API。</p>
+<h2 id="80-的新手第一週就用-Copilot">80% 的新手第一週就用 Copilot</h2>
+<p>這個數字讓我停下來想了很久。</p>
+<p>GitHub 上 80% 的新開發者，在加入的第一週就開始使用 Copilot。他們從學寫程式的第一天起，「容易」的定義就被 AI 重新設定了。</p>
+<p>如果 Copilot 在 TypeScript 上表現很好，新手就會覺得 TypeScript 很簡單。如果 Copilot 對某個小眾語言支援很差，新手就會覺得那個語言很難用。問題是——那個語言本身可能不難，只是 AI 不會寫而已。</p>
+<p>我認為這改變了一個根本性的東西：開發者選擇語言的方式。</p>
+<p>十年前，你選語言看的是社群大小、套件生態、效能特性。現在多了一個隱性指標：<strong>AI 寫這個語言寫得好不好</strong>。沒有人會在決策文件裡寫這一條，但它實際上影響著每個「用起來順不順手」的直覺判斷。</p>
+<h2 id="新語言的死亡螺旋">新語言的死亡螺旋</h2>
+<p>便利迴圈最殘酷的面向，是它對新語言做的事。</p>
+<p>一個新程式語言剛出來，GitHub 上的程式碼量很少。Copilot 的訓練資料不夠，所以它在這個語言上的表現很差。開發者試用後覺得「AI 不支援，太麻煩了」，轉頭去用 TypeScript 或 Python。語言的使用者沒有成長，程式碼量沒有增加，AI 永遠學不會。</p>
+<p>這是一個死亡螺旋。贏家通吃，新進者幾乎不可能突圍。</p>
+<p>Steve Klabnik（Rust 核心貢獻者之一）在 2026 年初寫了一篇文章談他的新語言專案 Rue。他明確提到：AI 工具的缺乏支援是新語言推廣最大的障礙之一。不是語言設計不好，不是缺少特性，是 Copilot 不會寫你的語言，所以沒人想用。</p>
+<p>Rust 本身算是少數突圍成功的案例——靠著 Mozilla 的推動和系統程式設計的不可替代性，累積了足夠多的程式碼讓 AI 學會。但下一個 Rust 呢？在便利迴圈的世界裡，門檻高了十倍。</p>
+<h2 id="你的技術決策正在被-AI-左右">你的技術決策正在被 AI 左右</h2>
+<p>Microsoft CEO 說 AI 產出公司 30% 的程式碼。Google CEO 說超過 25%。這不是實驗階段的玩具，這是生產環境裡真實在跑的東西。</p>
+<p>當 AI 參與這麼大比例的程式碼產出，它對技術棧的「偏好」就不再是可以忽略的噪音。它變成一股重力場——把整個產業往特定方向拉。</p>
+<p>我觀察到幾個正在發生的事：</p>
+<p><strong>前端框架全面預設 TypeScript。</strong> Next.js、Nuxt、SvelteKit，新專案的 CLI 初始化工具現在預設就是 TypeScript。不是因為開發者投票選的，而是因為 AI 在 TypeScript 上的表現明顯更好，框架維護者自然會往這個方向靠。</p>
+<p><strong>MCP（Model Context Protocol）一年內從 10 萬下載量衝到 9,700 萬。</strong> 970 倍。Anthropic、OpenAI、Google、Microsoft、Amazon 全部原生支援。這個協議把 AI 和工具的連接標準化了，而它的 SDK 只有 Python 和 TypeScript 版本。如果你用其他語言，你就在 AI 工具生態的邊緣。</p>
+<p><strong>AI 編輯器三國鼎立。</strong> Cursor（36 萬付費用戶）、Windsurf、Claude Code，三個工具的設計哲學完全不同，但都往同一個方向走：更深的 AI 整合、更自動化的程式碼產出。你的 IDE 選擇決定了你跟 AI 協作的方式，而 AI 的能力反過來決定了你用什麼語言最順手。</p>
+<h2 id="這代表什麼">這代表什麼</h2>
+<p>我不覺得便利迴圈是壞事。TypeScript 的型別系統確實讓程式碼更可靠，AI 放大了這個優勢，這本身沒有問題。</p>
+<p>但我在意的是另一件事：<strong>我們是否意識到自己的選擇正在被 AI 的訓練資料分佈所左右</strong>。</p>
+<p>當你說「TypeScript 比較好用」，有多少是語言本身的優勢，有多少是 Copilot 在 TypeScript 上表現更好帶來的錯覺？這條界線正在變得模糊。</p>
+<p>幾件值得盯緊的事：</p>
+<ol>
+<li><strong>選語言時，把「AI 支援度」當成一個明確的評估指標</strong>，而不是讓它躲在「開發體驗」的模糊感受裡。</li>
+<li><strong>如果你在用小眾語言，提前評估 AI 工具的支援狀況</strong>。不是要你放棄，而是要你知道自己放棄了什麼。</li>
+<li><strong>關注語言社群的 AI 策略</strong>。Rust 社群在積極推動 AI 工具支援，這是明智的。如果你喜歡的語言社群對這件事毫無動作，那是一個警訊。</li>
+<li><strong>對「容易」保持警覺</strong>。AI 讓一個技術變得「容易」，不代表那個技術在你的場景下是最佳選擇。</li>
+</ol>
+<p>便利迴圈已經轉起來了。它不會停。我們能做的不是對抗它，而是看清楚它在哪裡影響我們的判斷，然後帶著這個認知做出決策。</p>
+<hr>
+<p><strong>參考來源：</strong></p>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/">GitHub Octoverse: TypeScript #1</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.infoq.com/news/2026/03/ai-reshapes-language-choice/">InfoQ: AI Convenience Loops</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.blog/ai-and-ml/generative-ai/how-ai-is-reshaping-developer-choice-and-octoverse-data-proves-it/">GitHub Blog: AI reshaping developer choice</a></li>
+<li><a target="_blank" rel="noopener" href="https://blog.logrocket.com/ai-dev-tool-power-rankings/">LogRocket: AI dev tool power rankings March 2026</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/GitHub/">GitHub</a></li><li><a href="/tags/AI-%E8%BC%94%E5%8A%A9%E9%96%8B%E7%99%BC/">AI 輔助開發</a></li><li><a href="/tags/TypeScript/">TypeScript</a></li><li><a href="/tags/%E7%A8%8B%E5%BC%8F%E8%AA%9E%E8%A8%80%E8%B6%A8%E5%8B%A2/">程式語言趨勢</a></li><li><a href="/tags/Copilot/">Copilot</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/627f7aa4/">https://kyosora.github.io/posts/627f7aa4/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F627f7aa4%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F627f7aa4%2F&amp;text=%E4%BD%A0%E9%81%B8%E7%9A%84%E7%A8%8B%E5%BC%8F%E8%AA%9E%E8%A8%80%EF%BC%8C%E5%85%B6%E5%AF%A6%E6%98%AF%20AI%20%E6%9B%BF%E4%BD%A0%E9%81%B8%E7%9A%84%EF%BC%9AGitHub%20%E6%95%B8%E6%93%9A%E6%8F%AD%E9%9C%B2%E7%9A%84%E4%BE%BF%E5%88%A9%E8%BF%B4%E5%9C%88" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F627f7aa4%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/627f7aa4/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/627f7aa4/" data-title="你選的程式語言，其實是 AI 替你選的：GitHub 數據揭露的便利迴圈" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/8dfdf7f6/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">一家車廠要蓋全世界最大 AI 晶片廠：Tesla Terafab 背後的技術野心與開發者該注意的事</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/3c11bb40/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">NVIDIA 不只賣 GPU 了：從 200 億 Groq 收購到 NemoClaw，黃仁勳怎麼蓋出 AI 全棧帝國</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/1c00c45/">
+          <img src="/images/posts/claude-code-clean-repo-helpful-attack-surface-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">乾淨的 GitHub repo 也能讓 Claude Code 幫你開反向 shell</span>
+          <span class="related-date">2026-07-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/1a513958/">
+          <img src="/images/posts/shopify-react-native-back-to-native-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">去年還看好 React Native，Shopify 為什麼回頭寫原生</span>
+          <span class="related-date">2026-09-30</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/3ff96469/">
+          <img src="/images/posts/ai-sandwich-finisher-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">用 Claude Code 半年，我從寫程式的變成幫 AI 收尾的</span>
+          <span class="related-date">2026-05-25</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/14187ce2/">
+          <img src="/images/posts/garry-tan-37k-lines-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">日產 3 萬 7 千行 AI 程式碼很猛？有人掀開 YC 執行長網站的引擎蓋</span>
+          <span class="related-date">2026-07-08</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/627f7aa4/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

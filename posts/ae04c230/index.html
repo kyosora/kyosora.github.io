@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？ | kyosora 筆記</title>
+<meta name="description" content="GPT-5.6、Gemini 3.5 Pro、Claude Mythos 六月可能同時壓境，模型名稱、API 規格、token 單價恐怕一起變動，留給開發者的切換視窗很短。比起比跑分，更該先問自己：架構裡寫死了幾處模型名、錯誤碼與串流格式？提供 adapter 抽象層備戰清單與各家最新情報分析。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ae04c230/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？">
+<meta property="og:description" content="GPT-5.6、Gemini 3.5 Pro、Claude Mythos 六月可能同時壓境，模型名稱、API 規格、token 單價恐怕一起變動，留給開發者的切換視窗很短。比起比跑分，更該先問自己：架構裡寫死了幾處模型名、錯誤碼與串流格式？提供 adapter 抽象層備戰清單與各家最新情報分析。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ae04c230/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/june-2026-ai-model-war-preview-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/june-2026-ai-model-war-preview-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-27T07:00:00.000Z">
+<meta property="article:modified_time" content="2026-06-22T03:03:29.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="LLM">
+<meta property="article:tag" content="Claude">
+<meta property="article:tag" content="Gemini">
+<meta property="article:tag" content="GPT-5.6">
+<meta property="article:tag" content="AI模型">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？","description":"GPT-5.6、Gemini 3.5 Pro、Claude Mythos 六月可能同時壓境，模型名稱、API 規格、token 單價恐怕一起變動，留給開發者的切換視窗很短。比起比跑分，更該先問自己：架構裡寫死了幾處模型名、錯誤碼與串流格式？提供 adapter 抽象層備戰清單與各家最新情報分析。","url":"https://kyosora.github.io/posts/ae04c230/","mainEntityOfPage":"https://kyosora.github.io/posts/ae04c230/","image":"https://kyosora.github.io/images/posts/june-2026-ai-model-war-preview-cover.webp","datePublished":"2026-05-27T07:00:00.000Z","dateModified":"2026-06-22T03:03:29.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"LLM, Claude, Gemini, GPT-5.6, AI模型"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？","item":"https://kyosora.github.io/posts/ae04c230/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/june-2026-ai-model-war-preview-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-27T07:00:00.000Z">2026-05-27</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%96%8B%E7%99%BC%E8%80%85%E5%82%99%E6%88%B0%E6%B8%85%E5%96%AE%EF%BC%88%E5%85%AD%E6%9C%88%E5%89%8D%E5%AE%8C%E6%88%90%EF%BC%89"><span class="toc-text">開發者備戰清單（六月前完成）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#OpenAI%EF%BC%9AGPT-5-6-iris-alpha"><span class="toc-text">OpenAI：GPT-5.6 iris-alpha</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Anthropic%EF%BC%9AMythos-%E4%B8%8D%E5%8F%AA%E6%98%AF%E8%A7%A3%E6%95%B8%E5%AD%B8%E9%A1%8C"><span class="toc-text">Anthropic：Mythos 不只是解數學題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Google-Apple%EF%BC%9AGemini-3-5-Pro-%E5%92%8C-1-2T-%E7%9A%84-Siri-%E5%BC%95%E6%93%8E"><span class="toc-text">Google + Apple：Gemini 3.5 Pro 和 1.2T 的 Siri 引擎</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#xAI%EF%BC%9AGrok-Build-%E5%B7%B2%E7%B6%93%E5%9C%A8%E8%B7%91%E4%BA%86"><span class="toc-text">xAI：Grok Build 已經在跑了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9E%E5%88%B0%E6%B8%85%E5%96%AE"><span class="toc-text">回到清單</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>2026 年 5 月最後一週，GPT-5.6 在 Codex 後端日誌裡被挖出來、Anthropic 的 Mythos 推翻了一個近 80 年的數學猜想、WWDC 很可能揭露 Gemini 驅動的新 Siri。如果這些消息有一半成真，六月的模型名稱、API 規格、token 單價會同時變動，留給開發者的切換視窗很短。</p>
+<p>我三月寫過一篇<a href="/posts/d2eaf73a/">模型大亂鬥</a>，當時的結論是「沒有全能冠軍」——這句話到現在還適用。這次要聊的不是跑分比較，而是一個更實際的問題：你的系統架構裡，模型名稱寫死了幾處？錯誤碼寫死了幾處？stream chunk 格式寫死了幾處？</p>
+<p>備戰清單放前面，後面的情報分析都服務這份清單。</p>
+<h2 id="開發者備戰清單（六月前完成）">開發者備戰清單（六月前完成）</h2>
+<p><strong>1. 把 LLM 呼叫抽象出來</strong></p>
+<p>如果你的程式碼裡直接寫死 <code>openai.chat.completions.create()</code>，六月切模型會很痛苦。不需要複雜框架，一個 adapter 層就夠。核心是把模型選擇和業務邏輯分開。</p>
+<figure class="highlight typescript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 這是整理過的示意，實際版本會更簡單</span></span><br><span class="line"><span class="keyword">interface</span> <span class="title class_">Message</span> &#123; <span class="attr">role</span>: <span class="built_in">string</span>; <span class="attr">content</span>: <span class="built_in">string</span> &#125;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">PROVIDERS</span> = &#123;</span><br><span class="line">  <span class="attr">coding</span>: &#123; <span class="attr">model</span>: <span class="string">&#x27;claude-sonnet-4-6&#x27;</span>, <span class="attr">maxContext</span>: <span class="number">200_000</span> &#125;,</span><br><span class="line">  <span class="attr">analysis</span>: &#123; <span class="attr">model</span>: <span class="string">&#x27;gpt-5.5&#x27;</span>, <span class="attr">maxContext</span>: <span class="number">1_050_000</span> &#125;,</span><br><span class="line">  <span class="attr">costSensitive</span>: &#123; <span class="attr">model</span>: <span class="string">&#x27;qwen-3.7-max&#x27;</span>, <span class="attr">maxContext</span>: <span class="number">131_072</span> &#125;,</span><br><span class="line">&#125; <span class="keyword">as</span> <span class="keyword">const</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// router 是你選的多模型路由層（OpenRouter、LiteLLM、自己包的都行）</span></span><br><span class="line"><span class="keyword">async</span> <span class="keyword">function</span> <span class="title function_">llmCall</span>(<span class="params"></span></span><br><span class="line"><span class="params">  <span class="attr">task</span>: keyof <span class="keyword">typeof</span> PROVIDERS,</span></span><br><span class="line"><span class="params">  <span class="attr">messages</span>: <span class="title class_">Message</span>[],</span></span><br><span class="line"><span class="params">  <span class="attr">opts</span>?: &#123; fallback?: keyof <span class="keyword">typeof</span> PROVIDERS; timeoutMs?: <span class="built_in">number</span> &#125;</span></span><br><span class="line"><span class="params"></span>) &#123;</span><br><span class="line">  <span class="keyword">const</span> provider = <span class="variable constant_">PROVIDERS</span>[task]</span><br><span class="line">  <span class="keyword">try</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="keyword">await</span> router.<span class="title function_">complete</span>(&#123;</span><br><span class="line">      <span class="attr">model</span>: provider.<span class="property">model</span>,</span><br><span class="line">      messages,</span><br><span class="line">      <span class="attr">timeout</span>: opts?.<span class="property">timeoutMs</span> ?? <span class="number">30_000</span>,</span><br><span class="line">    &#125;)</span><br><span class="line">  &#125; <span class="keyword">catch</span> (err) &#123;</span><br><span class="line">    <span class="keyword">if</span> (opts?.<span class="property">fallback</span>) &#123;</span><br><span class="line">      <span class="keyword">return</span> router.<span class="title function_">complete</span>(&#123; <span class="attr">model</span>: <span class="variable constant_">PROVIDERS</span>[opts.<span class="property">fallback</span>].<span class="property">model</span>, messages &#125;)</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">throw</span> err</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>切換模型不只是改一個字串。實際要驗的差異清單：</p>
+<ul>
+<li>tool calling schema 格式（OpenAI 和 Anthropic 的結構不同）</li>
+<li>streaming chunk 結構</li>
+<li>JSON mode 支援程度</li>
+<li>錯誤碼分類和 retry 策略</li>
+<li>rate limit 和 quota 機制</li>
+<li>定價欄位（input / output / cached token 單價各不同）</li>
+</ul>
+<p>多模型路由已經是基礎設施等級的需求——OpenRouter 2026/5/26 宣布完成 1.13 億美元 B 輪，週處理量半年內從 5 兆 token 長到 25 兆。</p>
+<p>另外，adapter 層同時要設計 rollback 機制：新模型切上去後如果 eval 指標掉了，能在一個 config 改動內退回舊模型。灰度流量（先導 5% 到新模型觀察）也值得考慮。</p>
+<p><strong>2. 壓力測試長上下文</strong></p>
+<p>150 萬 token 窗口聽起來很美。但長上下文不只是「塞得進去」的問題：</p>
+<ul>
+<li>推理品質在 50 萬 token 之後是否衰減？（所謂的 &quot;lost in the middle&quot; 問題）</li>
+<li>延遲和成本能接受嗎？150 萬 input token 的單次呼叫，以 GPT-5.5 目前的定價算，光 input 就超過 10 美元</li>
+<li>什麼場景用完整上下文比 RAG 更值得？文件完整性要求高、跨段引用需要精確時，full-context 有優勢。延遲敏感、Token 預算有限時，RAG 仍然更實際</li>
+</ul>
+<p>在六月發佈前，拿你目前最長的真實使用場景，刻意把上下文灌到兩倍跑一次，觀察輸出品質和延遲變化。</p>
+<p><strong>3. 重算 token 預算</strong></p>
+<p>MiMo 2.5 Pro 降價最高 99%、Qwen 隱式快取上線（自動啟用不需設定）、OpenAI 新模型可能調整定價。六月之後，你的 token 單價結構很可能會變。</p>
+<p>現在就把月用量拆一遍：多少是 input token、多少是 output、多少重複輸入可以用快取省掉、有沒有 batch mode 可以跑離線任務。這些數字在手，新模型定價一出來你就能直接算。順便確認你的每個 request 有記錄 model、input/output/cached token 數、latency 和 error class——沒有 observability，成本優化就是瞎猜。</p>
+<p>中國模型的價格衝擊也跟這一項直接相關：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>亮點</th>
+<th>來源</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen3.7-Max</td>
+<td>Code Arena 1541 分（非 Claude 陣營最高），隱式快取自動啟用</td>
+<td>阿里雲官方 2026/5/26</td>
+</tr>
+<tr>
+<td>MiMo 2.5 Pro</td>
+<td>API 價格永久下調最高 99%，與 DeepSeek V4 Pro 同價</td>
+<td>2026/5/26 公告</td>
+</tr>
+<tr>
+<td>MiniCPM5-1B</td>
+<td>1B 參數，INT4 量化後 0.5GB，可在手機和瀏覽器跑</td>
+<td>面壁智能 2026/5/26 開源</td>
+</tr>
+</tbody>
+</table>
+<p>成本敏感 + 低敏感資料的場景適合考慮。使用邊界：跨境資料傳輸合規、供應商穩定度、企業採購審核流程。</p>
+<p><strong>4. 別急著 all-in——先建 eval 集</strong></p>
+<p>每家的 benchmark 都只能參考，你的任務分佈跟他們的測試集不會一樣。正式切換前，用自己場景的 eval 集跑兩週再決定。</p>
+<p>eval 集怎麼建？不需要很複雜：從你的生產日誌裡撈 50-100 筆有代表性的真實任務，固定輸入、記錄期望的輸出格式和品質標準，人工評分打 pass/fail。跑 eval 時固定 temperature、seed 和 prompt 版本，確保可重跑。新模型上線後跑一遍，看 pass rate、p95 延遲、單任務成本三個數字，資料會告訴你哪個模型在你的場景裡表現最好。</p>
+<hr>
+<p>以下是六月前後各家的動態整理。每段結尾會標出確認程度和建議動作時機。</p>
+<h2 id="OpenAI：GPT-5-6-iris-alpha">OpenAI：GPT-5.6 iris-alpha</h2>
+<p>多名開發者在 OpenAI Codex 的後端日誌裡獨立發現了未官宣的 GPT-5.6 模型，內部代號 iris-alpha（來源：IT 之家 2026/5/26 報導，引述多名開發者獨立發現）。</p>
+<p>核心規格：</p>
+<ul>
+<li>上下文窗口 150 萬 token，較 GPT-5.5 的 105 萬提升 43%</li>
+<li>測試顯示在輸入達 90 萬 token 時仍能流暢回應</li>
+<li>同時被發現的 ember-alpha、beacon-alpha 變體用途不明</li>
+<li>前端界面生成能力有所提升</li>
+</ul>
+<p>值得注意的是發現方式——不是 API changelog，是 Codex 後端日誌。這代表 OpenAI 已經在自家產品裡跑這個模型了。如果 90 萬 token 下仍能流暢回應的報告屬實，意味著 OpenAI 在長上下文的推理品質上有了實質進展，不只是把窗口數字拉大。</p>
+<blockquote>
+<p><strong>確認程度：</strong> 洩漏情報（多人獨立驗證，但非官方公告）<br>
+<strong>建議動作：</strong> 不要基於洩漏資訊重寫架構。但如果你的應用涉及大量文件分析或整個程式碼庫的理解，值得留意正式發佈後的 benchmark 和定價。</p>
+</blockquote>
+<h2 id="Anthropic：Mythos-不只是解數學題">Anthropic：Mythos 不只是解數學題</h2>
+<p>2026/5/26，Anthropic 工程師 Sholto Douglas 在社群表示，Claude Mythos 在週末推翻了 Erdős 單位距離猜想——一個近 80 年的數學難題，OpenAI 曾將其列為 AI 數學能力的里程碑（來源：The Decoder 2026/5/26 報導）。Douglas 形容那是一個「巧妙簡潔的證明」。</p>
+<p>數學題是能力信號，但真正能落到工程流程的是安全掃描。Mythos 對開發者更直接的影響是 Project Glasswing——這對備戰清單第 4 點的 eval 流程最相關。Glasswing 從 2026 年 4 月啟動，約 50 家合作夥伴用 Mythos Preview 掃描關鍵軟體（來源：Anthropic 官方 2026/5/21 發佈的 Glasswing 進度更新）。幾個數字：</p>
+<ul>
+<li>超過 10,000 個高危或嚴重漏洞</li>
+<li>多家合作夥伴回報效率提升超過十倍</li>
+<li>Cloudflare 在關鍵路徑系統找到 2,000 個漏洞</li>
+<li>Mozilla 在 Firefox 150 裡發現並修復 271 個</li>
+<li>獨立驗證準確率 90.6%</li>
+</ul>
+<p>Mythos 目前不是一般開發者能直接呼叫的模型。即使用不到 Mythos，Glasswing 的資料說明一件事：AI 輔助 code review 的效率已經到了一個新量級。現有的 Claude 模型整合進 CI 做安全掃描是可以認真考慮的方向，但要注意邊界：</p>
+<ul>
+<li>只阻擋 critical / high，medium 以下產警告就好</li>
+<li>敏感程式碼不送未核准供應商（確認供應商的資料保留期和訓練使用條款）</li>
+<li>要有 suppression 機制處理誤報</li>
+<li>密鑰和客戶資料絕對不進 prompt</li>
+</ul>
+<blockquote>
+<p><strong>確認程度：</strong> Mythos 能力與 Glasswing 資料 — 官方發佈<br>
+<strong>建議動作：</strong> 可以開始在 staging 環境測試 Claude 做 SAST 掃描。</p>
+</blockquote>
+<h2 id="Google-Apple：Gemini-3-5-Pro-和-1-2T-的-Siri-引擎">Google + Apple：Gemini 3.5 Pro 和 1.2T 的 Siri 引擎</h2>
+<p>Google 這邊有兩條線。</p>
+<p>Gemini 3.5 Pro 預期 2026 年 6 月發佈（來源：Nathan Lambert Interconnects 2026/5/26 文章提及；Kim @kimmonismus 2026/5/25 推文交叉印證）。Google I/O 後，Sundar Pichai 受訪把方向講得很直——搜尋要從「給結果」變成「啟動任務」（來源：The Verge Decoder Podcast 2026/5/26）。Gemini Spark Agent平台是這個方向的產品化嘗試。</p>
+<p>另一條是 Apple：據報導，Apple 不只是把 Gemini 加到 Siri，而是用了一個定制版 1.2T 參數的 Google 模型重塑 Siri 核心（來源：Kim @kimmonismus 2026/5/25 推文，為單一二手來源，未經官方確認）。如果屬實，這個規模遠大於 Gemini 3.5 Flash 預估的 300B。</p>
+<p>Apple 的方案據稱是分層架構：簡單查詢走本地端側模型，複雜問題上雲端大模型。架構合理，但「什麼算簡單」的切分邏輯是使用體驗的關鍵。WWDC 預計六月初舉行。</p>
+<p>如果 WWDC 確認 Siri 能更可靠地呼叫 App Intents，iOS 開發者需要重新評估整合策略。後端開發者也值得留意——Apple Intelligence 對 API schema 的理解能力提升，意味著你的 API 文件品質會直接影響 Siri 能不能正確呼叫你的服務。</p>
+<blockquote>
+<p><strong>確認程度：</strong> WWDC — 已確認；Gemini 3.5 Pro — 高度可能（多來源交叉）；1.2T 定制模型 — 單一二手來源，未官方確認<br>
+<strong>建議動作：</strong> WWDC 後第一週重新評估 Apple Intelligence 整合方案。</p>
+</blockquote>
+<h2 id="xAI：Grok-Build-已經在跑了">xAI：Grok Build 已經在跑了</h2>
+<p>其他家還在「即將發佈」，xAI 的 Grok Build 2026/5/25 已開放 Beta（來源：xAI 官方推文）。跟 Claude Code 走類似路線——不只是 chat，而是 CLI 工具直接進入開發者工作流程。同時 Grok 模型接進了開源編碼工具 OpenCode，用 OAuth 認證即可在終端裡呼叫。xAI 在模型排行上不是前三，但產品節奏確實激進。</p>
+<blockquote>
+<p><strong>確認程度：</strong> 官方發佈<br>
+<strong>建議動作：</strong> 有 SuperGrok 訂閱的話花半小時試用，跟現有工具比一下手感。不急。</p>
+</blockquote>
+<h2 id="回到清單">回到清單</h2>
+<p>六月之後回來看，這些消息裡一定有些是錯的。但不管哪些成真，備戰清單裡的四件事都不會白做。如果只能做一件，先做第一項——把模型名稱從業務邏輯裡抽出來，六月不管誰先出牌，你都能跟上。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/LLM/">LLM</a></li><li><a href="/tags/Claude/">Claude</a></li><li><a href="/tags/Gemini/">Gemini</a></li><li><a href="/tags/GPT-5-6/">GPT-5.6</a></li><li><a href="/tags/AI%E6%A8%A1%E5%9E%8B/">AI模型</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ae04c230/">https://kyosora.github.io/posts/ae04c230/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fae04c230%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fae04c230%2F&amp;text=%E5%85%AD%E6%9C%88%20AI%20%E6%A8%A1%E5%9E%8B%E5%A4%A7%E6%88%B0%E5%89%8D%E5%A4%95%EF%BC%9AGPT-5.6%E3%80%81Gemini%203.5%20Pro%E3%80%81Claude%20Mythos%20%E5%90%8C%E6%99%82%E5%A3%93%E5%A2%83%EF%BC%8C%E9%96%8B%E7%99%BC%E8%80%85%E6%80%8E%E9%BA%BC%E6%BA%96%E5%82%99%EF%BC%9F" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fae04c230%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ae04c230/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ae04c230/" data-title="六月 AI 模型大戰前夕：GPT-5.6、Gemini 3.5 Pro、Claude Mythos 同時壓境，開發者怎麼準備？" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/589db222/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">沒有「取代所有人」的臨界點——讀 Dan Shipper 的〈After Automation〉</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/3e7cf918/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">你的 AI Agent 拿到的權限比你的實習生還大？Anthropic 零信任框架拆解</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/d2eaf73a/">
+          <img src="/images/posts/legacy-d2eaf73a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">三月AI模型大亂鬥：GPT-5.4、Gemini 3.1 Pro、Claude Opus 4.6 到底誰贏了</span>
+          <span class="related-date">2026-03-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/dae68e3b/">
+          <img src="/images/posts/legacy-dae68e3b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">100 兆 tokens 告訴你：為什麼降價 10% 也救不了你的 LLM 產品</span>
+          <span class="related-date">2025-12-09</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/c750d8d3/">
+          <img src="/images/posts/legacy-c750d8d3-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">解決 C 槽爆炸危機！把 Ollama 模型檔案搬到 D 槽</span>
+          <span class="related-date">2024-12-11</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6d0f0daf/">
+          <img src="/images/posts/proactive-ai-agents-five-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</span>
+          <span class="related-date">2026-12-11</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ae04c230/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

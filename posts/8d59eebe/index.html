@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式 | kyosora 筆記</title>
+<meta name="description" content="用 PyInstaller 把 PySide6 GUI 打包成 exe，onefile 後卻找不到圖示與 qss？關鍵在 sys._MEIPASS 路徑解析。完整說明虛擬環境、--add-data 語法、--windowed 副作用與資源檔在執行期的正確抓法，給打包過 GUI 的中階開發者。">
+<link rel="canonical" href="https://kyosora.github.io/posts/8d59eebe/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式">
+<meta property="og:description" content="用 PyInstaller 把 PySide6 GUI 打包成 exe，onefile 後卻找不到圖示與 qss？關鍵在 sys._MEIPASS 路徑解析。完整說明虛擬環境、--add-data 語法、--windowed 副作用與資源檔在執行期的正確抓法，給打包過 GUI 的中階開發者。">
+<meta property="og:url" content="https://kyosora.github.io/posts/8d59eebe/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://images.unsplash.com/photo-1526379095098-d400fd0bf935">
+<meta name="twitter:image" content="https://images.unsplash.com/photo-1526379095098-d400fd0bf935">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-12-23T02:30:00.000Z">
+<meta property="article:modified_time" content="2026-06-17T10:18:45.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="Python">
+<meta property="article:tag" content="PyInstaller">
+<meta property="article:tag" content="PySide6">
+<meta property="article:tag" content="打包教學">
+<meta property="article:tag" content="exe">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式","description":"用 PyInstaller 把 PySide6 GUI 打包成 exe，onefile 後卻找不到圖示與 qss？關鍵在 sys._MEIPASS 路徑解析。完整說明虛擬環境、--add-data 語法、--windowed 副作用與資源檔在執行期的正確抓法，給打包過 GUI 的中階開發者。","url":"https://kyosora.github.io/posts/8d59eebe/","mainEntityOfPage":"https://kyosora.github.io/posts/8d59eebe/","image":"https://images.unsplash.com/photo-1526379095098-d400fd0bf935","datePublished":"2024-12-23T02:30:00.000Z","dateModified":"2026-06-17T10:18:45.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"Python, PyInstaller, PySide6, 打包教學, exe"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式","item":"https://kyosora.github.io/posts/8d59eebe/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="https://images.unsplash.com/photo-1526379095098-d400fd0bf935" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-12-23T02:30:00.000Z">2024-12-23</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#PyInstaller-%E5%9C%A8%E5%81%9A%E4%BB%80%E9%BA%BC"><span class="toc-text">PyInstaller 在做什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E7%92%B0%E5%A2%83%E9%9A%94%E9%9B%A2%E4%B9%BE%E6%B7%A8"><span class="toc-text">先把環境隔離乾淨</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A0%B8%E5%BF%83%E5%9D%91%EF%BC%9Aonefile-%E5%BE%8C%E6%89%BE%E4%B8%8D%E5%88%B0%E8%B3%87%E6%BA%90%E6%AA%94"><span class="toc-text">核心坑：onefile 後找不到資源檔</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#add-data-%E7%9A%84%E8%AA%9E%E6%B3%95%EF%BC%8C%E8%B7%A8%E5%B9%B3%E5%8F%B0%E4%B8%8D%E4%B8%80%E6%A8%A3"><span class="toc-text">--add-data 的語法，跨平台不一樣</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#PySide6-%E6%87%89%E7%94%A8%E7%9A%84%E5%AE%8C%E6%95%B4%E6%89%93%E5%8C%85%E6%8C%87%E4%BB%A4"><span class="toc-text">PySide6 應用的完整打包指令</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#windowed-%E7%9A%84%E9%9A%B1%E8%97%8F%E4%BB%A3%E5%83%B9%EF%BC%9Astdout-%E8%AE%8A%E6%88%90-None"><span class="toc-text">--windowed 的隱藏代價：stdout 變成 None</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%89%93%E5%8C%85%E5%BE%8C%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C%E5%B0%8D%E7%85%A7"><span class="toc-text">打包後常見問題對照</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%90%E5%93%81%E6%AA%A2%E6%9F%A5%E6%B8%85%E5%96%AE"><span class="toc-text">成品檢查清單</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%AB%E5%9C%A8%E6%9C%80%E5%BE%8C"><span class="toc-text">寫在最後</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>PySide6 寫的 GUI 程式在自己電腦上跑得好好的，打包成 exe 丟給同事，雙擊就閃退，或是視窗開了但圖示、樣式表全空白。問題幾乎都出在同一個地方：onefile 模式下資源檔的路徑跟開發時不一樣。這篇用一個 Hexo 文章編輯器（HexoEditor）的打包流程當例子，把 PyInstaller 打包 PySide6 會踩到的幾個坑攤開講，重點放在最容易卡住人的 <code>sys._MEIPASS</code> 資源解析。</p>
+<h2 id="PyInstaller-在做什麼">PyInstaller 在做什麼</h2>
+<p>PyInstaller 會掃描你的程式進入點，分析它 import 了哪些模組，把 Python 直譯器、相依函式庫、你的程式碼全部收進一個 bundle。它有兩種輸出模式：</p>
+<ul>
+<li><strong>onedir（預設）</strong>：產生一個資料夾，exe 旁邊放著一堆 <code>.dll</code>、<code>.pyd</code> 和一個 <code>_internal</code> 目錄（把相依集中收進 <code>_internal</code> 是 PyInstaller 6.0 起的配置，舊版是直接散在 exe 旁邊）。</li>
+<li><strong>onefile（<code>--onefile</code> / <code>-F</code>）</strong>：全部壓成單一 exe，啟動時自解壓到暫存目錄再執行。</li>
+</ul>
+<p>很多人為了「只給一個檔案比較乾淨」選 onefile，然後就撞上資源路徑的問題。先把基本流程跑通，再來解這個坑。</p>
+<h2 id="先把環境隔離乾淨">先把環境隔離乾淨</h2>
+<p>打包前一定要在乾淨的虛擬環境裡做。理由很實際：PyInstaller 是靠掃描相依關係決定要打包什麼，如果你的全域 Python 裝了一堆跟這個專案無關的套件，它有機會把不該帶的東西也掃進來，exe 體積暴增，還可能因為版本衝突在別人電腦上掛掉。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 建立虛擬環境</span></span><br><span class="line">python -m venv venv</span><br><span class="line"></span><br><span class="line"><span class="comment"># 啟動虛擬環境</span></span><br><span class="line"><span class="comment"># Windows</span></span><br><span class="line">venv\Scripts\activate</span><br><span class="line"><span class="comment"># Linux/Mac</span></span><br><span class="line"><span class="built_in">source</span> venv/bin/activate</span><br><span class="line"></span><br><span class="line"><span class="comment"># 只裝這個專案真正需要的套件</span></span><br><span class="line">pip install -r requirements.txt</span><br><span class="line">pip install pyinstaller</span><br></pre></td></tr></table></figure>
+<p>裝完先確認 <code>pip list</code> 裡只有你預期的東西。這一步偷懶，後面 debug exe 體積或缺檔會花更多時間。</p>
+<h2 id="核心坑：onefile-後找不到資源檔">核心坑：onefile 後找不到資源檔</h2>
+<p>這是 PyInstaller 打包 GUI 最常見、也最容易讓人摸不著頭緒的問題。開發時你大概是這樣讀資源檔的：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> pathlib <span class="keyword">import</span> Path</span><br><span class="line"></span><br><span class="line">BASE_DIR = Path(__file__).resolve().parent</span><br><span class="line">style_file = BASE_DIR / <span class="string">&#x27;styles.json&#x27;</span></span><br></pre></td></tr></table></figure>
+<p>開發環境下這沒問題，<code>__file__</code> 指向你的 <code>.py</code> 檔，相對路徑都對得上。但 onefile 打包後執行，bootloader 會把 bundle 裡的內容解壓到一個<strong>臨時資料夾</strong>（每次執行路徑都不同，像 <code>C:\Users\xxx\AppData\Local\Temp\_MEI123456</code>），而程式的工作目錄通常是 exe 所在的位置。你用相對路徑或 <code>__file__</code> 去組路徑，指到的地方根本沒有那個檔案，於是圖示載不出來、qss 套不上、讀設定檔直接拋 <code>FileNotFoundError</code>。</p>
+<p>PyInstaller 解決這件事的方式是：程式被打包執行時，bootloader 會設定 <code>sys.frozen = True</code>，並把 bundle 資料夾的絕對路徑存進 <code>sys._MEIPASS</code>。對 onefile 來說，<code>sys._MEIPASS</code> 就是那個解壓出來的暫存目錄；對 onedir 來說，它指向 <code>_internal</code> 目錄。你所有打包進去的資源，都要透過這個 base path 去組路徑才找得到。</p>
+<p>官方文件給的標準寫法是用 <code>try/except</code> 包住 <code>sys._MEIPASS</code>，沒打包時 fall back 到當前目錄：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> sys</span><br><span class="line"><span class="keyword">import</span> os</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">resource_path</span>(<span class="params">relative_path</span>):</span><br><span class="line">    <span class="string">&quot;&quot;&quot;取得資源的絕對路徑，開發環境和 PyInstaller 打包後都適用&quot;&quot;&quot;</span></span><br><span class="line">    <span class="keyword">try</span>:</span><br><span class="line">        <span class="comment"># 打包後 PyInstaller 把 base path 存在 sys._MEIPASS</span></span><br><span class="line">        base_path = sys._MEIPASS</span><br><span class="line">    <span class="keyword">except</span> AttributeError:</span><br><span class="line">        <span class="comment"># 沒打包時就用當前工作目錄</span></span><br><span class="line">        base_path = os.path.abspath(<span class="string">&#x27;.&#x27;</span>)</span><br><span class="line">    <span class="keyword">return</span> os.path.join(base_path, relative_path)</span><br></pre></td></tr></table></figure>
+<p>也可以寫成顯式判斷 <code>sys.frozen</code> 的版本，意思一樣，可讀性更高一點：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> sys</span><br><span class="line"><span class="keyword">import</span> os</span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">resource_path</span>(<span class="params">relative_path</span>):</span><br><span class="line">    <span class="keyword">if</span> <span class="built_in">getattr</span>(sys, <span class="string">&#x27;frozen&#x27;</span>, <span class="literal">False</span>):</span><br><span class="line">        <span class="comment"># 打包執行：用 bootloader 設定的 _MEIPASS</span></span><br><span class="line">        base_path = <span class="built_in">getattr</span>(sys, <span class="string">&#x27;_MEIPASS&#x27;</span>, os.path.abspath(<span class="string">&#x27;.&#x27;</span>))</span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        <span class="comment"># 開發執行：以本檔所在目錄為基準</span></span><br><span class="line">        base_path = os.path.dirname(os.path.abspath(__file__))</span><br><span class="line">    <span class="keyword">return</span> os.path.join(base_path, relative_path)</span><br></pre></td></tr></table></figure>
+<p>接著把所有讀資源檔的地方都改成走這個函式：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 原本（打包後會壞）</span></span><br><span class="line">style_file = BASE_DIR / <span class="string">&#x27;styles.json&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 改成</span></span><br><span class="line">style_file = resource_path(<span class="string">&#x27;styles.json&#x27;</span>)</span><br><span class="line">icon_path = resource_path(<span class="string">&#x27;icon.ico&#x27;</span>)</span><br></pre></td></tr></table></figure>
+<p>關鍵在於：<strong><code>resource_path</code> 要拿到的路徑，必須跟 <code>--add-data</code> 把檔案放進去的位置對得上。</strong> 下一節講語法時會把這兩件事接起來。</p>
+<blockquote>
+<p>補一句：<code>sys._MEIPASS</code> 不是唯一解法，但它相容範圍最廣、跨版本最穩、出問題時也最好定位，所以這篇一律用它。其他寫法（例如直接依賴 <code>__file__</code>）在不同 PyInstaller 版本與 onefile／onedir 模式下行為不一致，要用前先在你的目標版本上驗一次再決定。</p>
+</blockquote>
+<h2 id="add-data-的語法，跨平台不一樣">--add-data 的語法，跨平台不一樣</h2>
+<p>資源檔要先用 <code>--add-data</code> 收進 bundle，執行期才抓得到。它的語法是 <code>來源:目的地</code>，而分隔符號在不同平台不同——這是另一個常被忽略的細節：</p>
+<ul>
+<li><strong>Windows</strong>：用分號 <code>;</code> 分隔，例如 <code>--add-data &quot;styles.json;.&quot;</code></li>
+<li><strong>Linux / macOS</strong>：用冒號 <code>:</code> 分隔，例如 <code>--add-data &quot;styles.json:.&quot;</code></li>
+</ul>
+<p>目的地是<strong>相對於 bundle 頂層目錄</strong>的路徑，不能省略。要放到根目錄就寫 <code>.</code>。所以 <code>--add-data &quot;styles.json;.&quot;</code> 的意思是「把 <code>styles.json</code> 收進去，放在 bundle 根目錄」，而執行期 <code>resource_path('styles.json')</code> 算出來的就是 <code>sys._MEIPASS/styles.json</code>——兩邊對上了，檔案才找得到。</p>
+<p>PyInstaller 6 之後官方統一推薦 POSIX 風格的冒號語法（<code>來源:目的地</code>），Windows 為了向後相容仍然吃分號，但官方建議改用冒號讓指令跨平台一致。如果你需要同一份指令在 Windows 跟 Linux 都能跑，用冒號版本比較省事。</p>
+<h2 id="PySide6-應用的完整打包指令">PySide6 應用的完整打包指令</h2>
+<p>把上面幾件事湊起來，HexoEditor 的打包指令長這樣（Windows，用 <code>^</code> 換行）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">pyinstaller --name=<span class="string">&quot;HexoEditor&quot;</span> ^</span><br><span class="line">            --windowed ^</span><br><span class="line">            --icon=icon.ico ^</span><br><span class="line">            --add-data=<span class="string">&quot;styles.json;.&quot;</span> ^</span><br><span class="line">            --add-data=<span class="string">&quot;category_config.json;.&quot;</span> ^</span><br><span class="line">            --add-data=<span class="string">&quot;tag_config.json;.&quot;</span> ^</span><br><span class="line">            main.py</span><br></pre></td></tr></table></figure>
+<p>幾個參數的作用：</p>
+<ul>
+<li><code>--name</code>：指定輸出執行檔名稱</li>
+<li><code>--windowed</code>：建出沒有主控台視窗的 GUI 程式（下一節有它的副作用）</li>
+<li><code>--icon</code>：指定執行檔圖示</li>
+<li><code>--add-data</code>：把資源檔收進 bundle，搭配前面的 <code>resource_path</code> 使用</li>
+</ul>
+<blockquote>
+<p>跑完第一次後，PyInstaller 會在當前目錄產生一個 <code>.spec</code> 檔，等於把你這串命令列參數寫成設定檔。之後要重複打包，直接 <code>pyinstaller HexoEditor.spec</code> 就好；參數一多（一長串 <code>--add-data</code>、<code>--hidden-import</code>）也比每次手敲命令列好維護。複雜的客製化（例如多個資料目錄、額外 binaries）官方建議直接改 <code>.spec</code>。</p>
+</blockquote>
+<p>注意我沒有加 <code>--hidden-import=PySide6.QtXml</code>。原因是 <strong>PyInstaller 內建了 PySide6 的 hook</strong>，會自動掃描你用到的 Qt 模組、把對應的相依、translations 和 plugins（包含 <code>platforms</code> 下的 <code>qwindows.dll</code> 這類關鍵 platform plugin）一起收進去。大多數 PySide6 程式不需要手動指定 hidden-import。</p>
+<p><code>--hidden-import</code> 真正派上用場的場合，是你用了 PyInstaller 靜態掃描看不到的動態 import——例如透過字串 <code>importlib.import_module()</code> 載入模組、或某個冷門 Qt 模組 hook 沒覆蓋到。判斷方式很簡單：先不加，打包後跑跑看，如果報 <code>ModuleNotFoundError: No module named 'xxx'</code>，再針對那個模組補 <code>--hidden-import=xxx</code>。不要預先一股腦塞一堆，那只會讓 exe 變大、問題更難定位。</p>
+<h2 id="windowed-的隱藏代價：stdout-變成-None">--windowed 的隱藏代價：stdout 變成 None</h2>
+<p><code>--windowed</code>（等同 <code>--noconsole</code> / <code>-w</code>）在 Windows 上會用 windowed 版本的 bootloader 來建程式，這個 bootloader 是以 <code>/SUBSYSTEM:WINDOWS</code> 編譯的，所以執行時不會附帶主控台視窗。對 GUI 程式這正是你要的——使用者看到的是視窗，不是一個黑色 console。（這篇講的是 Windows；macOS 上 <code>--windowed</code> 是去建 <code>.app</code> bundle，下面 stdout 變 <code>None</code> 那個坑主要是 Windows <code>/SUBSYSTEM:WINDOWS</code> 的行為。）</p>
+<p>但它有個容易讓人栽跟頭的副作用：<strong>沒有主控台，<code>sys.stdin</code>、<code>sys.stdout</code>、<code>sys.stderr</code> 全部會是 <code>None</code>。</strong> 如果你的程式裡某個地方直接 <code>print()</code>、或某個函式庫往 <code>sys.stdout</code> 寫東西，在開發時跑得好好的，打包成 windowed 後可能因為對 <code>None</code> 做操作而拋例外。我自己就吃過這種苦——開發時 print 一切正常，打包後雙擊沒反應，因為某段背景邏輯 print log 直接炸了，而且因為沒 console，連錯誤訊息都看不到。</p>
+<p>兩個務實的應對：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 1. debug 階段先拿掉 --windowed，留著 console 看 traceback</span></span><br><span class="line"><span class="comment">#    確認程式跑得起來、再加回 --windowed 出正式版</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 2. 程式裡別假設 stdout 一定存在，用 logging 寫檔取代 print</span></span><br><span class="line"><span class="keyword">import</span> logging</span><br><span class="line">logging.basicConfig(</span><br><span class="line">    filename=<span class="string">&#x27;app.log&#x27;</span>,</span><br><span class="line">    level=logging.INFO,</span><br><span class="line">    <span class="built_in">format</span>=<span class="string">&#x27;%(asctime)s %(levelname)s %(message)s&#x27;</span>,</span><br><span class="line">)</span><br><span class="line">logging.info(<span class="string">&#x27;啟動完成&#x27;</span>)  <span class="comment"># 不依賴 stdout，windowed 模式也安全</span></span><br></pre></td></tr></table></figure>
+<p>把 log 寫進檔案這招特別有用：windowed 模式下程式閃退時你什麼都看不到，有一份 <code>app.log</code> 就能知道它死在哪一行。</p>
+<h2 id="打包後常見問題對照">打包後常見問題對照</h2>
+<table>
+<thead>
+<tr>
+<th>症狀</th>
+<th>通常原因</th>
+<th>解法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>缺模組 <code>ModuleNotFoundError</code></td>
+<td>動態 import 沒被掃到</td>
+<td>針對該模組加 <code>--hidden-import</code></td>
+</tr>
+<tr>
+<td>圖示 / qss / 設定檔讀不到</td>
+<td>用相對路徑而非 <code>_MEIPASS</code></td>
+<td>改走 <code>resource_path</code> + <code>--add-data</code></td>
+</tr>
+<tr>
+<td>雙擊沒反應、無錯誤訊息</td>
+<td><code>--windowed</code> 下程式在某處炸了</td>
+<td>先拿掉 <code>--windowed</code> 看 traceback，或改用 <code>logging</code> 寫檔</td>
+</tr>
+<tr>
+<td>exe 體積過大</td>
+<td>虛擬環境帶了多餘套件</td>
+<td>在乾淨 venv 重打包，或 <code>--exclude-module</code> 排除</td>
+</tr>
+<tr>
+<td>Qt platform plugin 載入失敗</td>
+<td>罕見，hook 沒收到 platforms</td>
+<td>確認用較新版 PyInstaller，必要時手動 <code>--add-data</code> 收 plugins</td>
+</tr>
+</tbody>
+</table>
+<h2 id="成品檢查清單">成品檢查清單</h2>
+<p>打包完別只在自己機器上點一下就交差。資源路徑、windowed 副作用這些坑，常常要到一台「沒裝 Python 的乾淨電腦」上才會現形：</p>
+<ul>
+<li>[ ] 在沒有 Python 環境的電腦上能正常啟動</li>
+<li>[ ] 圖示、樣式表、設定檔都正確載入（這項直接驗證 <code>_MEIPASS</code> 有沒有接對）</li>
+<li>[ ] 所有功能跑一遍，特別是會讀寫檔案的部分</li>
+<li>[ ] windowed 模式下沒有因為 <code>print</code> / stdout 而閃退</li>
+<li>[ ] exe 體積在合理範圍，沒帶多餘套件</li>
+</ul>
+<h2 id="寫在最後">寫在最後</h2>
+<p>PyInstaller 打包 PySide6，真正會卡住人的不是基本指令，而是 onefile 後資源路徑變了、以及 <code>--windowed</code> 砍掉 stdout 這兩件「開發時看不到、換台電腦才爆」的事。把 <code>resource_path</code> 函式建好、所有資源讀取都走它，再記得 <code>--add-data</code> 的目的地要跟 <code>resource_path</code> 算出來的路徑對上，這條最常見的死路就通了。至於 hidden-import，先信任 PyInstaller 的 PySide6 hook，缺什麼再補什麼——預先塞一堆只是替自己製造更難查的問題。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://pyinstaller.org/en/stable/runtime-information.html">PyInstaller Run-time Information（_MEIPASS / sys.frozen）</a></li>
+<li><a target="_blank" rel="noopener" href="https://pyinstaller.org/en/stable/usage.html">PyInstaller Using PyInstaller（--add-data 語法）</a></li>
+<li><a target="_blank" rel="noopener" href="https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html">PyInstaller Common Issues and Pitfalls（windowed 模式 stdout）</a></li>
+<li><a target="_blank" rel="noopener" href="https://doc.qt.io/qtforpython-6/">PySide6 文件</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Python/">Python</a></li><li><a href="/tags/PyInstaller/">PyInstaller</a></li><li><a href="/tags/PySide6/">PySide6</a></li><li><a href="/tags/%E6%89%93%E5%8C%85%E6%95%99%E5%AD%B8/">打包教學</a></li><li><a href="/tags/exe/">exe</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/8d59eebe/">https://kyosora.github.io/posts/8d59eebe/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8d59eebe%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8d59eebe%2F&amp;text=Python%E7%A8%8B%E5%BC%8F%E6%89%93%E5%8C%85%E6%88%90exe%E6%AA%94%E6%A1%88%E7%9A%84%E6%8C%87%E5%8D%97%20-%20%E4%BD%BF%E7%94%A8PyInstaller%E6%89%93%E5%8C%85PySide6%E6%87%89%E7%94%A8%E7%A8%8B%E5%BC%8F" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F8d59eebe%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/8d59eebe/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/8d59eebe/" data-title="Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/dd7829e1/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">寫 HEXO 部落格更有效率！跨平台桌面編輯器推薦</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/d4120792/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">邁入而立之年的2024回顧與2025展望 - 從0到1的投資之路</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/84f27add/">
+          <img src="/images/posts/legacy-84f27add-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">告別Python套件地獄：為何資深工程師都在改用uv取代venv和conda？</span>
+          <span class="related-date">2025-04-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8df7e6a/">
+          <img src="/images/posts/legacy-8df7e6a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">使用 Python 和 FFmpeg 打造簡易影片轉換器</span>
+          <span class="related-date">2024-09-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6acecdaf/">
+          <img src="/images/posts/legacy-6acecdaf-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Mojo 號稱比 Python 快幾萬倍：拆解這個數字，認識這個語言真正的樣子</span>
+          <span class="related-date">2024-08-22</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ce7143a6/">
+          <img src="/images/posts/legacy-ce7143a6-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">深入解析:使用Python構建全面的市場風險監測工具</span>
+          <span class="related-date">2024-08-06</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/8d59eebe/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

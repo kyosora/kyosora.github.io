@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vue 元件快取問題與解決方案 | kyosora 筆記</title>
+<meta name="description" content="httpVueLoader 載入 .vue 改了沒更新? 分清瀏覽器快取與元件快取，no-cache 標頭、版本號、建置流程，照需求挑解法。">
+<link rel="canonical" href="https://kyosora.github.io/posts/6b37d0ab/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Vue 元件快取問題與解決方案">
+<meta property="og:description" content="httpVueLoader 載入 .vue 改了沒更新? 分清瀏覽器快取與元件快取，no-cache 標頭、版本號、建置流程，照需求挑解法。">
+<meta property="og:url" content="https://kyosora.github.io/posts/6b37d0ab/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-6b37d0ab-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-6b37d0ab-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-09-12T10:07:08.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="前後端開發">
+<meta property="article:tag" content="Vue">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Vue 元件快取問題與解決方案","description":"httpVueLoader 載入 .vue 改了沒更新? 分清瀏覽器快取與元件快取，no-cache 標頭、版本號、建置流程，照需求挑解法。","url":"https://kyosora.github.io/posts/6b37d0ab/","mainEntityOfPage":"https://kyosora.github.io/posts/6b37d0ab/","image":"https://kyosora.github.io/images/posts/legacy-6b37d0ab-cover.webp","datePublished":"2024-09-12T10:07:08.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"前後端開發","keywords":"Vue"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"前後端開發","item":"https://kyosora.github.io/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/"},{"@type":"ListItem","position":3,"name":"Vue 元件快取問題與解決方案","item":"https://kyosora.github.io/posts/6b37d0ab/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-6b37d0ab-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/">前後端開發</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Vue 元件快取問題與解決方案</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-09-12T10:07:08.000Z">2024-09-12</time></span>
+        
+        <span>約 9 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A9%E7%A8%AE%E3%80%8C%E5%BF%AB%E5%8F%96%E3%80%8D"><span class="toc-text">兩種「快取」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%E6%83%85%E5%A2%83"><span class="toc-text">問題情境</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88"><span class="toc-text">解決方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E5%8A%A0%E7%89%88%E6%9C%AC%E8%99%9F%E6%88%96%E6%99%82%E9%96%93%E6%88%B3"><span class="toc-text">1. 加版本號或時間戳</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E5%BE%9E%E4%BC%BA%E6%9C%8D%E5%99%A8%E7%AB%AF%E9%97%9C%E6%8E%89%E5%BF%AB%E5%8F%96"><span class="toc-text">2. 從伺服器端關掉快取</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%B8%8A%E7%B7%9A%E6%94%B9%E8%B5%B0%E6%9C%89%E5%BB%BA%E7%BD%AE%E6%AD%A5%E9%A9%9F%E7%9A%84%E6%B5%81%E7%A8%8B"><span class="toc-text">3. 上線改走有建置步驟的流程</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-keep-alive-%E8%A7%A3%E7%9A%84%E6%98%AF%E5%8F%A6%E4%B8%80%E5%80%8B%E5%95%8F%E9%A1%8C"><span class="toc-text">4. keep-alive 解的是另一個問題</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E9%96%8B%E7%99%BC%E6%99%82%E6%9C%80%E7%9C%81%E4%BA%8B%E7%9A%84%E5%81%9A%E6%B3%95"><span class="toc-text">5. 開發時最省事的做法</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E6%8C%91"><span class="toc-text">怎麼挑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>專案用 <code>httpVueLoader</code> 在瀏覽器直接載入 <code>.vue</code> 檔，沒有 webpack、沒有建置步驟，改完存檔重新整理就看得到結果。方便是方便，但我很快撞到一個惱人的狀況：明明改了 <code>SurveyPit.vue</code>，按 F5 畫面還是舊的，連改了三次都一樣。</p>
+<p>第一個念頭是去包 <code>keep-alive</code>，結果越包越糟。後來才弄懂，「快取」這個詞在 Vue 裡指兩種完全不同的東西，方向搞錯就會像我那樣白忙。所以先把這兩件事拆開講。</p>
+<h2 id="兩種「快取」">兩種「快取」</h2>
+<ul>
+<li><strong>瀏覽器檔案快取（這篇要解的）</strong>：瀏覽器為了省流量，會把抓過的 <code>.vue</code>、<code>.js</code> 暫存起來。你改了檔案、重新整理，瀏覽器拿出暫存的舊檔，於是看到舊內容。這是 HTTP 層的事。</li>
+<li><strong>元件實例快取</strong>：<code>keep-alive</code> 在做的事。它把元件實例留在記憶體裡，切走再切回來時不重建，保留表單輸入跟捲動位置。這是記憶體層的狀態保留，跟「檔案有沒有更新」沒關係。</li>
+</ul>
+<p>把這兩者搞混的代價很實際。我當初想解「改完 <code>.vue</code> 不更新」卻跑去包 <code>keep-alive</code>，不但沒效，反而把舊實例牢牢釘在記憶體裡，新內容更難冒出來。</p>
+<h2 id="問題情境">問題情境</h2>
+<p>當時專案有這幾個用 <code>httpVueLoader</code> 全域註冊的元件：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spit&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">&#x27;DrainFacility/SurveyPit.vue&#x27;</span>)); <span class="comment">// 陰井</span></span><br><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-shole&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">&#x27;DrainFacility/SurveyHole.vue&#x27;</span>)); <span class="comment">// 人孔</span></span><br><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spiple&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">&#x27;DrainFacility/SurveyPiple.vue&#x27;</span>)); <span class="comment">// 連接管</span></span><br><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spipeline&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">&#x27;DrainFacility/SurveyPipeline.vue&#x27;</span>)); <span class="comment">// 管線</span></span><br></pre></td></tr></table></figure>
+<p>改完 <code>SurveyPit.vue</code> 重新整理，畫面沒變。原因在 <code>httpVueLoader</code> 是用 <code>XMLHttpRequest</code> 去抓 <code>.vue</code> 檔，再丟給 Vue 編譯器處理。這個請求跟載入圖片、CSS 一樣會吃瀏覽器快取，瀏覽器看到同一個 URL，就直接給你暫存的版本。</p>
+<h2 id="解決方案">解決方案</h2>
+<h3 id="1-加版本號或時間戳">1. 加版本號或時間戳</h3>
+<p>最直接的辦法，是在檔案路徑後面接一個會變動的查詢參數。URL 一變，瀏覽器就當成新檔案重抓：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 開發時用時間戳，每次載入都不同，等於完全不吃快取</span></span><br><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spit&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">&#x27;DrainFacility/SurveyPit.vue?v=&#x27;</span> + <span class="title class_">Date</span>.<span class="title function_">now</span>()));</span><br><span class="line"></span><br><span class="line"><span class="comment">// 上線時用版本號，發版才換值，平時仍能吃到快取</span></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">VERSION</span> = <span class="string">&#x27;1.0.1&#x27;</span>;</span><br><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spit&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">`DrainFacility/SurveyPit.vue?v=<span class="subst">$&#123;VERSION&#125;</span>`</span>));</span><br></pre></td></tr></table></figure>
+<p>注意 <code>VERSION</code> 要寫成字串 <code>'1.0.1'</code>。<code>1.0.1</code> 直接當數字寫會是語法錯誤，因為 JavaScript 數字只能有一個小數點。</p>
+<p>兩種寫法差在換值的頻率。<code>Date.now()</code> 每次重新整理都不一樣，快取等於失效，適合開發階段；上線後別這樣用，否則每個訪客每次都重抓，CDN 也快取不了。</p>
+<p>如果生產環境要用手動維護的版本號，有幾個現實風險得先想清楚：多人協作容易忘記更版、版本號撞號、或是改了檔案但版本號沒跟著動。這做法是 <code>httpVueLoader</code> 沒有建置流程下的權宜之計，勉強能撐，但不該當成長期維護的標準。能引進建置工具的話（見方案 3），那才是穩的方向。</p>
+<h3 id="2-從伺服器端關掉快取">2. 從伺服器端關掉快取</h3>
+<p>換個角度，從伺服器下手，用 HTTP 標頭叫瀏覽器別快取特定路徑：</p>
+<figure class="highlight nginx"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># Nginx 設定範例</span></span><br><span class="line"><span class="section">location</span> /components/ &#123;</span><br><span class="line">    <span class="attribute">add_header</span> Cache-Control <span class="string">&quot;no-cache, no-store, must-revalidate&quot;</span>;</span><br><span class="line">    <span class="attribute">add_header</span> Pragma <span class="string">&quot;no-cache&quot;</span>;</span><br><span class="line">    <span class="attribute">add_header</span> Expires <span class="string">&quot;Thu, 01 Jan 1970 00:00:00 GMT&quot;</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>這裡的引號不能省。<code>add_header</code> 只吃單一 value 參數，<code>Cache-Control</code> 的值含逗號跟空白，沒包引號 <code>nginx -t</code> 過不了。</p>
+<p><code>Expires</code> 標頭的值得是 RFC 1123 格式的 HTTP 日期字串。有人會圖省事寫 <code>&quot;0&quot;</code>，但這不是合法日期格式。按 RFC 7234（以及取代它的 RFC 9111）的規定，快取收到非法格式的 <code>Expires</code> 日期，要把它當成「過去的時間」，也就是視為已過期，並不是忽略掉。所以與其賭各家瀏覽器怎麼解讀 <code>&quot;0&quot;</code>，不如直接寫一個明確的過去時間點（像上面的 Unix epoch）。</p>
+<p>還有一個容易踩的細節：同一個回應如果帶了 <code>Cache-Control: max-age</code>，瀏覽器會直接忽略 <code>Expires</code>，以 <code>max-age</code> 為準。上面範例用的是 <code>no-cache, no-store</code>；<code>no-store</code> 要求快取不得儲存回應，既然不儲存就不存在後續重用的新鮮度判斷，<code>Expires</code> 對此情境無實際作用。光靠 <code>Cache-Control: no-store</code> 就足夠禁止儲存，<code>Expires</code> 可省略。</p>
+<p>這招好在不必改任何前端程式碼，缺點是該路徑下的檔案完全不快取，每次都重抓。比較務實的折衷，是只對 <code>.vue</code> 開發檔下 <code>no-cache</code>，其餘靜態資源照常快取。</p>
+<h3 id="3-上線改走有建置步驟的流程">3. 上線改走有建置步驟的流程</h3>
+<p>開發時用 <code>httpVueLoader</code> 沒問題，但要正式上線、想要穩定的快取破壞機制，比較好的方向是引進有建置步驟的打包工具，像 webpack 或 Vite。</p>
+<p>這裡得先講清楚一個我自己一開始也誤會的點。不是把這行：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spit&#x27;</span>, <span class="title function_">httpVueLoader</span>(<span class="string">&#x27;DrainFacility/SurveyPit.vue&#x27;</span>));</span><br></pre></td></tr></table></figure>
+<p>直接換成這行就好：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 注意：這需要有建置流程才能跑，不是把字串換掉就行</span></span><br><span class="line"><span class="title class_">Vue</span>.<span class="title function_">component</span>(<span class="string">&#x27;x-spit&#x27;</span>, <span class="function">() =&gt;</span> <span class="keyword">import</span>(<span class="string">&#x27;./DrainFacility/SurveyPit.vue&#x27;</span>));</span><br></pre></td></tr></table></figure>
+<p><code>httpVueLoader</code> 的存在意義，就是「沒有建置步驟、瀏覽器執行期直接抓 <code>.vue</code>」。<code>() =&gt; import('./...')</code> 是另一套世界，它要 webpack 或 Vite 在打包時用 <code>vue-loader</code> 把 <code>.vue</code> 編譯成普通 JS，瀏覽器本身不認識 <code>.vue</code>。沒有建置流程，直接寫 <code>import('./SurveyPit.vue')</code> 跑不起來。順帶一提，<code>import()</code> 的路徑也是字串，引號不能漏。</p>
+<p>而且 <code>import()</code> 這行語法本身不負責解快取。建置工具的快取破壞，是靠輸出檔名帶上內容雜湊：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// webpack.config.js</span></span><br><span class="line"><span class="variable language_">module</span>.<span class="property">exports</span> = &#123;</span><br><span class="line">  <span class="attr">output</span>: &#123;</span><br><span class="line">    <span class="attr">filename</span>: <span class="string">&#x27;[name].[contenthash].js&#x27;</span>, <span class="comment">// 內容變，雜湊變，檔名就變</span></span><br><span class="line">  &#125;,</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+<p>檔名裡的 <code>[contenthash]</code> 會跟著檔案內容跑。內容一改，雜湊變了，檔名也變，瀏覽器看到新檔名自然重抓；內容沒改，檔名不變，就能放心長期快取。從 <code>httpVueLoader</code> 搬到建置流程，解快取的是 <code>[contenthash]</code> 這個機制，不是 <code>import()</code> 那行字。</p>
+<h3 id="4-keep-alive-解的是另一個問題">4. keep-alive 解的是另一個問題</h3>
+<p><code>keep-alive</code> 不是用來解「改完 <code>.vue</code> 不更新」的。它做的是切換元件時把實例留在記憶體裡，保留狀態。</p>
+<p>它真正派得上用場的場景是這樣：你有一個多分頁表單，或一個帶搜尋條件的列表，使用者切到別的分頁再切回來，希望剛填的內容、捲到的位置都還在：</p>
+<figure class="highlight html"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">keep-alive</span> <span class="attr">:include</span>=<span class="string">&quot;[&#x27;SurveyPit&#x27;, &#x27;SurveyHole&#x27;]&quot;</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">component</span> <span class="attr">:is</span>=<span class="string">&quot;currentComponent&quot;</span>&gt;</span><span class="tag">&lt;/<span class="name">component</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">keep-alive</span>&gt;</span></span><br></pre></td></tr></table></figure>
+<p><code>include</code> 比對的是元件的 <code>name</code>。Vue 2 跟 Options API 在 <code>script</code> 裡宣告 <code>name: 'SurveyPit'</code> 就行。Vue 3 加 <code>&lt;script setup&gt;</code> 的情況稍微繞一點：</p>
+<ul>
+<li>Vue 3.2.34 以上：SFC 會自動把檔名當作 <code>name</code>（<code>SurveyPit.vue</code> 對應的 name 就是 <code>SurveyPit</code>），多數情況不用額外宣告。</li>
+<li>要明確覆寫、或版本比較舊時：用 <code>defineOptions</code> 巨集（Vue 3.3 起正式支援）：</li>
+</ul>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">&lt;script setup&gt;</span><br><span class="line">defineOptions(&#123; name: &#x27;SurveyPit&#x27; &#125;)</span><br><span class="line">&lt;/script&gt;</span><br></pre></td></tr></table></figure>
+<p><code>name</code> 對不上，<code>include</code> 就比不到這個元件，快取當然也不會生效。</p>
+<p>要強調的還是那句：用了 <code>keep-alive</code>，元件實例被釘在記憶體裡，反而更不會去重抓更新後的 <code>.vue</code>。目標如果是「看到改過的內容」，這招方向相反，別用，我已經親自驗證過一次了。</p>
+<h3 id="5-開發時最省事的做法">5. 開發時最省事的做法</h3>
+<p>邊改邊看，最快的方式是讓瀏覽器當下不快取，連設定都不用動：</p>
+<ol>
+<li>開 Chrome 開發者工具：
+<ul>
+<li>在 Network 頁籤勾 Disable cache（只有開著 DevTools 才生效）</li>
+<li>或對重新整理按鈕按右鍵，選「清空快取並強制重新載入」</li>
+</ul>
+</li>
+</ol>
+<p>這是臨時用的招，不必改任何設定，也不必裝建置工具。如果專案已經有 Vue CLI（代表已經有建置流程了），<code>vue.config.js</code> 的 devServer 可以預設關掉開發伺服器的快取，但那是另一個情境，跟 <code>httpVueLoader</code> 無關。</p>
+<h2 id="怎麼挑">怎麼挑</h2>
+<ul>
+<li>開發階段、沒有建置工具：勾 DevTools 的 Disable cache，或路徑接 <code>?v=Date.now()</code>，最省事。</li>
+<li>生產環境、還在用 httpVueLoader：手動維護版本號是權宜之計，能用但有維護風險；規模稍大就認真考慮搬到 webpack 或 Vite。</li>
+<li>已有建置流程：用 <code>[contenthash]</code> 自動破快取，最穩。</li>
+<li>想保留切換時的元件狀態（不是要更新檔案）：才考慮 <code>keep-alive</code>，Vue 3 加 <code>&lt;script setup&gt;</code> 記得確認 <code>name</code> 有對上。</li>
+</ul>
+<p>我繞的這趟彎路，說穿了就是把「檔案沒更新」當成「狀態沒保留」在解。快取存在是為了省流量、加快載入，目標從來不是把它整個關掉，而是在「改完看得到新內容」跟「平常載入夠快」之間抓平衡。後來專案上線版改走 Vite 的 <code>[contenthash]</code>，開發機則固定勾 Disable cache，這個惱人狀況就再沒出現過。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://vuejs.org/guide/built-ins/keep-alive.html">Vue.js 官方文件 — KeepAlive</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/FranckFreiburger/http-vue-loader">http-vue-loader（GitHub）</a></li>
+<li><a target="_blank" rel="noopener" href="https://webpack.js.org/guides/caching/">webpack 官方文件 — Caching</a></li>
+<li><a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc9111#section-5.3">RFC 9111 — HTTP Caching（§5.3 Expires）</a></li>
+<li><a target="_blank" rel="noopener" href="https://developer.mozilla.org/zh-TW/docs/Web/HTTP/Caching">MDN — HTTP 快取</a></li>
+</ul>
+<pre><code></code></pre>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Vue/">Vue</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/6b37d0ab/">https://kyosora.github.io/posts/6b37d0ab/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F6b37d0ab%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F6b37d0ab%2F&amp;text=Vue%20%E5%85%83%E4%BB%B6%E5%BF%AB%E5%8F%96%E5%95%8F%E9%A1%8C%E8%88%87%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F6b37d0ab%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/6b37d0ab/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/6b37d0ab/" data-title="Vue 元件快取問題與解決方案" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/86b7b6a4/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">EmEditor 介紹與 JSON 壓縮/解壓縮教程</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/bc99d051/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Redis詳細介紹、使用場景及與SQL Server的結合</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/25a8b1c4/">
+          <img src="/images/posts/iis-heuristic-cache-control-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">修好上線了，使用者還在跑舊版？IIS 沒送 Cache-Control，瀏覽器自己決定快取多久</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/25b31ce7/">
+          <img src="/images/posts/legacy-25b31ce7-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">React 與 Vue 共存：Module Federation 怎麼切邊界</span>
+          <span class="related-date">2025-06-11</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2ab9528b/">
+          <img src="/images/posts/legacy-2ab9528b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Vue中的Pinia狀態管理：全面指南</span>
+          <span class="related-date">2024-03-12</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/5bd9c0cf/">
+          <img src="/images/posts/legacy-5bd9c0cf-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Vue響應式系統的演進:從defineProperty到Proxy</span>
+          <span class="related-date">2024-02-13</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/6b37d0ab/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

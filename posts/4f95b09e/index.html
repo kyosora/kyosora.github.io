@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來 | kyosora 筆記</title>
+<meta name="description" content="叫 LLM 先 grep 它卻憑記憶亂答，叫它別查又偏要動工具？Maryland 論文用線性 probe 把工具使用拆成「認知」與「執行」兩階段，發現模型其實知道該叫工具、卻在輸出層轉了 90 度。解讀對 Claude Code 使用者的意義。">
+<link rel="canonical" href="https://kyosora.github.io/posts/4f95b09e/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來">
+<meta property="og:description" content="叫 LLM 先 grep 它卻憑記憶亂答，叫它別查又偏要動工具？Maryland 論文用線性 probe 把工具使用拆成「認知」與「執行」兩階段，發現模型其實知道該叫工具、卻在輸出層轉了 90 度。解讀對 Claude Code 使用者的意義。">
+<meta property="og:url" content="https://kyosora.github.io/posts/4f95b09e/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-4f95b09e-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-4f95b09e-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-05-18T11:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="LLM Agent">
+<meta property="article:tag" content="Prompt Engineering">
+<meta property="article:tag" content="Tool Use">
+<meta property="article:tag" content="Interpretability">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來","description":"叫 LLM 先 grep 它卻憑記憶亂答，叫它別查又偏要動工具？Maryland 論文用線性 probe 把工具使用拆成「認知」與「執行」兩階段，發現模型其實知道該叫工具、卻在輸出層轉了 90 度。解讀對 Claude Code 使用者的意義。","url":"https://kyosora.github.io/posts/4f95b09e/","mainEntityOfPage":"https://kyosora.github.io/posts/4f95b09e/","image":"https://kyosora.github.io/images/posts/legacy-4f95b09e-cover.webp","datePublished":"2026-05-18T11:00:00.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Claude Code, LLM Agent, Prompt Engineering, Tool Use, Interpretability"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來","item":"https://kyosora.github.io/posts/4f95b09e/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-4f95b09e-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-05-18T11:00:00.000Z">2026-05-18</time></span>
+        
+        <span>約 7 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%A9%E9%9A%8E%E6%AE%B5%E5%88%86%E8%A7%A3%EF%BC%9A%E8%AA%8D%E7%9F%A5-vs-%E5%9F%B7%E8%A1%8C"><span class="toc-text">兩階段分解：認知 vs 執行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#26-5-54-%E7%9A%84-mismatch-%E6%98%AF%E6%80%8E%E9%BA%BC%E7%AE%97%E7%9A%84"><span class="toc-text">26.5%-54% 的 mismatch 是怎麼算的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B0%8D-Claude-Code-Codex-%E4%BD%BF%E7%94%A8%E8%80%85%E6%84%8F%E5%91%B3%E4%BB%80%E9%BA%BC"><span class="toc-text">對 Claude Code &#x2F; Codex 使用者意味什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E3%80%8CModel-Adaptive%E3%80%8D%E9%80%99%E5%80%8B%E6%96%B9%E6%B3%95%E8%AB%96%E6%9C%AC%E8%BA%AB%E5%80%BC%E5%BE%97%E8%A8%98%E4%B8%8B"><span class="toc-text">「Model-Adaptive」這個方法論本身值得記下</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B5%90%E5%B0%BE%E9%80%99%E6%A2%9D%E6%88%91%E6%9C%83%E5%B8%B6%E8%B5%B0"><span class="toc-text">結尾這條我會帶走</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>用 Claude Code 久了會發現一種奇怪的 bug：你明確說「先 grep 一下這個 symbol」，它「嗯」一聲，然後<strong>直接憑記憶生出一個答案</strong>，工具呢？沒叫。又有時候你叫它「直接回答就好不用查」，它反而非要 Bash 一下。</p>
+<p>我以前的解釋很俗——prompt 不夠用力、tool description 不夠精準、模型太懶。最近 Maryland 大學的論文〈Model-Adaptive Tool Necessity Reveals the Knowing-Doing Gap in LLM Tool Use〉（arXiv:2605.14038）讓我換了一個視角。<strong>模型不是不知道該叫工具——它知道，但在輸出層轉了 90 度。</strong></p>
+<h2 id="兩階段分解：認知-vs-執行">兩階段分解：認知 vs 執行</h2>
+<p>論文做了一件方法論層面很值得記住的事——把「LLM 使用工具」這個動作切成兩階段：</p>
+<ul>
+<li><strong>Cognition（認知）</strong>：模型內部是不是相信「這題需要工具」。透過線性 probe 探測 hidden state 的方向，可以直接讀出模型的內部判斷。</li>
+<li><strong>Execution（執行）</strong>：模型實際輸出的 token 是不是 trigger 了 tool call。</li>
+</ul>
+<p>兩階段都用 linear probe 抓得到——也就是說，「該不該叫工具」和「實際有沒有叫」都是模型內部明確可解碼的訊號，不是模糊的玄學。</p>
+<p>但奇怪的事情就在這裡發生了：<strong>這兩個 probe 的方向，在最後一層的最後 token 位置（也就是真正控制下一個 token 生成的那個關鍵點），幾乎是互相垂直的</strong>。</p>
+<p>中文裡這句話很容易讓人滑過去，所以拆開講一下。「正交」「垂直」在線性代數的語意是：兩個向量沒有相關性，一個的訊號完全 project 不到另一個上。也就是說，模型在前面幾層算出來「我該叫工具」這個結論，到了輸出層被另一套幾何結構接手——這套結構決定要不要產出 tool call token——而這套結構<strong>幾乎不看前面那個結論</strong>。</p>
+<p>認知是一回事，動作是另一回事。中間轉了 90 度，訊號就漏光了。</p>
+<h2 id="26-5-54-的-mismatch-是怎麼算的">26.5%-54% 的 mismatch 是怎麼算的</h2>
+<p>這個數字得搭配論文裡另一個概念才看得懂——<strong>Model-Adaptive Tool Necessity</strong>。</p>
+<p>傳統評估會用標準答案來定義「該不該叫工具」：例如算術題就該用計算器，事實題就該查資料。論文覺得這太外加——對 GPT-5.4 來說是必要的工具，對 Qwen3-8B 可能根本不必要（或反過來）。</p>
+<p>所以他們改用模型自己的能力來定義：當一個模型「不用工具會答錯、用了工具會答對」時，這題對這個模型而言工具就是必要的。這個定義方式內生於模型能力，不會被測試者的偏見污染。</p>
+<p>定義好「真實必要」之後，再去比對模型實際的行為——結果就出來了：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>算術題 mismatch</th>
+<th>事實 QA mismatch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen3-4B</td>
+<td>26.5%</td>
+<td>41.8%</td>
+</tr>
+<tr>
+<td>Llama-3.2-3B-Instruct</td>
+<td>54.0%</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Qwen3-8B</td>
+<td>—</td>
+<td>30.8%（區間下限）</td>
+</tr>
+</tbody>
+</table>
+<p>mismatch 的意思是：模型「該叫卻沒叫」或「不該叫卻叫了」的比例。論文的 Sankey 圖裡，<strong>主導的失誤流向是「認知正確，但行動偏離了認知」</strong>——模型確實知道該叫工具，但實際輸出時沒叫。前者反過來的情況（認知錯但行動對）很少。</p>
+<p>換成 prompt engineer 的語言：你寫了一個 system prompt 叫模型「需要查資料時用 search 工具」，模型內部讀了之後<strong>真的相信這題需要查資料</strong>——然後輸出層告訴你「不用了，我自己答」。你看到的失敗，不是它沒理解你，是它理解了但動作系統不買單。</p>
+<h2 id="對-Claude-Code-Codex-使用者意味什麼">對 Claude Code / Codex 使用者意味什麼</h2>
+<p>論文沒有測 Claude 或 GPT，測的是 Qwen3 和 Llama-3 兩個系列。但這個機制屬於 transformer 後期層的幾何性質，不太可能只發生在開源模型上。我會這樣對應到日常經驗：</p>
+<p><strong>1. 不要先怪 prompt。</strong> 過去我看到 tool call 不一致的第一反應是改 prompt——加強指令、放 few-shot、調整 tool description。論文暗示這條路有上限：你能影響的多半是 cognition 階段，但 cognition 階段往往已經對了，問題在後面那個轉 90 度的執行階段。改 prompt 不太能改變後期層的幾何結構。</p>
+<p><strong>2. 把決策外移。</strong> Claude Code 有「auto-accept」「強制工具呼叫」「禁用 X 工具」這類配置，OpenAI 的 Codex 也有類似的 mode。論文等於給了這些設計一個科學理由——當模型內部的 cognition→action 轉換不可靠時，把這個決策搬出來、由 harness 強制執行，比指望模型「自己學會」更穩。Claude Code 在 systematic-debugging 這類 skill 裡會明確列出「必須用 X 工具」的硬規則，不是冗餘，是補了這個漏。</p>
+<p><strong>3. 換更大的模型不一定救得了你。</strong> 論文裡 Qwen3-8B 還是有 mismatch（30.8%+）。這個現象不會單純被「更多參數」沖掉，因為它是 transformer 表徵幾何學的結構問題。我不會說放大模型沒有幫助，但「規模化解決一切」這個直覺對 tool use 不適用。</p>
+<p><strong>4. A/B 測試 tool prompt 的時候，要留意效能上限。</strong> 論文最後留了一句很 prompt engineer 取向的話：常見的歸因（prompt 不夠好、訓練資料不夠）可能忽略後期層幾何結構——這也解釋了「為什麼你怎麼調 tool prompt，效能改善都會卡在某個天花板」。卡住的不是你的 prompt，是模型內部的訊號管線。</p>
+<h2 id="「Model-Adaptive」這個方法論本身值得記下">「Model-Adaptive」這個方法論本身值得記下</h2>
+<p>老實說，我覺得這篇論文最值錢的不是 mismatch 數字，是 model-adaptive 那個定義方式。</p>
+<p>我做過內部的 LLM eval，過去寫 benchmark 都是「給標準答案、給標準工具用法、看模型有沒有跟上」。讀完這篇論文我意識到這個框架本身有問題——它預設了一個「外部正確」的尺度，但每個模型的內部能力剛好不一樣。</p>
+<p>對自己模型而言不必要的工具，叫了反而是 over-tool（context 浪費、延遲增加、引入錯誤）；對自己模型而言必要的工具，沒叫就是 under-tool（直接答錯）。<strong>正確的評估，應該以每個模型自己的能力為錨點</strong>，這樣才能看清「該叫沒叫」和「不該叫卻叫」這兩條完全不同的失敗模式。</p>
+<p>之後我自己做 agent eval，會把這條方法論借過來——先測一輪「無工具基準」，再測一輪「強制工具」，差異那部分就是這個模型對這項工具的真實必要區間。</p>
+<h2 id="結尾這條我會帶走">結尾這條我會帶走</h2>
+<p>最近兩個禮拜我連續看到兩篇對「LLM Agent 設計直覺」打臉的論文：上一篇 <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2605.12978">〈Useful Memories Become Faulty When Continuously Updated by LLMs〉</a>說「持續記憶讓 agent 越記越笨」，這篇說「模型知道該叫工具但動作系統不買單」。</p>
+<p>共同的訊息是：<strong>LLM Agent 不該被當成一個「自我管理一切」的黑箱</strong>。記憶該外面管，tool use 該外面 gate，consolidation 該由 harness 觸發而不是模型偷偷自決。模型內部能力很強，但內部的訊號管線在很多地方會 silently 失敗——你看不到、prompt 也救不回來。</p>
+<p>工程上的解：把更多決策搬到 harness 層，模型只負責它擅長的部分——理解任務、生成內容、判斷品質。<strong>「知道」交給模型，「做」交給程式碼</strong>。這聽起來像退步，其實是把 agent 系統設計從「LLM 自己會」拉回「我們知道哪些動作 LLM 不能被信任獨立完成」。</p>
+<p>至少這禮拜開始，我自己寫 agent harness，會把「該不該叫這個 tool」做成 hard rule，不再交給模型「自己決定」。</p>
+<hr>
+<p><strong>參考資料</strong></p>
+<ul>
+<li>論文：<a target="_blank" rel="noopener" href="https://arxiv.org/abs/2605.14038">Model-Adaptive Tool Necessity Reveals the Knowing-Doing Gap in LLM Tool Use</a>（Yize Cheng, Chenrui Fan, Mahdi JafariRaviz, Keivan Rezaei, Soheil Feizi, University of Maryland）</li>
+<li>論文討論串：<a target="_blank" rel="noopener" href="https://x.com/omarsar0/status/2055750162526715926">@omarsar0 on X</a></li>
+</ul>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/LLM-Agent/">LLM Agent</a></li><li><a href="/tags/Prompt-Engineering/">Prompt Engineering</a></li><li><a href="/tags/Tool-Use/">Tool Use</a></li><li><a href="/tags/Interpretability/">Interpretability</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/4f95b09e/">https://kyosora.github.io/posts/4f95b09e/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4f95b09e%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4f95b09e%2F&amp;text=LLM%20%E4%B8%8D%E6%98%AF%E4%B8%8D%E7%9F%A5%E9%81%93%E8%A9%B2%E7%94%A8%E5%B7%A5%E5%85%B7%E2%80%94%E2%80%94%E5%AE%83%E5%9C%A8%E6%9C%80%E5%BE%8C%E4%B8%80%E5%B1%A4%E8%BD%89%E4%BA%86%2090%20%E5%BA%A6%EF%BC%8C%E5%8F%AB%E4%B8%8D%E5%87%BA%E4%BE%86" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F4f95b09e%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/4f95b09e/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/4f95b09e/" data-title="LLM 不是不知道該用工具——它在最後一層轉了 90 度，叫不出來" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/63dc0503/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">AI Agent 越記越笨：一篇 Illinois 論文打臉所有「個人 AI 記憶」熱潮</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/daa5dc39/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Mythos 5 天攻破 Apple M5 內核：AI 不是主角，但漏洞研究的時間軸已經被改寫</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/63dc0503/">
+          <img src="/images/posts/ai-agent-memory-faulty-illinois-paper-debunks-consolidation-hype-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">AI Agent 越記越笨：一篇 Illinois 論文打臉所有「個人 AI 記憶」熱潮</span>
+          <span class="related-date">2026-05-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2745f1c7/">
+          <img src="/images/posts/loop-engineering-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Loop Engineering 沒那麼神：我跑半年 agent loop，真正的工程全在沒人拍貼文的那半</span>
+          <span class="related-date">2026-06-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/ddaf3523/">
+          <img src="/images/posts/legacy-ddaf3523-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事</span>
+          <span class="related-date">2026-05-06</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8f5af7ee/">
+          <img src="/images/posts/i-have-adhd-skill-blind-ab-test-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">13.6k stars 的爆紅 AI skill，我盲測之後發現它同時 5:0 完勝與 5:0 慘敗</span>
+          <span class="related-date">2026-07-30</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/4f95b09e/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

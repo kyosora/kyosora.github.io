@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇 | kyosora 筆記</title>
+<meta name="description" content="打開 APEX 就 MEMORY_MANAGEMENT 藍屏重啟，更新驅動、加防毒白名單全沒用？改用 PowerShell 撈事件日誌建崩潰時間軸，10 分鐘揪出遊戲啟動時連帶拉起的系統服務元兇，附查 BSOD 歷史與一鍵修復腳本。">
+<link rel="canonical" href="https://kyosora.github.io/posts/3a7f9c21/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇">
+<meta property="og:description" content="打開 APEX 就 MEMORY_MANAGEMENT 藍屏重啟，更新驅動、加防毒白名單全沒用？改用 PowerShell 撈事件日誌建崩潰時間軸，10 分鐘揪出遊戲啟動時連帶拉起的系統服務元兇，附查 BSOD 歷史與一鍵修復腳本。">
+<meta property="og:url" content="https://kyosora.github.io/posts/3a7f9c21/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-3a7f9c21-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-3a7f9c21-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-04-08T14:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="Windows">
+<meta property="article:tag" content="PowerShell">
+<meta property="article:tag" content="BSOD">
+<meta property="article:tag" content="故障排除">
+<meta property="article:tag" content="APEX">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇","description":"打開 APEX 就 MEMORY_MANAGEMENT 藍屏重啟，更新驅動、加防毒白名單全沒用？改用 PowerShell 撈事件日誌建崩潰時間軸，10 分鐘揪出遊戲啟動時連帶拉起的系統服務元兇，附查 BSOD 歷史與一鍵修復腳本。","url":"https://kyosora.github.io/posts/3a7f9c21/","mainEntityOfPage":"https://kyosora.github.io/posts/3a7f9c21/","image":"https://kyosora.github.io/images/posts/legacy-3a7f9c21-cover.webp","datePublished":"2026-04-08T14:00:00.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"Windows, PowerShell, BSOD, 故障排除, APEX"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇","item":"https://kyosora.github.io/posts/3a7f9c21/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-3a7f9c21-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-04-08T14:00:00.000Z">2026-04-08</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E8%B5%B0%E9%81%8E%E7%9A%84%E5%BD%8E%E8%B7%AF"><span class="toc-text">我走過的彎路</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#BSOD-0x0000001a-%E6%98%AF%E4%BB%80%E9%BA%BC"><span class="toc-text">BSOD 0x0000001a 是什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%B8%80%EF%BC%9A%E7%94%A8-PowerShell-%E6%9F%A5-BSOD-%E6%AD%B7%E5%8F%B2"><span class="toc-text">步驟一：用 PowerShell 查 BSOD 歷史</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%BA%8C%EF%BC%9A%E5%BB%BA%E7%AB%8B%E5%B4%A9%E6%BD%B0%E5%89%8D%E7%9A%84%E6%99%82%E9%96%93%E8%BB%B8"><span class="toc-text">步驟二：建立崩潰前的時間軸</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E4%B8%89%EF%BC%9A%E7%82%BA%E4%BB%80%E9%BA%BC%E5%8D%B8%E8%BC%89%E6%B2%92%E7%94%A8"><span class="toc-text">步驟三：為什麼卸載沒用</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%AD%A5%E9%A9%9F%E5%9B%9B%EF%BC%9A%E7%A6%81%E7%94%A8%E6%9C%8D%E5%8B%99"><span class="toc-text">步驟四：禁用服務</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E9%8D%B5%E4%BF%AE%E5%BE%A9%E8%85%B3%E6%9C%AC"><span class="toc-text">一鍵修復腳本</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B8%BD%E7%B5%90"><span class="toc-text">總結</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>按下 APEX 啟動鍵。讀取畫面跑完。然後——藍屏，重啟。</p>
+<p>再試一次。還是藍屏。</p>
+<p>這個問題困擾我好一陣子了。頻率不固定，有時候連開三場沒事，有時候進遊戲讀完畫面就炸。因為不是每次都觸發，排查起來格外惱人——你沒辦法穩定重現，就很難判斷到底是哪裡出問題。</p>
+<hr>
+<h2 id="我走過的彎路">我走過的彎路</h2>
+<p>我一開始懷疑是熱當。APEX 吃資源本來就兇，我的 GPU 溫度跑到八九十度是常態，藍屏的時間點又剛好在遊戲載入高峰，看起來太像過熱了。</p>
+<p>所以我先更新了顯示卡驅動。沒用。</p>
+<p>接著我把 APEX 的相關路徑全部加進火絨的安全區，怕是防毒軟體跟 EasyAntiCheat 打架。也沒用。</p>
+<p>問題就這樣斷斷續續，每隔幾天炸一次，炸完重開又能玩，讓人很難下定決心認真查。直到某天連續藍屏兩次，我受不了了，想到一件事——AI 現在不是很會讀 log 嗎？不如直接把事件日誌丟給它看。</p>
+<p>這個決定救了我大概一整個晚上的時間。</p>
+<hr>
+<h2 id="BSOD-0x0000001a-是什麼">BSOD <code>0x0000001a</code> 是什麼</h2>
+<p><code>MEMORY_MANAGEMENT</code>。聽起來嚇人，實際上這個停止碼涵蓋範圍很廣，代表 Windows 核心在管理記憶體時遇到嚴重的不一致狀態。</p>
+<p>溫度、驅動、防毒——我之前懷疑的方向全錯了。真正在崩的不是遊戲本體，而是遊戲啟動時順帶拉起的一個系統服務。</p>
+<p>問題在於<strong>時序</strong>：APEX 啟動 → 觸發某個元件 → 元件炸掉 → 核心記憶體狀態損壞 → BSOD。重裝遊戲不會動到那個元件，更新驅動也不會。</p>
+<hr>
+<h2 id="步驟一：用-PowerShell-查-BSOD-歷史">步驟一：用 PowerShell 查 BSOD 歷史</h2>
+<p>不猜了，直接看 log。Windows 事件日誌會把每一次 BSOD 記錄在 System 日誌裡，事件 ID <code>1001</code>，訊息包含 <code>bugcheck</code>。</p>
+<p>以<strong>系統管理員</strong>身份開啟 PowerShell：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Get-WinEvent</span> <span class="literal">-LogName</span> System <span class="literal">-MaxEvents</span> <span class="number">5000</span> | <span class="built_in">Where-Object</span> &#123;</span><br><span class="line">    <span class="variable">$_</span>.Id <span class="operator">-eq</span> <span class="number">1001</span> <span class="operator">-and</span> <span class="variable">$_</span>.Message <span class="operator">-match</span> <span class="string">&quot;bugcheck&quot;</span></span><br><span class="line">&#125; | <span class="built_in">Select-Object</span> TimeCreated, Message | <span class="built_in">Format-List</span></span><br></pre></td></tr></table></figure>
+<p>這會列出最近所有藍屏的時間點和停止碼。我跑完發現有 4 筆紀錄，時間點跟我印象中藍屏的日子吻合。把這些時間記下來——這是診斷的錨點。</p>
+<hr>
+<h2 id="步驟二：建立崩潰前的時間軸">步驟二：建立崩潰前的時間軸</h2>
+<p>BSOD 本身只是結果。真正的線索藏在它發生<strong>前幾秒</strong>的應用程式錯誤裡。</p>
+<p>用記下的 BSOD 時間往前推，查同段時間的應用程式錯誤：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 把 $bsodTime 換成實際的 BSOD 時間戳</span></span><br><span class="line"><span class="variable">$bsodTime</span> = [<span class="built_in">datetime</span>]<span class="string">&quot;2026-04-08 21:30:00&quot;</span></span><br><span class="line"><span class="variable">$start</span> = <span class="variable">$bsodTime</span>.AddMinutes(<span class="literal">-2</span>)</span><br><span class="line"><span class="variable">$end</span> = <span class="variable">$bsodTime</span>.AddSeconds(<span class="number">5</span>)</span><br><span class="line"></span><br><span class="line"><span class="built_in">Get-WinEvent</span> <span class="literal">-LogName</span> Application | <span class="built_in">Where-Object</span> &#123;</span><br><span class="line">    <span class="variable">$_</span>.TimeCreated <span class="operator">-ge</span> <span class="variable">$start</span> <span class="operator">-and</span> <span class="variable">$_</span>.TimeCreated <span class="operator">-le</span> <span class="variable">$end</span> <span class="operator">-and</span> <span class="variable">$_</span>.Level <span class="operator">-le</span> <span class="number">2</span></span><br><span class="line">&#125; | <span class="built_in">Select-Object</span> TimeCreated, ProviderName, Id, Message | <span class="built_in">Format-List</span></span><br></pre></td></tr></table></figure>
+<p>重複這個查詢，把每一次 BSOD 前後都跑一遍。</p>
+<p>跑完四次 BSOD 的前後時段，答案浮出來了：<code>GameInputRedistService.exe</code> 崩潰，錯誤碼 <code>0xc0000005</code>（Access Violation），每次都在 BSOD 前幾秒。4 次 BSOD，4 次都有同一個元件先掛掉。</p>
+<p>我之前花時間查溫度、換驅動、設防毒白名單，結果元兇是一個我聽都沒聽過的服務。</p>
+<hr>
+<h2 id="步驟三：為什麼卸載沒用">步驟三：為什麼卸載沒用</h2>
+<p>知道是誰之後，第一反應當然是卸掉它。但你會發現它消失了——然後開一次 APEX，它又回來了。</p>
+<p>APEX 使用 EasyAntiCheat，而 EAC 會在每次遊戲啟動時自動偵測並重新安裝 <code>GameInputRedistService</code>。你移除它，遊戲幫你裝回來，然後它再次崩潰。無限迴圈。</p>
+<p>所以卸載不是解法。<strong>讓它存在但不啟動</strong>，才是。</p>
+<hr>
+<h2 id="步驟四：禁用服務">步驟四：禁用服務</h2>
+<p>以<strong>系統管理員</strong>身份執行：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">Stop-Service</span> <span class="literal">-Name</span> <span class="string">&quot;GameInputRedistService&quot;</span> <span class="literal">-Force</span></span><br><span class="line"><span class="built_in">Set-Service</span> <span class="literal">-Name</span> <span class="string">&quot;GameInputRedistService&quot;</span> <span class="literal">-StartupType</span> Disabled</span><br></pre></td></tr></table></figure>
+<p>第一行強制停止當前執行中的服務，第二行把啟動類型設為停用。服務本體還在，EAC 偵測到它存在所以不會重裝，但它不會自動啟動、不會崩潰、不會踩到核心記憶體。</p>
+<hr>
+<h2 id="一鍵修復腳本">一鍵修復腳本</h2>
+<p>我自己實際操作時就是直接打上面那兩行指令，但如果你想分享給不熟 PowerShell 的朋友，下面這個腳本加了檢查邏輯和中文提示，存成 <code>fix-gameinput.ps1</code>，右鍵「以系統管理員身份執行」就好：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">#Requires -RunAsAdministrator</span></span><br><span class="line"></span><br><span class="line"><span class="variable">$serviceName</span> = <span class="string">&quot;GameInputRedistService&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;正在停止 <span class="variable">$serviceName</span> 服務...&quot;</span> <span class="literal">-ForegroundColor</span> Yellow</span><br><span class="line"></span><br><span class="line"><span class="variable">$service</span> = <span class="built_in">Get-Service</span> <span class="literal">-Name</span> <span class="variable">$serviceName</span> <span class="literal">-ErrorAction</span> SilentlyContinue</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$null</span> <span class="operator">-eq</span> <span class="variable">$service</span>) &#123;</span><br><span class="line">    <span class="built_in">Write-Host</span> <span class="string">&quot;服務不存在，可能尚未安裝。請先開啟一次 APEX 讓服務安裝完成後再執行此腳本。&quot;</span> <span class="literal">-ForegroundColor</span> Red</span><br><span class="line">    <span class="keyword">exit</span> <span class="number">1</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 停止服務</span></span><br><span class="line"><span class="keyword">if</span> (<span class="variable">$service</span>.Status <span class="operator">-eq</span> <span class="string">&quot;Running&quot;</span>) &#123;</span><br><span class="line">    <span class="built_in">Stop-Service</span> <span class="literal">-Name</span> <span class="variable">$serviceName</span> <span class="literal">-Force</span></span><br><span class="line">    <span class="built_in">Start-Sleep</span> <span class="literal">-Seconds</span> <span class="number">2</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment"># 禁用服務</span></span><br><span class="line"><span class="built_in">Set-Service</span> <span class="literal">-Name</span> <span class="variable">$serviceName</span> <span class="literal">-StartupType</span> Disabled</span><br><span class="line"></span><br><span class="line"><span class="comment"># 驗證結果</span></span><br><span class="line"><span class="variable">$updated</span> = <span class="built_in">Get-Service</span> <span class="literal">-Name</span> <span class="variable">$serviceName</span></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;&quot;</span></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;完成！服務狀態：&quot;</span> <span class="literal">-ForegroundColor</span> Green</span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;  名稱：<span class="variable">$</span>(<span class="variable">$updated</span>.Name)&quot;</span></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;  狀態：<span class="variable">$</span>(<span class="variable">$updated</span>.Status)&quot;</span></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;  啟動類型：<span class="variable">$</span>(<span class="variable">$updated</span>.StartType)&quot;</span></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;&quot;</span></span><br><span class="line"><span class="built_in">Write-Host</span> <span class="string">&quot;現在可以開啟 APEX 測試了。&quot;</span> <span class="literal">-ForegroundColor</span> Cyan</span><br></pre></td></tr></table></figure>
+<hr>
+<h2 id="總結">總結</h2>
+<p>禁用之後我連打了好幾天的 APEX，沒有再藍屏過，手把和其他輸入裝置也沒感覺到副作用。</p>
+<p>回頭看這次排查，前前後後斷斷續續搞了不知道多久，最後真正找到原因只花了十分鐘。差別在於我之前一直在猜——猜溫度、猜驅動、猜防毒——而事件日誌不用猜，它把時間線攤在你面前。</p>
+<p>三個步驟：</p>
+<ol>
+<li><strong>用事件日誌確定 BSOD 時間點</strong>——<code>Get-WinEvent</code> 查 ID 1001</li>
+<li><strong>往前查應用程式錯誤建立時間軸</strong>——找出每次崩潰前的共同元件</li>
+<li><strong>禁用問題服務而非卸載</strong>——停用 <code>GameInputRedistService</code>，讓它存在但不執行</li>
+</ol>
+<p>下次不管是什麼遊戲碰到 BSOD，我大概都會直接從事件日誌開始查，不會再浪費時間猜了。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Windows/">Windows</a></li><li><a href="/tags/PowerShell/">PowerShell</a></li><li><a href="/tags/BSOD/">BSOD</a></li><li><a href="/tags/%E6%95%85%E9%9A%9C%E6%8E%92%E9%99%A4/">故障排除</a></li><li><a href="/tags/APEX/">APEX</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/3a7f9c21/">https://kyosora.github.io/posts/3a7f9c21/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3a7f9c21%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3a7f9c21%2F&amp;text=%E6%89%93%E9%96%8B%20APEX%20%E5%B0%B1%E8%97%8D%E5%B1%8F%E9%87%8D%E5%95%9F%EF%BC%9F%E7%94%A8%20PowerShell%20%E4%BA%8B%E4%BB%B6%E6%97%A5%E8%AA%8C%2010%20%E5%88%86%E9%90%98%E6%89%BE%E5%87%BA%E5%85%83%E5%85%87" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3a7f9c21%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/3a7f9c21/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/3a7f9c21/" data-title="打開 APEX 就藍屏重啟？用 PowerShell 事件日誌 10 分鐘找出元兇" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/94451623/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">你的 CLAUDE.md 超過 300 行了嗎？我用分層架構解決了三個問題</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/6b8a071c/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">以為寫完了：Claude Code 觀測 digest 的兩次設計</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/7d2b90da/">
+          <img src="/images/posts/windows-multi-nic-default-route-remove-netroute-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">遠端下一行 Remove-NetRoute，主機就斷線了：Windows 多網卡預設路由怎麼選</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8697256d/">
+          <img src="/images/posts/legacy-8697256d-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">PowerShell 從登錄檔匯出 Windows 已安裝軟體清單</span>
+          <span class="related-date">2025-01-02</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/bb32f6da/">
+          <img src="/images/posts/windows-reserved-port-chrome-9222-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/365c9a4d/">
+          <img src="/images/posts/legacy-365c9a4d-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">告別背包中自動喚醒的筆電：用 PowerShell 一鍵關閉藍牙裝置喚醒功能</span>
+          <span class="related-date">2025-03-31</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/3a7f9c21/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

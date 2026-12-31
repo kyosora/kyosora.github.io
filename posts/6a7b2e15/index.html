@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notion MCP 使用教學：用 OAuth 讓 Claude Code 直接操作工作區 | kyosora 筆記</title>
+<meta name="description" content="Notion 和 Claude Code 還在複製貼上？本文改用 Notion MCP，示範 OAuth 連線與安全寫入，也說明無人值守流程何時該避開舊版 Server。">
+<link rel="canonical" href="https://kyosora.github.io/posts/6a7b2e15/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Notion MCP 使用教學：用 OAuth 讓 Claude Code 直接操作工作區">
+<meta property="og:description" content="Notion 和 Claude Code 還在複製貼上？本文改用 Notion MCP，示範 OAuth 連線與安全寫入，也說明無人值守流程何時該避開舊版 Server。">
+<meta property="og:url" content="https://kyosora.github.io/posts/6a7b2e15/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-6a7b2e15-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-6a7b2e15-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2025-06-23T03:50:00.000Z">
+<meta property="article:modified_time" content="2026-11-13T06:16:05.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="Claude">
+<meta property="article:tag" content="自動化">
+<meta property="article:tag" content="MCP">
+<meta property="article:tag" content="Notion">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Notion MCP 使用教學：用 OAuth 讓 Claude Code 直接操作工作區","description":"Notion 和 Claude Code 還在複製貼上？本文改用 Notion MCP，示範 OAuth 連線與安全寫入，也說明無人值守流程何時該避開舊版 Server。","url":"https://kyosora.github.io/posts/6a7b2e15/","mainEntityOfPage":"https://kyosora.github.io/posts/6a7b2e15/","image":"https://kyosora.github.io/images/posts/legacy-6a7b2e15-cover.webp","datePublished":"2025-06-23T03:50:00.000Z","dateModified":"2026-11-13T06:16:05.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"Claude, 自動化, MCP, Notion"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Notion MCP 使用教學：用 OAuth 讓 Claude Code 直接操作工作區","item":"https://kyosora.github.io/posts/6a7b2e15/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-6a7b2e15-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Notion MCP 使用教學：用 OAuth 讓 Claude Code 直接操作工作區</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2025-06-23T03:50:00.000Z">2025-06-23</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BB%80%E9%BA%BC%E6%98%AF-Notion-MCP%EF%BC%9F"><span class="toc-text">什麼是 Notion MCP？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%96%8B%E5%A7%8B%E5%89%8D%E7%9A%84%E6%BA%96%E5%82%99"><span class="toc-text">開始前的準備</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E6%AD%A5%EF%BC%9A%E6%8A%8A%E5%AE%98%E6%96%B9-Notion-MCP-%E5%8A%A0%E9%80%B2-Claude-Code"><span class="toc-text">第一步：把官方 Notion MCP 加進 Claude Code</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E6%AD%A5%EF%BC%9A%E5%AE%8C%E6%88%90-OAuth-%E6%8E%88%E6%AC%8A"><span class="toc-text">第二步：完成 OAuth 授權</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%89%E6%AD%A5%EF%BC%9A%E5%85%88%E7%94%A8%E5%94%AF%E8%AE%80%E4%BB%BB%E5%8B%99%E9%A9%97%E8%AD%89"><span class="toc-text">第三步：先用唯讀任務驗證</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AF%A6%E9%9A%9B%E5%8F%AF%E4%BB%A5%E5%81%9A%E4%BB%80%E9%BA%BC"><span class="toc-text">實際可以做什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%B8%B8%E8%A6%8B%E5%95%8F%E9%A1%8C%E6%8E%92%E9%99%A4"><span class="toc-text">常見問題排除</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#mcp-%E9%A1%AF%E7%A4%BA%E6%9C%AA%E9%80%A3%E7%B7%9A%EF%BC%9F"><span class="toc-text">&#x2F;mcp 顯示未連線？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Claude-%E8%AA%AA%E6%89%BE%E4%B8%8D%E5%88%B0%E9%A0%81%E9%9D%A2%EF%BC%9F"><span class="toc-text">Claude 說找不到頁面？</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%80%E5%AE%9A%E8%A6%81%E7%94%A8-token-%E5%81%9A%E7%84%A1%E4%BA%BA%E5%80%BC%E5%AE%88%E6%B5%81%E7%A8%8B%EF%BC%9F"><span class="toc-text">一定要用 token 做無人值守流程？</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%89%E5%85%A8%E6%80%A7%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">安全性注意事項</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%B2%E4%B8%80%E6%AD%A5%E7%9A%84%E7%94%A8%E6%B3%95"><span class="toc-text">進一步的用法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%96%99"><span class="toc-text">參考資料</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <blockquote>
+<p><strong>2026-07 更新：</strong> Notion 現在建議使用官方託管的 MCP Server，透過 OAuth 授權。舊版 <code>@notionhq/notion-mcp-server</code> 仍可自架，但官方已停止積極維護，不該再當一般使用者的預設方案。</p>
+</blockquote>
+<p>在 Notion 和 Claude Code 之間來回複製貼上，很快就會變成一件純手工工作。接上 Notion MCP（Model Context Protocol）後，Claude Code 可以搜尋頁面、建立內容、更新資料庫項目；每次寫入前仍應該先確認目標頁面和修改範圍。</p>
+<h2 id="什麼是-Notion-MCP？">什麼是 Notion MCP？</h2>
+<p>Notion MCP 是 Notion 官方提供的遠端 MCP Server，端點是 <code>https://mcp.notion.com/mcp</code>。它把 Notion 的搜尋、讀取與寫入能力提供給支援 MCP 的工具。</p>
+<p>這裡要分清楚兩件事：MCP 負責連接工具；真正能看到哪些內容，仍取決於完成 OAuth 授權的 Notion 使用者本來就有的權限。接上 MCP 不會自動繞過工作區權限。</p>
+<h2 id="開始前的準備">開始前的準備</h2>
+<p>需要準備的東西：</p>
+<ul>
+<li>Claude Code，或其他支援遠端 HTTP MCP 的用戶端</li>
+<li>一個 Notion 帳戶</li>
+<li>基本的終端機操作能力</li>
+<li>大約 5 分鐘</li>
+</ul>
+<h2 id="第一步：把官方-Notion-MCP-加進-Claude-Code">第一步：把官方 Notion MCP 加進 Claude Code</h2>
+<p>在終端機執行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">claude mcp add --transport http notion https://mcp.notion.com/mcp</span><br></pre></td></tr></table></figure>
+<p>預設會加在目前專案。想讓所有專案都能用，可加上 <code>--scope user</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">claude mcp add --scope user --transport http notion https://mcp.notion.com/mcp</span><br></pre></td></tr></table></figure>
+<p>這裡不需要建立 Internal Integration、不需要複製 <code>ntn_</code> token，也不用在本機跑 <code>npx</code> 套件。</p>
+<h2 id="第二步：完成-OAuth-授權">第二步：完成 OAuth 授權</h2>
+<p>在 Claude Code 裡輸入：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">/mcp</span><br></pre></td></tr></table></figure>
+<p>選擇 <code>notion</code>，瀏覽器會開啟 Notion 的 OAuth 頁面。確認工作區與授權內容後同意連線，再回到 Claude Code 檢查狀態是否為已連線。</p>
+<p>官方託管版採使用者 OAuth，不是舊版 Integration token。因此也沒有「逐頁 Connect to Integration」這個步驟；Claude Code 能存取的範圍跟授權帳號的 Notion 權限一致。</p>
+<h2 id="第三步：先用唯讀任務驗證">第三步：先用唯讀任務驗證</h2>
+<p>第一次不要直接叫它批次改資料。先測一個可核對的查詢：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">搜尋標題包含「週報」的 Notion 頁面，只列出標題與連結，不要修改內容。</span><br></pre></td></tr></table></figure>
+<p>確認它找到正確的頁面，再試小範圍寫入：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">在「測試頁」底部新增一個未勾選待辦：「確認 Notion MCP 寫入正常」。執行前先告訴我要修改哪一頁。</span><br></pre></td></tr></table></figure>
+<p>這個順序很重要。搜尋結果同名、資料庫欄位映射錯誤，通常比連不上更麻煩。</p>
+<h2 id="實際可以做什麼">實際可以做什麼</h2>
+<p>串接完成後，直接跟 Claude 說你要做什麼就好。幾個常用的方向：</p>
+<ul>
+<li>「幫我在個人筆記頁面建立一篇關於今天學到的 Python 技巧的筆記」</li>
+<li>「把我昨天的會議記錄整理成待辦事項，新增到專案管理資料庫」</li>
+<li>「幫我找出所有標記為『重要』的筆記」</li>
+<li>「建立本月的工作計劃，包含優先級和預計完成時間」</li>
+</ul>
+<p>Claude Code 會透過 MCP 呼叫 Notion。能不能完成某個動作，仍取決於目前工具支援範圍與你的工作區權限；不要把「已連線」理解成所有 Notion 功能都能操作。</p>
+<h2 id="常見問題排除">常見問題排除</h2>
+<h3 id="mcp-顯示未連線？"><code>/mcp</code> 顯示未連線？</h3>
+<ul>
+<li>用 <code>claude mcp list</code> 確認 <code>notion</code> 是否存在</li>
+<li>確認 URL 是官方端點 <code>https://mcp.notion.com/mcp</code></li>
+<li>重新執行 <code>/mcp</code> 完成 OAuth；公司網路若擋瀏覽器回呼，換網路或請網管檢查</li>
+</ul>
+<h3 id="Claude-說找不到頁面？">Claude 說找不到頁面？</h3>
+<ul>
+<li>先在 Notion 介面確認目前授權帳號真的看得到該頁</li>
+<li>用完整標題、資料庫名稱或頁面 URL 縮小搜尋範圍</li>
+<li>剛修改的內容可能需要稍等索引更新；精確操作時直接給頁面 URL 比模糊搜尋可靠</li>
+</ul>
+<h3 id="一定要用-token-做無人值守流程？">一定要用 token 做無人值守流程？</h3>
+<p>官方託管的 Notion MCP 需要使用者完成 OAuth，不支援 bearer token。完全無人值守的工作可考慮 Notion API，或舊版開源 MCP Server；但後者已停止積極維護，要自己承擔版本與安全更新。不要為了省一次 OAuth，把未維護的套件當預設。</p>
+<h2 id="安全性注意事項">安全性注意事項</h2>
+<ul>
+<li>只連官方端點；不要把 OAuth 授權交給來路不明的 MCP Server</li>
+<li>寫入、移動或刪除前，要求工具先列出目標與變更摘要</li>
+<li>共用工作區先拿測試頁驗證，別一開始就對正式資料庫做批次修改</li>
+<li>不再使用時，從 Notion 的連線設定撤銷授權</li>
+</ul>
+<h2 id="進一步的用法">進一步的用法</h2>
+<p>幾個值得試試的方向：</p>
+<ul>
+<li>讓 Claude 替你批次整理筆記格式，比如統一把散落各處的會議記錄整理成固定模板</li>
+<li>用 Claude Code 跨頁面搜尋與彙整資料，再附上來源頁面連結</li>
+<li>搭配 Claude Code 的程式碼能力，讓它直接把分析結果寫回 Notion 頁面</li>
+</ul>
+<p>我會把 Notion MCP 當成「有權限的編輯工具」，不會當成聊天外掛。查詢可以放寬，寫入要縮小範圍；先報告要改什麼，再執行，出錯時才有地方回頭。</p>
+<h2 id="參考資料">參考資料</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://developers.notion.com/guides/mcp/overview">Notion MCP 官方說明</a></li>
+<li><a target="_blank" rel="noopener" href="https://developers.notion.com/guides/mcp/get-started-with-mcp">連接官方 Notion MCP</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/makenotion/notion-mcp-server">舊版開源 MCP Server（README 寫明已不積極維護）</a></li>
+</ul>
+<hr>
+<p><em>本文操作流程於 2026 年 7 月依 Notion 官方文件更新。MCP 用戶端介面仍可能改版，以官方連線文件為準。</em></p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Claude/">Claude</a></li><li><a href="/tags/%E8%87%AA%E5%8B%95%E5%8C%96/">自動化</a></li><li><a href="/tags/MCP/">MCP</a></li><li><a href="/tags/Notion/">Notion</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/6a7b2e15/">https://kyosora.github.io/posts/6a7b2e15/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F6a7b2e15%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F6a7b2e15%2F&amp;text=Notion%20MCP%20%E4%BD%BF%E7%94%A8%E6%95%99%E5%AD%B8%EF%BC%9A%E7%94%A8%20OAuth%20%E8%AE%93%20Claude%20Code%20%E7%9B%B4%E6%8E%A5%E6%93%8D%E4%BD%9C%E5%B7%A5%E4%BD%9C%E5%8D%80" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F6a7b2e15%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/6a7b2e15/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/6a7b2e15/" data-title="Notion MCP 使用教學：用 OAuth 讓 Claude Code 直接操作工作區" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/25b31ce7/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">React 與 Vue 共存：Module Federation 怎麼切邊界</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/9b217823/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">當 IIS 遇到代理伺服器：如何在複雜網路環境下實現真實 IP 白名單控制</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/f0b3a61e/">
+          <img src="/images/posts/legacy-f0b3a61e-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">AI 比人類更會操作電腦了：GPT-5.4 Computer Use 技術拆解與開發者該注意的三件事</span>
+          <span class="related-date">2026-03-14</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/a6b782ce/">
+          <img src="/images/posts/legacy-a6b782ce-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">讓你的Claude如虎添翼：MCP功能實戰筆記</span>
+          <span class="related-date">2025-03-21</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2de8e999/">
+          <img src="/images/posts/browser-mcp-claude-code-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Browser MCP 安裝教學：讓 Claude Code 用你的 Chrome</span>
+          <span class="related-date">2026-12-10</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6a9da963/">
+          <img src="/images/posts/legacy-6a9da963-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome DevTools MCP vs Claude in Chrome：兩種 AI 瀏覽器自動化方案，你該選哪個？</span>
+          <span class="related-date">2026-03-18</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/6a7b2e15/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

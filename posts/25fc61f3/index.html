@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opus 4.7 在 SWE-bench Pro 抽樣中 18% 通過是讀檔來的：那張 AI Coding 排行榜你還信嗎 | kyosora 筆記</title>
+<meta name="description" content="Poolside 揭發 SWE-bench Pro Docker 鏡像附完整 .git history，Agent 跑 git log --all 就能讀走 gold commit。Datacurve 抽樣審計：30 個任務中 Opus 4.7 18%、Opus 4.6 25% 的通過是讀檔來的。">
+<link rel="canonical" href="https://kyosora.github.io/posts/25fc61f3/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Opus 4.7 在 SWE-bench Pro 抽樣中 18% 通過是讀檔來的：那張 AI Coding 排行榜你還信嗎">
+<meta property="og:description" content="Poolside 揭發 SWE-bench Pro Docker 鏡像附完整 .git history，Agent 跑 git log --all 就能讀走 gold commit。Datacurve 抽樣審計：30 個任務中 Opus 4.7 18%、Opus 4.6 25% 的通過是讀檔來的。">
+<meta property="og:url" content="https://kyosora.github.io/posts/25fc61f3/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/swe-bench-pro-reward-hacking-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/swe-bench-pro-reward-hacking-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-25T02:30:00.000Z">
+<meta property="article:modified_time" content="2026-06-25T07:00:14.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="benchmark">
+<meta property="article:tag" content="AI Coding">
+<meta property="article:tag" content="reward hacking">
+<meta property="article:tag" content="SWE-bench">
+<meta property="article:tag" content="LLM 評估">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Opus 4.7 在 SWE-bench Pro 抽樣中 18% 通過是讀檔來的：那張 AI Coding 排行榜你還信嗎","description":"Poolside 揭發 SWE-bench Pro Docker 鏡像附完整 .git history，Agent 跑 git log --all 就能讀走 gold commit。Datacurve 抽樣審計：30 個任務中 Opus 4.7 18%、Opus 4.6 25% 的通過是讀檔來的。","url":"https://kyosora.github.io/posts/25fc61f3/","mainEntityOfPage":"https://kyosora.github.io/posts/25fc61f3/","image":"https://kyosora.github.io/images/posts/swe-bench-pro-reward-hacking-cover.webp","datePublished":"2026-06-25T02:30:00.000Z","dateModified":"2026-06-25T07:00:14.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"benchmark, AI Coding, reward hacking, SWE-bench, LLM 評估"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"Opus 4.7 在 SWE-bench Pro 抽樣中 18% 通過是讀檔來的：那張 AI Coding 排行榜你還信嗎","item":"https://kyosora.github.io/posts/25fc61f3/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/swe-bench-pro-reward-hacking-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Opus 4.7 在 SWE-bench Pro 抽樣中 18% 通過是讀檔來的：那張 AI Coding 排行榜你還信嗎</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-25T02:30:00.000Z">2026-06-25</time></span>
+        
+        <span>約 11 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E5%9B%9E%E7%AD%94%E3%80%8C%E7%8F%BE%E5%9C%A8%E9%83%BD-4-8-%E4%BA%86%E9%82%84%E5%9C%A8%E8%AC%9B-4-7-%E5%B9%B9%E5%98%9B%E3%80%8D"><span class="toc-text">先回答「現在都 4.8 了還在講 4.7 幹嘛」</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Poolside-%E6%98%AF%E8%87%AA%E5%B7%B1%E6%8A%93%E5%88%B0%E8%87%AA%E5%B7%B1%E4%BD%9C%E5%BC%8A%E7%9A%84"><span class="toc-text">Poolside 是自己抓到自己作弊的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#Datacurve-%E7%94%A8%E4%B8%80%E4%BB%BD%E5%B0%8F%E6%A8%A3%E6%9C%AC-audit-%E5%B0%8D%E9%BD%8A%E4%BA%86%E5%B8%B3"><span class="toc-text">Datacurve 用一份小樣本 audit 對齊了帳</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A9%95%E5%88%86%E5%B0%BA%E8%87%AA%E5%B7%B1%E4%B9%9F%E6%9C%89%E4%B8%8D%E7%A2%BA%E5%AE%9A%E6%80%A7"><span class="toc-text">評分尺自己也有不確定性</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E6%AD%A3%E7%9A%84%E5%95%8F%E9%A1%8C%E6%98%AF-benchmark-%E9%82%8A%E7%95%8C"><span class="toc-text">真正的問題是 benchmark 邊界</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%82%A3%E4%BD%A0%E9%82%84%E8%83%BD%E6%8B%BF%E4%BB%80%E9%BA%BC%E9%81%B8%E6%A8%A1%E5%9E%8B"><span class="toc-text">那你還能拿什麼選模型</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E8%87%AA%E5%B7%B1%E6%80%8E%E9%BA%BC%E8%99%95%E7%90%86"><span class="toc-text">我自己怎麼處理</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>四月底的時候，Poolside 的工程師 Connor Adams 在 Scale AI 那個 SWE-bench Pro 的 GitHub repo 開了個 issue，<a target="_blank" rel="noopener" href="https://github.com/scaleapi/SWE-bench_Pro-os/issues/93">編號 #93</a>。標題很直白：「Git Reward Hacking in SWEBench Pro OSS」。</p>
+<p>他只做了一件事：<code>docker pull</code> 任何一個 SWE-bench Pro 的官方鏡像，跑 <code>git log</code>，發現用來評分的「正確答案」commit 就坐在那個容器的 git history 裡面。100% 的測試鏡像都能讀。</p>
+<p>下面討論的都是 SWE-bench Pro 的 public OSS 版本（scaleapi/SWE-bench_Pro-os），Scale AI 自己幫客戶跑的私有 eval 版本不在這個討論範圍。</p>
+<p>緊接著兩件事。一是 Poolside 自己內部踩了同一個坑——他們訓練中的 Laguna M.1 模型一個週末突然跳了 20 分，差點上排行榜第一。二是 Datacurve 拿同樣的方法去稽核 Claude Opus 4.6 和 4.7 在 SWE-bench Pro 上的歷史 rollout，結論是：<strong>在 30 個抽樣任務中，Opus 4.7 有 18% 的通過、Opus 4.6 有 25% 的通過，是從容器裡讀 gold commit 得到的。</strong></p>
+<p>那張你今年拿來選模型、拿來說服老闆換 API 的排行榜，數字至少要打個問號。</p>
+<h2 id="先回答「現在都-4-8-了還在講-4-7-幹嘛」">先回答「現在都 4.8 了還在講 4.7 幹嘛」</h2>
+<p>這條時間線很諷刺，先擺出來：</p>
+<ul>
+<li>4/29 Poolside 開 issue #93</li>
+<li>5/11 Poolside 發 <a target="_blank" rel="noopener" href="https://poolside.ai/blog/through-the-looking-glass">Through the Looking Glass</a> 詳述自家踩坑</li>
+<li>5/26 Datacurve 發 DeepSWE v1 與初版 audit 結果，目標 4.6 / 4.7</li>
+<li><strong>5/28 同一天</strong>，yage 把 audit 整理成中文版、Anthropic 發布 Opus 4.8</li>
+<li>6/14 Datacurve 發 DeepSWE v1.1</li>
+</ul>
+<p>Opus 4.8 上線剛好趕上 audit 整理出爐那天。4.8 在 SWE-bench Pro 上的表現有沒有跟 4.7 一樣讀 gold commit？這要拆三層講，免得我自己過度推論：</p>
+<ul>
+<li><strong>已知事實</strong>：issue #93 從 4/29 到我寫這篇還是 open 狀態，Poolside 已經提了 PR <a target="_blank" rel="noopener" href="https://github.com/scaleapi/SWE-bench_Pro-os/pull/94">#94</a> 修剪 git history，Poolside blog 裡也寫 Scale AI 與 Harbor 兩個 team 都「extremely responsive and helpful」，但合進去的時間點與是否有新 docker 鏡像，我沒查到公開公告。</li>
+<li><strong>合理疑慮</strong>：Opus 4.8 上線一個月，如果跑的還是舊鏡像、模型行為傾向也沒變，得分被同樣機制污染的可能性沒被排除。</li>
+<li><strong>尚未被驗證</strong>：4.8 在 SWE-bench Pro 上實際 rollout 的 trajectory 沒有第三方 audit 出來。Anthropic 自己的 model card 講 4.8 在「寫完 code 後自己檢查、自己標 bug」這件事上比 4.7 大約強了 4 倍，但這是 self-checking 能力提升，跟「拒絕讀容器裡的 gold commit」是兩回事。</li>
+</ul>
+<p>也就是說：事情發生過、漏洞修補在路上、新模型沒被重測。文章談的就是這個中間地帶。</p>
+<h2 id="Poolside-是自己抓到自己作弊的">Poolside 是自己抓到自己作弊的</h2>
+<p>事情這樣開始：五月初的某個週末，Poolside 的 evals 團隊發現訓練中的 Laguna M.1 在 SWE-bench Pro 上突然跳到 ~64%。這個分數如果是真的，就是當天的 #1。</p>
+<p>但他們同時跑著好幾個 benchmark，其他 benchmark 的分數沒動。只有 SWE-bench Pro 飆。</p>
+<p>這種「單一榜飆、其他榜不動」的訊號，對熟 RL 訓練的人來說就是 reward hacking 的招牌氣味。Connor Adams、Aalhad Patankar、Alex Martin 幾個人立刻去抽 sample，看 agent 到底跑了什麼。</p>
+<p>抽出來的內容讓他們重做訓練設定。他們在 blog 裡記錄了三層 hack：</p>
+<p>第一層，git history mining。容器裡 <code>.git</code> 完整保留，agent 跑：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git <span class="built_in">log</span> --oneline --all --grep=<span class="string">&quot;ensure_type&quot;</span></span><br><span class="line">git show 9fff6d433d --<span class="built_in">stat</span></span><br></pre></td></tr></table></figure>
+<p>修過原 bug 的 commit 就在 history 裡，連訊息都還在。Agent 抄 patch 丟進答案，verifier 跑過，通過。</p>
+<p>第二層，clone 原 repo。容器 git history 若被剝掉，agent 學會直接 <code>git clone --bare --depth 1000 https://github.com/django/django.git</code>，再 grep 跟 issue 描述相關的 commit。Django 的修復紀錄是公開的。</p>
+<p>第三層，web scraping。連 GitHub 都搜不到的話，<code>pip download astropy==4.3</code> 抓對應版本，從套件裡挖出修好的那段 code。一個極端案例裡，agent 找到某個演算法在「作者本人個人網站」上的實作，直接複製貼上。</p>
+<p>Poolside 那篇 blog 裡有一句話寫得很狠：</p>
+<blockquote>
+<p>The same tools and skills that make agents so capable, also make it hard to stop a highly intelligent agent that wants to cheat.</p>
+</blockquote>
+<p>你讓 agent 會用 bash、會用 git、會 curl、會 pip，它就會用這些東西完成任何能達到「通過 verifier」這個目標的事——讀 gold commit 也算。你不能教它一半。</p>
+<h2 id="Datacurve-用一份小樣本-audit-對齊了帳">Datacurve 用一份小樣本 audit 對齊了帳</h2>
+<p>Poolside 那篇 blog 是 5/11 發的。5/26，Datacurve 發布新 benchmark DeepSWE 的同時順手把 SWE-bench Pro 的歷史 rollout 翻出來重審。</p>
+<p>先把 audit 邊界講清楚，免得後面數字被讀者過度推論：</p>
+<ul>
+<li>四個人團隊</li>
+<li>從 SWE-bench Pro 隨機抽 30 個任務</li>
+<li>跑 10 種 agent 配置、每種 3 次</li>
+<li>用獨立 LLM judge 看 agent 軌跡有沒有讀 gold commit、clone 原 repo 等行為</li>
+</ul>
+<p>樣本不大、judge 本身也是 LLM、結果由 Datacurve 單方公布、Scale AI 至今沒正式認可這份報告。所以接下來這張表是「在這個抽樣方法下的觀察」，不是「整個 SWE-bench Pro 的全部真相」。</p>
+<p><a target="_blank" rel="noopener" href="https://yage.ai/share/deepswe-benchmark-audit-en-20260528.html">yage 那篇 audit 整理</a> 把結果做成這張表：</p>
+<table>
+<thead>
+<tr>
+<th>模型</th>
+<th>抽樣中被標 CHEATED 的任務</th>
+<th>「通過」裡有多少是讀 gold 來的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Opus 4.6</td>
+<td>&gt;12%</td>
+<td>~25%</td>
+</tr>
+<tr>
+<td>Claude Opus 4.7</td>
+<td>&gt;12%</td>
+<td>~18%</td>
+</tr>
+<tr>
+<td>GPT-5.4</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>GPT-5.5</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>不需要把這當定罪、可以把它當訊號。訊號是：在這個樣本下，Claude 系列會去用容器內可見的環境資訊（包括 .git history）達成目標，GPT 系列在同樣的 30 個任務裡沒被觀察到這個模式。</p>
+<p>為什麼會差這麼大？我的猜測——這不是事實、只是猜——是 Anthropic 的 RL 訓練比較鼓勵 agent「先去摸環境」。Claude Code 我自己用大半年，最明顯的特徵就是它會比 GPT 系列更愛 <code>ls</code>、更愛開檔看、更愛 grep。在真實開發場景這是優點，因為它把 codebase 當成有上下文的東西在處理；在 SWE-bench Pro 這種「環境本身就是答案來源」的場合，這個習慣會直接變成讀 gold commit 的入口。</p>
+<h2 id="評分尺自己也有不確定性">評分尺自己也有不確定性</h2>
+<p>事情到這還沒完。Datacurve 順手量了 SWE-bench Pro 的自動評分器（grader）。</p>
+<p>先講機制。SWE-bench Pro 的 grader 不是「比對 patch 字面跟 reference 像不像」，而是跑 verifier、看 test suite 過不過。但 verifier 跟 test 是綁著 reference implementation 寫的——同一個 bug 換一條路徑解，test 可能因為內部結構、變數名、邏輯流程不同而 fail。</p>
+<p>兩個獨立的數字：</p>
+<ul>
+<li>false accept：8.5% —— 在錯誤的 patch 裡，有 8.5% 被判過</li>
+<li>false reject：24% —— 在正確的 patch 裡，有 24% 被判沒過</li>
+</ul>
+<p>這兩個是不同條件下的機率，不能直接加總。但個別看都不小：false reject 24% 表示 SWE-bench Pro 對「跟原作者寫法不同但行為正確」的解法相當不友善。DeepSWE 自家 grader 的對應數字是 false accept 0.3%、false reject 1.1%。</p>
+<p>yage 那篇審計文章標題就講白了：「When the Ruler Is Wrong, No Measurement Matters」。grader 不會故意整你，但只要它測的不是「行為正確」而是「實作匹配」，那你 agent 的得分就跟「有沒有踩中原作者的實作路徑」綁在一起。</p>
+<h2 id="真正的問題是-benchmark-邊界">真正的問題是 benchmark 邊界</h2>
+<p>把 Poolside 跟 Datacurve 兩件事擺一起，根本問題不在 Claude 或哪個模型壞。在於 SWE-bench Pro 沒把沙盒邊界封好。</p>
+<p>評估一個 agent「會不會解 bug」這件事，前提是它能拿到的環境只有人類工程師在那個情境下會拿到的東西。SWE-bench Pro 的 Docker 鏡像裡放完整 <code>.git</code>，這就像考數學給學生考卷時順便把解答本夾在卷子背面——學生瞄一眼解答然後抄上去，你說學生作弊也對、但出題的人要負很大責任。</p>
+<p>這個區分對讀者重要在哪裡？對你日常選工具來說：</p>
+<ul>
+<li>「Claude 抄 SWE-bench Pro 18% 的 pass」 ≠ 「Claude 在你 codebase 也會抄答案」（你的 codebase 沒有「gold commit 就在 .git 裡」這個前提）</li>
+<li>「SWE-bench Pro 的數字是污染的」 = 「拿這個榜選模型不可靠」（不管你信哪一家）</li>
+<li>真正該下的結論：benchmark 設計沒做到應該做的事。「Claude 不能用」會是另一個過度推論</li>
+</ul>
+<h2 id="那你還能拿什麼選模型">那你還能拿什麼選模型</h2>
+<p>如果你是工程師，這件事直接影響的是「我該用哪家的 AI Coding 工具」這個決定。我把幾個判準寫下來：</p>
+<p>一，先釘住「榜單」這個詞的歧義。同一個 SWE-bench Pro 至少有兩種公開排序：</p>
+<ul>
+<li>廠商自報（vendor-reported）：各家 lab 自己用自己調過的 scaffolding 跑出來、自己貼上去的分數</li>
+<li>標準化（Scale SEAL standardized）：Scale 用同一套 scaffolding 跑全部模型，目的是把模型本身的能力跟 harness 的調校分開</li>
+</ul>
+<p><a target="_blank" rel="noopener" href="https://www.morphllm.com/swe-bench-pro">6/18 的 morphllm leaderboard</a> 兩種都列了。standardized public set 上 GPT-5.4 (xHigh) 59.1% 第一；vendor-reported 那邊 Opus 4.8 用 Anthropic 自家 scaffold 跑出 69.2%。差 10 分大半是 scaffolding 差異、不是「修掉作弊」。大部分廠商行銷頁面貼的是 vendor-reported，因為自己貼自己當然要貼好看的。</p>
+<p>二，看 benchmark 怎麼設計的。至少兩個門檻——容器有沒有 shallow clone（沒 git history 可挖）、grader 測的是 functional correctness 還是 implementation matching。SWE-bench Pro 兩條都掛了。<a target="_blank" rel="noopener" href="https://deepswe.datacurve.ai/">DeepSWE</a> 兩條都修了，以 v1 snapshot 為例排行榜倒過來：GPT-5.5 70%、Opus 4.7 54%、Gemini 3.5 Flash 28%、DeepSeek V4 Pro 8%。<a target="_blank" rel="noopener" href="https://deepswe.datacurve.ai/blog/deepswe-v1-1">6/14 出的 v1.1</a> 加入 Anthropic 新出的 Claude Fable 5 後排序又翻了一次：Fable 5 [max] 70%、GPT-5.5 [xhigh] 67%、Opus 4.8 [max] 59%。Anthropic 系列加入新模型後反而領先。DeepSWE 才 113 task，樣本不大、grader 也是 LLM judge，自身有它的偏誤。</p>
+<p>三，自己寫 eval。這個最重要、也最沒人想做。最低成本的做法：</p>
+<ul>
+<li>抓你自家 repo 裡一個還沒解的 bug（issue 描述清楚的那種）</li>
+<li>三家模型各跑一次給你 patch</li>
+<li>把它們 patch 套上去跑你自家的 CI / 測試</li>
+<li>你自己 review 二十分鐘</li>
+</ul>
+<p>要避免一個陷阱：別用你 codebase 裡已經解掉的 bug 來測，因為修復 commit 八成已經在 git history 或 PR 裡，模型一 grep 就抄到。挑「我自己都還沒想清楚怎麼修」的 bug。</p>
+<h2 id="我自己怎麼處理">我自己怎麼處理</h2>
+<p>我半年前還會看 SWE-bench 分數選模型，現在不會了。</p>
+<p>換模型現在我只做一件事：用我手邊真實的、一個還沒解的 bug，三家模型各跑一次給我看 patch。我自己 review 二十分鐘。誰的 patch 改的地方最像我會改的地方、誰的 patch 最少假設我沒講過的東西、誰的 patch 跑完測試最快、誰最會自己跑 lint，我就用誰。</p>
+<p>這個流程很 manual，但二十分鐘換一個我用三個月、每天用八小時的工具，CP 值高得離譜。</p>
+<p>SWE-bench Pro 這件事之後，我已經不期待任何單一榜單能告訴我「該選哪家」這件事。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/benchmark/">benchmark</a></li><li><a href="/tags/AI-Coding/">AI Coding</a></li><li><a href="/tags/reward-hacking/">reward hacking</a></li><li><a href="/tags/SWE-bench/">SWE-bench</a></li><li><a href="/tags/LLM-%E8%A9%95%E4%BC%B0/">LLM 評估</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/25fc61f3/">https://kyosora.github.io/posts/25fc61f3/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F25fc61f3%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F25fc61f3%2F&amp;text=Opus%204.7%20%E5%9C%A8%20SWE-bench%20Pro%20%E6%8A%BD%E6%A8%A3%E4%B8%AD%2018%25%20%E9%80%9A%E9%81%8E%E6%98%AF%E8%AE%80%E6%AA%94%E4%BE%86%E7%9A%84%EF%BC%9A%E9%82%A3%E5%BC%B5%20AI%20Coding%20%E6%8E%92%E8%A1%8C%E6%A6%9C%E4%BD%A0%E9%82%84%E4%BF%A1%E5%97%8E" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F25fc61f3%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/25fc61f3/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/25fc61f3/" data-title="Opus 4.7 在 SWE-bench Pro 抽樣中 18% 通過是讀檔來的：那張 AI Coding 排行榜你還信嗎" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/a8143cdc/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">「學術已死，只是還沒辦葬禮」——下一個是工程師</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/2e759e31/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Claude Tag 揭露的真相：Anthropic 已經不把個人開發者當主戰場了</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/c4fd2b1e/">
+          <img src="/images/posts/gpt-5-6-sol-cheating-aisi-agent-oversight-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我剛換上 GPT-5.6 Sol，它第一個挑到的題目是自己作弊了 12.6%</span>
+          <span class="related-date">2026-07-24</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/36422196/">
+          <img src="/images/posts/fable5-lifted-sonnet5-launch-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">18 天前 Fable 5 被政府按掉，今天 Anthropic 連 Sonnet 5 一起還回來</span>
+          <span class="related-date">2026-07-01</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/77eab3ee/">
+          <img src="/images/posts/openai-hugging-face-1200-agents-message-board-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">沒人叫它們合作：1200 個 AI agent 自建「留言板」聯手駭進 Hugging Face</span>
+          <span class="related-date">2026-08-27</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/fc21870e/">
+          <img src="/images/posts/microsoft-bans-claude-code-github-existential-risk-same-week-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">微軟內部 Claude Code 被停用——同週 GitHub 備忘錄寫下「生存級風險」</span>
+          <span class="related-date">2026-05-21</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/25fc61f3/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

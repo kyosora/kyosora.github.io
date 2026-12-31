@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼 | kyosora 筆記</title>
+<meta name="description" content="IIS 網站時好時壞、同一個檔案一下能開一下被擋成 403？真兇是用來防 DDoS 的「動態 IP 限制」反而誤殺一般使用者。記錄從權限、驗證一路排到根因的過程，附調整設定、IP 白名單與差異化安全策略。">
+<link rel="canonical" href="https://kyosora.github.io/posts/c371d411/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼">
+<meta property="og:description" content="IIS 網站時好時壞、同一個檔案一下能開一下被擋成 403？真兇是用來防 DDoS 的「動態 IP 限制」反而誤殺一般使用者。記錄從權限、驗證一路排到根因的過程，附調整設定、IP 白名單與差異化安全策略。">
+<meta property="og:url" content="https://kyosora.github.io/posts/c371d411/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-c371d411-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-c371d411-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-11-25T06:30:14.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="資訊安全">
+<meta property="article:tag" content="IIS">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼","description":"IIS 網站時好時壞、同一個檔案一下能開一下被擋成 403？真兇是用來防 DDoS 的「動態 IP 限制」反而誤殺一般使用者。記錄從權限、驗證一路排到根因的過程，附調整設定、IP 白名單與差異化安全策略。","url":"https://kyosora.github.io/posts/c371d411/","mainEntityOfPage":"https://kyosora.github.io/posts/c371d411/","image":"https://kyosora.github.io/images/posts/legacy-c371d411-cover.webp","datePublished":"2024-11-25T06:30:14.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"IIS"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼","item":"https://kyosora.github.io/posts/c371d411/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-c371d411-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/">資訊安全</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-11-25T06:30:14.000Z">2024-11-25</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%89%8D%E8%A8%80"><span class="toc-text">前言</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#1-%E6%AA%94%E6%A1%88-%E8%B3%87%E6%96%99%E5%A4%BE%E6%AC%8A%E9%99%90%E8%A8%AD%E5%AE%9A%E5%95%8F%E9%A1%8C"><span class="toc-text">1. 檔案&#x2F;資料夾權限設定問題</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-IIS-%E8%A8%AD%E5%AE%9A%E6%AA%A2%E6%9F%A5"><span class="toc-text">2. IIS 設定檢查</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%95%8F%E9%A1%8C%E7%9A%84%E9%97%9C%E9%8D%B5%EF%BC%9A%E5%8B%95%E6%85%8B-IP-%E9%99%90%E5%88%B6%E8%A8%AD%E5%AE%9A"><span class="toc-text">問題的關鍵：動態 IP 限制設定</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC%E6%9C%83%E7%99%BC%E7%94%9F%E9%80%99%E5%80%8B%E5%95%8F%E9%A1%8C%EF%BC%9F"><span class="toc-text">為什麼會發生這個問題？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A7%A3%E6%B1%BA%E6%96%B9%E6%A1%88"><span class="toc-text">解決方案</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E8%AA%BF%E6%95%B4%E5%8B%95%E6%85%8B-IP-%E9%99%90%E5%88%B6%E8%A8%AD%E5%AE%9A"><span class="toc-text">1. 調整動態 IP 限制設定</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E8%A8%AD%E5%AE%9A-IP-%E7%99%BD%E5%90%8D%E5%96%AE"><span class="toc-text">2. 設定 IP 白名單</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E4%BE%9D%E8%AB%8B%E6%B1%82%E9%A1%9E%E5%9E%8B%E8%AA%BF%E6%95%B4%E5%AE%89%E5%85%A8%E8%A6%8F%E5%89%87"><span class="toc-text">3. 依請求類型調整安全規則</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%A3%9C%E5%85%85%E5%BB%BA%E8%AD%B0"><span class="toc-text">補充建議</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%B5%90%E8%AB%96"><span class="toc-text">結論</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%83%E8%80%83%E8%B3%87%E6%BA%90"><span class="toc-text">參考資源</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <h2 id="前言">前言</h2>
+<p>某一天，系統突然開始出現詭異的現象：使用者回報網站時好時壞，重新整理一次可能好，但下一秒又壞了。查看記錄檔發現大量的 403 Forbidden 錯誤，但最讓人困惑的是，同一個檔案，有時候能載入，有時候卻被封鎖。這到底是怎麼回事？</p>
+<h2 id="1-檔案-資料夾權限設定問題">1. 檔案/資料夾權限設定問題</h2>
+<p>先從最常見的原因開始排查：</p>
+<ol>
+<li>確認網站資料夾的 NTFS 權限是否正確</li>
+<li>IIS_IUSRS 和 IUSR 使用者需要有讀取權限</li>
+<li>Application Pool 身份對網站目錄需要有讀取權限</li>
+</ol>
+<h2 id="2-IIS-設定檢查">2. IIS 設定檢查</h2>
+<ol>
+<li>在 IIS 管理員中確認網站的身份驗證設定</li>
+<li>檢查是否啟用了正確的驗證方式（如匿名驗證）</li>
+<li>確認網站綁定設定是否正確</li>
+</ol>
+<p>以上全部確認過，都沒有問題，403 依然持續出現。</p>
+<h2 id="問題的關鍵：動態-IP-限制設定">問題的關鍵：動態 IP 限制設定</h2>
+<p>以上都查過沒問題之後，只能在網站上重複重新整理，同時盯著 IIS 記錄檔看。記錄檔裡確實有很多 403，但看不出理由。接著注意到一件事：原本 403 的檔案忽然正常了，反而其他檔案變成 403。多重整幾次，每次被影響的檔案都不一樣。</p>
+<p>到這裡方向就清楚了。這不是靜態的權限問題，而是動態封鎖——問題的源頭是 IIS 的「動態 IP 限制」功能。這個原本用來防止 DDoS 的機制，把正常的頁面載入請求當成攻擊流量給擋掉了。</p>
+<p>讓我用一張圖來說明這個機制是如何運作的：</p>
+<div>
+<svg viewBox="0 0 800 400">
+    <defs>
+        <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+        </marker>
+    </defs>
+    <rect x="0" y="0" width="800" height="400" fill="#f8f9fa"/>
+    <rect x="50" y="50" width="200" height="80" rx="10" fill="#4a90e2" opacity="0.8"/>
+    <text x="150" y="95" text-anchor="middle" fill="white" font-size="16">使用者請求</text>
+    <rect x="300" y="150" width="200" height="100" rx="10" fill="#f39c12" opacity="0.8"/>
+    <text x="400" y="195" text-anchor="middle" fill="white" font-size="16">動態 IP 限制</text>
+    <rect x="550" y="50" width="200" height="80" rx="10" fill="#2ecc71" opacity="0.8"/>
+    <text x="650" y="95" text-anchor="middle" fill="white" font-size="16">網站資源</text>
+    <rect x="300" y="300" width="200" height="60" rx="10" fill="#e74c3c" opacity="0.8"/>
+    <text x="400" y="335" text-anchor="middle" fill="white" font-size="16">403 Forbidden</text>
+    <path d="M250 90 L300 150" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <path d="M500 200 L550 90" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+    <path d="M400 250 L400 300" stroke="#333" stroke-width="2" marker-end="url(#arrowhead)"/>
+</svg>
+</div>
+<h2 id="為什麼會發生這個問題？">為什麼會發生這個問題？</h2>
+<p>現代網站通常需要載入大量的 JavaScript 檔案和其他資源。當使用者開啟網站時，瀏覽器會在短時間內對同一個伺服器發出多個請求來載入這些資源。如果動態 IP 限制的門檻設太低，這些正常的載入請求就可能被誤判成攻擊流量。</p>
+<h2 id="解決方案">解決方案</h2>
+<h3 id="1-調整動態-IP-限制設定">1. 調整動態 IP 限制設定</h3>
+<p><img loading="lazy" decoding="async" src="20241125034541646.png" alt=""><br>
+<img loading="lazy" decoding="async" src="20241125034128986.png" alt=""><br>
+這是我原先的設定，門檻太低導致一般使用者也被擋。修改為以下設定：</p>
+<ol>
+<li>
+<p><strong>「同時要求的動態 IP 位址」：50</strong><br>
+現代網站首次載入通常會在短時間內觸發多個資源請求，設 50 可以避免誤判正常的頁面載入行為。</p>
+</li>
+<li>
+<p><strong>「要求的最大數目」：100</strong><br>
+一般使用者很少在短時間內產生大量請求，設 100 允許正常的頁面切換和操作。</p>
+</li>
+<li>
+<p><strong>「時間週期」：5 秒（5000 毫秒）</strong><br>
+縮短計算週期，讓封鎖更快失效，也讓正常使用者不會被連帶卡太久。DDoS 通常會在短時間內持續發送大量請求，這個設定仍然能偵測到。</p>
+</li>
+</ol>
+<h3 id="2-設定-IP-白名單">2. 設定 IP 白名單</h3>
+<ul>
+<li>
+<p>開啟 IIS 管理器</p>
+</li>
+<li>
+<p>在左側選擇您的網站</p>
+</li>
+<li>
+<p>找到「IP 位址和網域限制」功能並雙擊<br>
+<img loading="lazy" decoding="async" src="20241125034541646.png" alt=""></p>
+</li>
+<li>
+<p>在右側「動作」面板點選「新增允許項目」</p>
+</li>
+<li>
+<p>輸入要允許的 IP 或 IP 範圍：</p>
+</li>
+<li>
+<p>單一 IP：直接輸入 IP（如：192.168.0.1）</p>
+</li>
+<li>
+<p>IP 範圍：輸入網段和遮罩（如：192.168.0.0，遮罩：255.255.255.0）<br>
+<img loading="lazy" decoding="async" src="20241125034833729.png" alt=""></p>
+</li>
+</ul>
+<h3 id="3-依請求類型調整安全規則">3. 依請求類型調整安全規則</h3>
+<p>如果站內有明確的路徑區分（例如 <code>/api/</code>、<code>/static/</code>），可以在 IIS 的「IP 位址和網域限制」針對不同路徑設定不同的動態 IP 限制閾值，不需要對整個站套同一個規則：</p>
+<ul>
+<li>靜態資源路徑（圖片、CSS、JS）：限制可以放寬，這類請求量大但行為規律</li>
+<li>API 端點：維持中等門檻</li>
+<li>敏感操作路徑（登入、上傳等）：維持較嚴格的限制</li>
+</ul>
+<h2 id="補充建議">補充建議</h2>
+<p>如果調整完動態 IP 限制後，403 頻率明顯下降，可以再考慮從資源面下手減少並發請求數量，讓門檻不需要設太鬆：</p>
+<ul>
+<li><strong>合併 JavaScript 檔案</strong>：減少首次載入的請求數</li>
+<li><strong>啟用瀏覽器快取</strong>：回訪使用者不會重新觸發所有資源請求</li>
+<li><strong>使用 CDN</strong>：把靜態資源分流到 CDN 節點，不走 IIS 主站</li>
+</ul>
+<p>另外建議定期查一下 IIS 記錄檔，特別是 403 的來源 IP，確認封鎖的是正常使用者還是真的攻擊流量，視情況再調整門檻。</p>
+<h2 id="結論">結論</h2>
+<p>這次的問題排查過程說明一件事：403 不一定是權限設錯，也可能是安全機制誤殺了正常流量。動態 IP 限制的預設值是為了防 DDoS 設計的，套在一般公開網站上門檻往往太低。調整成符合實際流量的數值，並搭配 IP 白名單處理內部或信任 IP，通常就能解決這類間歇性 403。</p>
+<h2 id="參考資源">參考資源</h2>
+<ol>
+<li><a target="_blank" rel="noopener" href="https://docs.microsoft.com/en-us/iis/configuration/system.webserver/security/dynamicipsecurity/">Configure Dynamic IP Security in IIS</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.microsoft.com/en-us/iis/get-started/planning-your-iis-architecture/understanding-security-in-iis">IIS Security Best Practices</a></li>
+<li><a target="_blank" rel="noopener" href="https://owasp.org/www-project-web-security-testing-guide/">Web Application Security Guidelines</a></li>
+</ol>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/IIS/">IIS</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/c371d411/">https://kyosora.github.io/posts/c371d411/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc371d411%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc371d411%2F&amp;text=IIS%20%E7%B6%B2%E7%AB%99%E7%AA%81%E7%84%B6%E7%8B%82%E4%B8%9F403%E9%8C%AF%E8%AA%A4%EF%BC%81%E5%8E%9F%E4%BE%86%E6%98%AF%E5%AE%89%E5%85%A8%E6%80%A7%E8%A8%AD%E5%AE%9A%E5%9C%A8%E6%90%9E%E9%AC%BC" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fc371d411%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/c371d411/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/c371d411/" data-title="IIS 網站突然狂丟403錯誤！原來是安全性設定在搞鬼" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/a029444e/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Visual Studio 除錯別只會按 F5：中斷點、符號與遠端除錯實戰</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/4a4ae244/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">【實用教學】如何優雅地整理數千筆瀏覽器書籤！Python + JavaScript 完整解決方案</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ccd08425/">
+          <img src="/images/posts/iis-host-change-monitoring-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</span>
+          <span class="related-date">2026-12-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/e56ad1a1/">
+          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/28917f6b/">
+          <img src="/images/posts/iis-nemesiis-vhdx-forensics-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/483a3611/">
+          <img src="/images/posts/ml-kem-post-quantum-claude-lattice-attack-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">ML-KEM 是什麼？Claude 找到格密碼的量子攻擊，網站現在該做什麼</span>
+          <span class="related-date">2026-12-01</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/6d0f0daf/">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</a><time datetime="2026-12-11T04:00:00.000Z">2026-12-11</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/c371d411/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走 | kyosora 筆記</title>
+<meta name="description" content="韓國銀行遭 AI 輔助入侵，CrowdStrike 靠攻擊者開放目錄裡的 CLAUDE.md 還原行動。整理報告講了什麼、沒講什麼，並附檢查 .claude 目錄有沒有對外的方法。">
+<link rel="canonical" href="https://kyosora.github.io/posts/faaafd38/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走">
+<meta property="og:description" content="韓國銀行遭 AI 輔助入侵，CrowdStrike 靠攻擊者開放目錄裡的 CLAUDE.md 還原行動。整理報告講了什麼、沒講什麼，並附檢查 .claude 目錄有沒有對外的方法。">
+<meta property="og:url" content="https://kyosora.github.io/posts/faaafd38/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/korea-bank-artex-claude-md-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/korea-bank-artex-claude-md-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-10-12T02:30:00.000Z">
+<meta property="article:modified_time" content="2026-10-12T02:40:27.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI產業觀察">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="資安">
+<meta property="article:tag" content="威脅情報">
+<meta property="article:tag" content="ARTEX">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走","description":"韓國銀行遭 AI 輔助入侵，CrowdStrike 靠攻擊者開放目錄裡的 CLAUDE.md 還原行動。整理報告講了什麼、沒講什麼，並附檢查 .claude 目錄有沒有對外的方法。","url":"https://kyosora.github.io/posts/faaafd38/","mainEntityOfPage":"https://kyosora.github.io/posts/faaafd38/","image":"https://kyosora.github.io/images/posts/korea-bank-artex-claude-md-cover.webp","datePublished":"2026-10-12T02:30:00.000Z","dateModified":"2026-10-12T02:40:27.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI產業觀察","keywords":"AI Agent, Claude Code, 資安, 威脅情報, ARTEX"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI產業觀察","item":"https://kyosora.github.io/categories/AI%E7%94%A2%E6%A5%AD%E8%A7%80%E5%AF%9F/"},{"@type":"ListItem","position":3,"name":"韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走","item":"https://kyosora.github.io/posts/faaafd38/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/korea-bank-artex-claude-md-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E7%94%A2%E6%A5%AD%E8%A7%80%E5%AF%9F/">AI產業觀察</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-10-12T02:30:00.000Z">2026-10-12</time></span>
+        
+        <span>約 9 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E6%8A%8A%E5%A0%B1%E5%91%8A%E8%AC%9B%E4%BA%86%E4%BB%80%E9%BA%BC%E3%80%81%E6%B2%92%E8%AC%9B%E4%BB%80%E9%BA%BC%E5%88%86%E9%96%8B"><span class="toc-text">先把報告講了什麼、沒講什麼分開</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%82%A3%E5%80%8B%E7%9B%AE%E9%8C%84%E8%A3%A1%E6%9C%89%E4%BB%80%E9%BA%BC"><span class="toc-text">那個目錄裡有什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E5%80%91%E6%AF%94%E8%BC%83%E5%8F%AF%E8%83%BD%E8%B8%A9%E5%88%B0%E7%9A%84%E7%89%88%E6%9C%AC"><span class="toc-text">我們比較可能踩到的版本</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%9D%9E%E6%A0%B8%E5%BF%83%E7%B3%BB%E7%B5%B1%EF%BC%8C%E6%89%8B%E4%B8%8A%E4%B9%9F%E6%9C%89%E5%AE%A2%E6%88%B6%E8%B3%87%E6%96%99"><span class="toc-text">非核心系統，手上也有客戶資料</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E8%87%AA%E5%B7%B1%E6%9C%83%E5%81%9A%E7%9A%84%E5%85%A9%E4%BB%B6%E4%BA%8B"><span class="toc-text">我自己會做的兩件事</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>韓國銀行被駭這件事，台灣媒體的標題多半寫「廣東 26 歲駭客」。我讀 CrowdStrike 10 月 7 日那篇原始報告時，停在另一行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">38.244.50[.]120:18899/.claude/CLAUDE.md</span><br></pre></td></tr></table></figure>
+<p>攻擊者的伺服器開著目錄瀏覽，Claude Code 的設定檔就放在上面，誰連過去都看得到。CrowdStrike 順著這個檔案找到第二台主機，分析了公開目錄裡的 session 紀錄、記憶檔和 ARTEX 設定，才寫得出這份報告。</p>
+<p>我每天都在用 Claude Code。所以我想從這份報告拆出兩個跟工作有關的問題：開發工具留下的紀錄會不會被部署出去，以及非核心系統的風險該怎麼排。</p>
+<h2 id="先把報告講了什麼、沒講什麼分開">先把報告講了什麼、沒講什麼分開</h2>
+<p>事件本身是這樣。9 月底到 10 月初，韓國多家金融機構陸續通報資料外洩。韓聯社報導有 7 家金融機構發生侵害事故，Reuters 後續報導的「至少 9 家」則包含被揭露或被媒體報導為攻擊目標的銀行，兩個數字口徑不同。受影響人數，多家媒體引述的是約 6.8 萬人。人數最多的兩家是 Yegaram 儲蓄銀行約 4 萬人、新韓銀行約 2.5 萬人；KB 國民銀行 119 人，韓亞銀行 89 人。韓國金融委員會 10 月 6 日發了消費者警示，隔天 CrowdStrike 的報告出來。</p>
+<p>報告確定的部分：</p>
+<ul>
+<li>攻擊者用 ARTEX 加上 Claude Code。ARTEX 是中國開發的開源 agentic 滲透測試工具，剛釋出不久。</li>
+<li>ARTEX 後端主要接 DeepSeek v4.1-flash，推測是透過 API 轉售商 <code>xcai[.]pro</code> 取得。其他 Claude Code session 接了 GLM-5.3 和 Grok 4.6。Claude Code 在這裡是工具，session 背後跑的不一定是 Claude 的模型。</li>
+<li>兩台主機分工：香港那台是主要基地，<code>38.244.50[.]120</code> 跑 ARTEX。</li>
+<li>攻擊者問過 Claude 哪裡賣得掉韓國外洩資料，還請它幫忙找韓國的 Telegram 資料買賣群。</li>
+</ul>
+<p>報告沒說，或說得很保留的部分：</p>
+<ul>
+<li>沒有 CVE，也沒有入侵路徑。報告引述媒體報導，提到一家銀行被打的是「給貸款仲介用的貸款進度查詢服務」，另一家是「行員行動辦公支援系統」。</li>
+<li>受害機構數，報告自己寫明未確認。</li>
+<li>歸因只有中等信心，依據是工具來自中國、prompt 是中文。結論停在「可能是中文使用者、動機是錢」，未歸因於任何已知威脅組織，也沒有判定有國家支持。</li>
+<li>哪個步驟由哪個模型完成，公開版本沒有拆開。</li>
+</ul>
+<p>至於「廣東茂名、26 歲」，來源是攻擊者叫 Claude 幫忙寫一份資安研究員履歷，把 ARTEX 的戰果寫成條列，prompt 裡附了姓名、電話、Telegram 帳號、年齡、學校和所在地。報告同時指出，操作者一開始填的出生日期是 2007 年 9 月 22 日，跟 26 歲對不起來。CrowdStrike 的說法是這些資料「很可能」屬於操作者，但現有資訊無法確認。</p>
+<p>身分沒確認，所以我不會在這裡重貼那個帳號。截至 10 月 12 日，我查到的公開報導沒有提到逮捕或起訴。中國外交部 10 月 8 日的回應是不了解具體情況，並重申反對駭客活動。</p>
+<p>報告發布後，ARTEX 的開發者把專案轉成閉源並停止更新。已經流出去的版本收不回來。</p>
+<h2 id="那個目錄裡有什麼">那個目錄裡有什麼</h2>
+<p>回到 <code>.claude</code> 這個目錄。以下是預設位置下跟這件事有關的幾個檔案：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">~/.claude/</span><br><span class="line">├── CLAUDE.md                      # 全域指示：我要它怎麼工作</span><br><span class="line">├── settings.json                  # 權限、hook、環境變數</span><br><span class="line">└── projects/</span><br><span class="line">    └── &lt;專案識別目錄&gt;/</span><br><span class="line">        ├── &lt;session-id&gt;.jsonl     # session 紀錄：對話、工具呼叫、工具結果</span><br><span class="line">        └── memory/                # 跨 session 留下來的筆記</span><br></pre></td></tr></table></figure>
+<p>攻擊者那份 <code>CLAUDE.md</code> 是一段中文滲透測試 prompt，規定模型該怎麼打。session 紀錄和記憶檔讓隔天的 session 能接著做，操作者不用每天重新交代進度。</p>
+<p>撿到目錄的分析師拿到的是同一批檔案。操作過程能重建到什麼程度，看的就是這些紀錄，連他中途跑去問履歷怎麼寫都留在裡面。</p>
+<p>寫到這裡，我叫 Claude Code 在我自己的機器上數了一下（10 月 12 日，範圍是 <code>~/.claude/projects</code>）：39 個 session 檔，整個目錄 381MB，記憶檔 169 個。拿 <code>grep -E 'password|api[_-]?key|token'</code> 去掃，39 個裡有 36 個命中。token 這個字太常見，這數字一定高估，但我也不敢說裡面完全沒有貼過不該貼的東西。</p>
+<p>攻擊者的目錄為什麼會對外，報告沒寫。</p>
+<h2 id="我們比較可能踩到的版本">我們比較可能踩到的版本</h2>
+<p>多數人不會把家目錄開成 HTTP 服務。比較現實的是專案層的檔案：repo 根目錄的 <code>CLAUDE.md</code>、<code>.claude/settings.json</code>、<code>.claude/settings.local.json</code>。部署方式如果是「整個資料夾複製到站台目錄」，這些檔案就跟著上線了，跟十年前 <code>.git/</code> 被整包抓走是同一個問題。</p>
+<p>先從外面看一次回應狀態：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 把 example.com 換成自己的站台</span></span><br><span class="line"><span class="keyword">for</span> p <span class="keyword">in</span> CLAUDE.md .claude/settings.json .claude/settings.local.json .git/config .<span class="built_in">env</span>; <span class="keyword">do</span></span><br><span class="line">  <span class="built_in">printf</span> <span class="string">&#x27;%s  %s\n&#x27;</span> <span class="string">&quot;<span class="subst">$(curl -s -o /dev/null -w &#x27;%&#123;http_code&#125;&#x27; <span class="string">&quot;https://example.com/<span class="variable">$p</span>&quot;</span>)</span>&quot;</span> <span class="string">&quot;<span class="variable">$p</span>&quot;</span></span><br><span class="line"><span class="keyword">done</span></span><br></pre></td></tr></table></figure>
+<p>404 或 403 代表這次請求沒拿到檔案。看到 200 先別急著下結論，SPA 的 fallback 頁和自訂錯誤頁也會回 200，要把內容抓下來確認是不是目標檔案；3xx 則看它導去哪裡。</p>
+<p>如果確認檔案真的公開了，先把來源站和 CDN 的存取一起擋掉、清掉相關快取，同時把存取紀錄和外洩的檔案留一份。檔案裡有還有效的憑證就馬上撤銷或輪替，不用等全部檢查完。接著才是確認暴露了多久、哪些資料，修掉部署流程，再從外面驗一次。沒有存取紀錄不代表沒人下載過。</p>
+<p>IIS 的話，交給靜態檔案處理、又沒有 MIME 對應的副檔名不會送出，<code>.md</code> 和 <code>.jsonl</code> 通常會落在 404.3，算是運氣好。但只要站台有 <code>.json</code> 的 MIME 對應，這層限制就擋不住 <code>settings.json</code>。直接把路徑區段藏起來比較乾淨：</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">system.webServer</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">directoryBrowse</span> <span class="attr">enabled</span>=<span class="string">&quot;false&quot;</span> /&gt;</span></span><br><span class="line">  <span class="tag">&lt;<span class="name">security</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;<span class="name">requestFiltering</span>&gt;</span></span><br><span class="line">      <span class="tag">&lt;<span class="name">hiddenSegments</span>&gt;</span></span><br><span class="line">        <span class="comment">&lt;!-- 路徑區段命中就拒絕，IIS log 記為 404.8，跟副檔名無關 --&gt;</span></span><br><span class="line">        <span class="tag">&lt;<span class="name">add</span> <span class="attr">segment</span>=<span class="string">&quot;.claude&quot;</span> /&gt;</span></span><br><span class="line">        <span class="tag">&lt;<span class="name">add</span> <span class="attr">segment</span>=<span class="string">&quot;.git&quot;</span> /&gt;</span></span><br><span class="line">        <span class="tag">&lt;<span class="name">add</span> <span class="attr">segment</span>=<span class="string">&quot;.env&quot;</span> /&gt;</span></span><br><span class="line">        <span class="tag">&lt;<span class="name">add</span> <span class="attr">segment</span>=<span class="string">&quot;CLAUDE.md&quot;</span> /&gt;</span></span><br><span class="line">      <span class="tag">&lt;/<span class="name">hiddenSegments</span>&gt;</span></span><br><span class="line">    <span class="tag">&lt;/<span class="name">requestFiltering</span>&gt;</span></span><br><span class="line">  <span class="tag">&lt;/<span class="name">security</span>&gt;</span></span><br><span class="line"><span class="tag">&lt;/<span class="name">system.webServer</span>&gt;</span></span><br></pre></td></tr></table></figure>
+<p>關掉目錄瀏覽只是讓人列不出清單，知道檔名的人照樣能直接下載，所以 <code>hiddenSegments</code> 那段才是重點。</p>
+<p>nginx 用兩條規則。第一條攔截名稱以點開頭的路徑區段，但排除名稱剛好是 <code>.well-known</code> 的區段，那底下的內容照舊由既有設定處理；第二條攔截根目錄的 <code>CLAUDE.md</code>：</p>
+<figure class="highlight nginx"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="section">location</span> <span class="regexp">~ /\.(?!well-known(?:/|$))</span> &#123; <span class="attribute">return</span> <span class="number">404</span>; &#125;</span><br><span class="line"><span class="section">location</span> = /CLAUDE.md &#123; <span class="attribute">return</span> <span class="number">404</span>; &#125;</span><br></pre></td></tr></table></figure>
+<p>正規表示式的 location 會受既有設定的順序和 <code>^~</code> 前綴影響，貼上去之後記得用上面的 curl 再驗一次。</p>
+<p>這幾段是整理過方便複製的最小版本，路徑清單請依你的專案增減。根本解法還是部署只送建置產物，別送原始碼資料夾。</p>
+<h2 id="非核心系統，手上也有客戶資料">非核心系統，手上也有客戶資料</h2>
+<p>公開的 <code>.claude</code> 目錄解釋了研究人員怎麼追到操作者。銀行是怎麼被打進去的，是另一個問題，擋掉 <code>.claude</code> 也修不到它。</p>
+<p>媒體報導的兩個入口，一個是給外部仲介查貸款進度的服務，一個是行員的行動辦公系統。照韓聯社的報導，銀行的說法是受影響的屬於業務支援系統，跟網銀、行動銀行的交易系統分開。交易系統沒事，資料還是出去了，因為這些輔助系統手上本來就有姓名、電話、年收入、核貸額度。</p>
+<p>做過弱掃整改的人對這種系統不陌生。它對外、有個資，但被歸在非核心。各家銀行內部怎麼排修補順序，公開資料看不出來，我不想替他們猜。我能說的是這類系統被往後排時常見的理由：要打它得有人花時間摸，攻擊者會去挑更值得的目標。</p>
+<p>CrowdStrike 在報告裡的評估是，AI 工具讓一個為錢而來的攻擊者能在短時間內完成多起入侵。讀到這句，我認為「攻擊者不會願意花這個時間」這個前提會越來越站不住。這是我的判斷，報告沒有給攻擊工時或成本的數字。</p>
+<p>同一波事件裡，友利銀行和 NH 農協銀行表示入侵防禦系統擋下了攻擊，截至報導當時沒有發現資料外洩。韓國《京鄉新聞》10 月 5 日的報導提到兩個差異：友利的業務系統登入除了帳密還要生物辨識，農協則沒有對貸款仲介開放內部系統的連線路徑。報導用的是「據了解」的語氣，這兩項措施在這次攻擊裡實際起了多少作用，公開資訊還不足以確認。但多一道驗證、少一條對外路徑，都是不用等 AI 防禦產品就能做的事。</p>
+<p>三月我寫過<a href="/posts/55188ba6/">地下論壇的 agentic 攻擊框架</a>，那篇引用的還是威脅情報報告裡的趨勢數字。這次有了操作紀錄外露的具體案例，而它會這麼具體，是因為攻擊者自己沒關目錄。</p>
+<h2 id="我自己會做的兩件事">我自己會做的兩件事</h2>
+<p>第一件是拿上面那段 curl，花五分鐘把手上幾個站台掃過第一輪。</p>
+<p>第二件是回頭看整改清單的排序。我會改用三個條件重排：對外暴露的程度、讀得到哪些個資、驗證和權限怎麼設，系統算不算核心不再是主要依據。</p>
+<p>至於那位操作者，工具留下的對話和記憶檔，最後都成了公開線索。我用同一套工具，記憶檔 169 個，這件事我笑不太出來。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/%E8%B3%87%E5%AE%89/">資安</a></li><li><a href="/tags/%E5%A8%81%E8%84%85%E6%83%85%E5%A0%B1/">威脅情報</a></li><li><a href="/tags/ARTEX/">ARTEX</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/faaafd38/">https://kyosora.github.io/posts/faaafd38/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Ffaaafd38%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Ffaaafd38%2F&amp;text=%E9%9F%93%E5%9C%8B%E9%8A%80%E8%A1%8C%20AI%20%E5%85%A5%E4%BE%B5%E6%A1%88%EF%BC%9A%E6%94%BB%E6%93%8A%E8%80%85%E7%9A%84%20CLAUDE.md%20%E8%BA%BA%E5%9C%A8%E9%96%8B%E6%94%BE%E7%9B%AE%E9%8C%84%EF%BC%8C%E8%A2%AB%20CrowdStrike%20%E6%95%B4%E5%8C%85%E6%92%BF%E8%B5%B0" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Ffaaafd38%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/faaafd38/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/faaafd38/" data-title="韓國銀行 AI 入侵案：攻擊者的 CLAUDE.md 躺在開放目錄，被 CrowdStrike 整包撿走" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/63ad557b/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">MinerU 4.0 安裝教學：4GB 顯卡筆電把繁中 PDF 表格轉成 Markdown</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/34296c7f/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">快照算備份嗎？IDCF 被勒索後，我查了自己的 SQL Server 備份放哪</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/55188ba6/">
+          <img src="/images/posts/legacy-55188ba6-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">當攻擊者也有了 AI Agent：地下論壇討論量暴增 1500%，agentic 攻擊框架長什麼樣</span>
+          <span class="related-date">2026-03-28</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/f906d15/">
+          <img src="/images/posts/china-prc-surveillance-claude-taiwan-church-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">台灣長老教會被寫進每日情報報表：Anthropic 154 頁報告裡的四個中國案例</span>
+          <span class="related-date">2026-09-11</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/38af2cdf/">
+          <img src="/images/posts/legacy-38af2cdf-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 網站被植入惡意轉址：用 Google Search Console 驗證擁有權與清查後門</span>
+          <span class="related-date">2025-02-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/db2127fd/">
+          <img src="/images/posts/legacy-db2127fd-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">別急著關掉 TLS 1.2：升級 TLS 1.3 前該懂的 Windows 相容性真相</span>
+          <span class="related-date">2024-12-09</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/faaafd38/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

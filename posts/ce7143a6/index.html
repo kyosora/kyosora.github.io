@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>深入解析:使用Python構建全面的市場風險監測工具 | kyosora 筆記</title>
+<meta name="description" content="七月股災被套牢後做的市場風險監測工具：用 Python 抓多市場資料，以波動度加 PCA 異常偵測算風險評分，再用 K-means 聚類市場狀態，輸出可讀的風險熱力圖。">
+<link rel="canonical" href="https://kyosora.github.io/posts/ce7143a6/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="深入解析:使用Python構建全面的市場風險監測工具">
+<meta property="og:description" content="七月股災被套牢後做的市場風險監測工具：用 Python 抓多市場資料，以波動度加 PCA 異常偵測算風險評分，再用 K-means 聚類市場狀態，輸出可讀的風險熱力圖。">
+<meta property="og:url" content="https://kyosora.github.io/posts/ce7143a6/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-ce7143a6-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-ce7143a6-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-08-06T05:58:22.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:34.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="程式設計">
+<meta property="article:tag" content="Python">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"深入解析:使用Python構建全面的市場風險監測工具","description":"七月股災被套牢後做的市場風險監測工具：用 Python 抓多市場資料，以波動度加 PCA 異常偵測算風險評分，再用 K-means 聚類市場狀態，輸出可讀的風險熱力圖。","url":"https://kyosora.github.io/posts/ce7143a6/","mainEntityOfPage":"https://kyosora.github.io/posts/ce7143a6/","image":"https://kyosora.github.io/images/posts/legacy-ce7143a6-cover.webp","datePublished":"2024-08-06T05:58:22.000Z","dateModified":"2026-07-31T08:29:34.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"程式設計","keywords":"Python"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"程式設計","item":"https://kyosora.github.io/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/"},{"@type":"ListItem","position":3,"name":"深入解析:使用Python構建全面的市場風險監測工具","item":"https://kyosora.github.io/posts/ce7143a6/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-ce7143a6-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%A8%8B%E5%BC%8F%E8%A8%AD%E8%A8%88/">程式設計</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">深入解析:使用Python構建全面的市場風險監測工具</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-08-06T05:58:22.000Z">2024-08-06</time></span>
+        
+        <span>約 12 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%B7%B1%E5%85%A5%E8%A7%A3%E6%9E%90-%E4%BD%BF%E7%94%A8Python%E6%A7%8B%E5%BB%BA%E5%85%A8%E9%9D%A2%E7%9A%84%E5%B8%82%E5%A0%B4%E9%A2%A8%E9%9A%AA%E7%9B%A3%E6%B8%AC%E5%B7%A5%E5%85%B7"><span class="toc-text">深入解析:使用Python構建全面的市場風險監測工具</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#1-%E7%A8%8B%E5%BC%8F%E6%A6%82%E8%BF%B0"><span class="toc-text">1. 程式概述</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#2-%E6%A0%B8%E5%BF%83%E5%8A%9F%E8%83%BD%E8%A9%B3%E8%A7%A3"><span class="toc-text">2. 核心功能詳解</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#3-%E8%A6%96%E8%A6%BA%E5%8C%96"><span class="toc-text">3. 視覺化</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#4-%E7%B5%90%E6%9E%9C%E8%A7%A3%E9%87%8B"><span class="toc-text">4. 結果解釋</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#5-%E4%BD%BF%E7%94%A8%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A0%85"><span class="toc-text">5. 使用注意事項</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#6-%E7%B5%90%E8%AB%96"><span class="toc-text">6. 結論</span></a></li></ol></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/kyosora/VolatilityVigil">專案網址</a></li>
+</ul>
+<h2 id="深入解析-使用Python構建全面的市場風險監測工具">深入解析:使用Python構建全面的市場風險監測工具</h2>
+<p>七月全球同步發生多個利空事件，市場下殺速度快到根本來不及反應，直接被套牢。事後想想，如果有個工具能在風險累積時提早示警，也許不會這麼狼狽。於是花了幾個週末做了這個 <a target="_blank" rel="noopener" href="https://github.com/kyosora/VolatilityVigil">VolatilityVigil</a>——用 Python 同時監測多個市場的風險狀態，從波動度計算到 PCA 異常偵測，最後用 K-means 把市場分群，輸出一張能看懂的熱力圖。</p>
+<h3 id="1-程式概述">1. 程式概述</h3>
+<p>核心功能分五塊：</p>
+<ul>
+<li>透過 yfinance 抓 Yahoo Finance 多市場歷史資料（美股、歐股、亞股、商品、外匯）</li>
+<li>計算各市場的年化波動度</li>
+<li>用 PCA 重建誤差做異常偵測</li>
+<li>整合波動度與異常訊號算出風險評分</li>
+<li>用 K-means 把市場狀態分群，並將群號整合進最終判讀輸出</li>
+</ul>
+<p>用到的套件：<code>pandas</code>（資料處理）、<code>sklearn</code>（演算法）、<code>yfinance</code>（市場資料）、<code>matplotlib</code> 與 <code>seaborn</code>（視覺化）。</p>
+<h3 id="2-核心功能詳解">2. 核心功能詳解</h3>
+<h4 id="2-1-資料獲取">2.1 資料獲取</h4>
+<p>先把整份程式會用到的 import 一次列齊，免得你抄到一半發現少了哪個套件：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> pandas <span class="keyword">as</span> pd</span><br><span class="line"><span class="keyword">import</span> numpy <span class="keyword">as</span> np</span><br><span class="line"><span class="keyword">from</span> sklearn.preprocessing <span class="keyword">import</span> StandardScaler</span><br><span class="line"><span class="keyword">from</span> sklearn.decomposition <span class="keyword">import</span> PCA</span><br><span class="line"><span class="keyword">from</span> sklearn.cluster <span class="keyword">import</span> KMeans</span><br><span class="line"><span class="keyword">import</span> yfinance <span class="keyword">as</span> yf</span><br><span class="line"><span class="keyword">from</span> datetime <span class="keyword">import</span> datetime, timedelta</span><br><span class="line"><span class="keyword">import</span> matplotlib.pyplot <span class="keyword">as</span> plt</span><br><span class="line"><span class="keyword">import</span> seaborn <span class="keyword">as</span> sns</span><br><span class="line"></span><br><span class="line"><span class="comment"># 圖表中文不亂碼（Windows 用微軟正黑體，macOS 可換 &#x27;PingFang TC&#x27;）</span></span><br><span class="line">plt.rcParams[<span class="string">&#x27;font.sans-serif&#x27;</span>] = [<span class="string">&#x27;Microsoft JhengHei&#x27;</span>]</span><br><span class="line">plt.rcParams[<span class="string">&#x27;axes.unicode_minus&#x27;</span>] = <span class="literal">False</span></span><br></pre></td></tr></table></figure>
+<p>監測標的涵蓋美國、歐洲、亞洲主要股市指數，加上商品期貨與外匯市場：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">symbols = [</span><br><span class="line">    <span class="string">&#x27;^GSPC&#x27;</span>, <span class="string">&#x27;^IXIC&#x27;</span>, <span class="string">&#x27;^DJI&#x27;</span>,          <span class="comment"># 美股：標普 500、納斯達克、道瓊</span></span><br><span class="line">    <span class="string">&#x27;^FTSE&#x27;</span>, <span class="string">&#x27;^GDAXI&#x27;</span>, <span class="string">&#x27;^FCHI&#x27;</span>,        <span class="comment"># 歐股：英國富時、德國 DAX、法國 CAC</span></span><br><span class="line">    <span class="string">&#x27;^N225&#x27;</span>, <span class="string">&#x27;000001.SS&#x27;</span>, <span class="string">&#x27;^HSI&#x27;</span>, <span class="string">&#x27;^TWII&#x27;</span>,  <span class="comment"># 亞股：日經、上證、恆生、台灣加權</span></span><br><span class="line">    <span class="string">&#x27;GC=F&#x27;</span>, <span class="string">&#x27;CL=F&#x27;</span>,                    <span class="comment"># 商品：黃金、原油期貨</span></span><br><span class="line">    <span class="string">&#x27;EURUSD=X&#x27;</span>, <span class="string">&#x27;JPYUSD=X&#x27;</span>, <span class="string">&#x27;GBPUSD=X&#x27;</span> <span class="comment"># 外匯：歐元、日元、英鎊兌美元</span></span><br><span class="line">]</span><br></pre></td></tr></table></figure>
+<p>接著用 <code>yfinance</code> 抓這些標的過去 90 天的收盤價：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">get_date_range</span>():</span><br><span class="line">    end_date = datetime.now().date()</span><br><span class="line">    start_date = end_date - timedelta(days=<span class="number">90</span>)</span><br><span class="line">    <span class="keyword">return</span> start_date, end_date</span><br><span class="line"></span><br><span class="line">start_date, end_date = get_date_range()</span><br><span class="line">market_data = yf.download(symbols, start=start_date, end=end_date)[<span class="string">&#x27;Close&#x27;</span>]</span><br></pre></td></tr></table></figure>
+<p>90 天是一個設計選擇：短到能反映近期市場結構，又長到在波動度計算上不至於被單一事件過度主導。如果監測目標是 flash crash 這類極短暫的異動，視窗可以縮短到 30～60 天；若要捕捉季節性循環，則需要拉長。</p>
+<h4 id="2-2-風險評估">2.2 風險評估</h4>
+<p>風險評分由兩個訊號合成：波動度超標 + PCA 異常偵測。</p>
+<p><strong>波動度計算</strong>：用 20 日滾動標準差乘以 √252 換算成年化數字，把不同長度的取樣窗放到同一個年化基準上比較：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">calculate_volatility</span>(<span class="params">data, window=<span class="number">20</span></span>):</span><br><span class="line">    <span class="keyword">return</span> data.pct_change().rolling(window=window).std() * np.sqrt(<span class="number">252</span>)</span><br></pre></td></tr></table></figure>
+<p><strong>PCA 異常偵測</strong>：先用 <code>StandardScaler</code> 標準化，讓不同市場的數值落在相同尺度，再用 PCA 壓縮到保留 95% 變異的維度，把資料反向重建回標準化後的空間（注意是標準化空間、不是原始價格尺度），計算均方重建誤差（MSE）。MSE 高代表該日的市場結構無法被主成分良好重建，通常對應到市場走勢出現不尋常的配置——但這不等同於「MSE 高就是異常」：若多市場同步大跌，PCA 反而能用少數主成分解釋絕大部分的共同走勢，重建誤差可能偏低，訊號會靜音。這個方法對「結構性分歧」（部分市場脫鉤）更敏感，對「全球同步崩跌」的偵測力相對有限。門檻取 <code>threshold</code> 倍的 MSE 標準差，跟著資料的離散程度浮動，比寫死一個固定值不容易誤判：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">detect_anomalies</span>(<span class="params">data, threshold=<span class="number">3</span></span>):</span><br><span class="line">    <span class="keyword">if</span> data.empty:</span><br><span class="line">        <span class="keyword">return</span> pd.Series(dtype=<span class="built_in">bool</span>)</span><br><span class="line">    data_filled = data.ffill().bfill()</span><br><span class="line">    scaler = StandardScaler()</span><br><span class="line">    normalized_data = scaler.fit_transform(data_filled)</span><br><span class="line">    pca = PCA(n_components=<span class="number">0.95</span>)</span><br><span class="line">    pca_result = pca.fit_transform(normalized_data)</span><br><span class="line">    reconstruction = pca.inverse_transform(pca_result)</span><br><span class="line">    mse = np.mean(np.power(normalized_data - reconstruction, <span class="number">2</span>), axis=<span class="number">1</span>)</span><br><span class="line">    <span class="keyword">return</span> pd.Series(mse &gt; threshold * np.std(mse), index=data.index)</span><br></pre></td></tr></table></figure>
+<p>這裡用 <code>.ffill().bfill()</code> 而不是舊的 <code>fillna(method='ffill')</code>——後者已經被棄用，新版 pandas 會發 <code>FutureWarning</code> 要你改用 <code>.ffill()</code> / <code>.bfill()</code>，趁早換掉。</p>
+<p><strong>風險評分整合</strong>：異常偵測只跑一次，吃整張多市場資料表，讓 PCA 在所有市場之間找結構性分歧；得到的是「某一天市場結構是否異常」的單一布林訊號。波動度超標則是逐市場各自判斷。兩個訊號相加，得到 0 / 1 / 2 三級評分：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">calculate_risk_score</span>(<span class="params">market_data</span>):</span><br><span class="line">    volatility = calculate_volatility(market_data)</span><br><span class="line">    anomalies = detect_anomalies(market_data)</span><br><span class="line"></span><br><span class="line">    common_index = volatility.index.intersection(anomalies.index)</span><br><span class="line">    volatility = volatility.loc[common_index]</span><br><span class="line">    anomalies = anomalies.loc[common_index]</span><br><span class="line"></span><br><span class="line">    risk_score = pd.DataFrame(index=common_index)</span><br><span class="line">    <span class="keyword">for</span> column <span class="keyword">in</span> market_data.columns:</span><br><span class="line">        vol_threshold = volatility[column].mean() + <span class="number">2</span> * volatility[column].std()</span><br><span class="line">        risk_score[column] = anomalies.astype(<span class="built_in">int</span>) + (volatility[column] &gt; vol_threshold).astype(<span class="built_in">int</span>)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> risk_score</span><br></pre></td></tr></table></figure>
+<p><code>anomalies</code> 是跨市場的共同訊號，所以每一欄的異常分量都來自同一個 PCA 判讀——這是刻意的設計。把資料切成單欄各跑一次 PCA 反而會壞掉：單一序列標準化後幾乎能被一個主成分完整重建，重建誤差趨近於零，異常永遠不會觸發。PCA 異常偵測的價值正是在多市場之間找「誰脫鉤了」，餵單欄等於把這個能力關掉。</p>
+<p><code>common_index</code> 那兩行是防禦性寫法，不是必要的對齊：波動度前 20 天是 NaN（注意是 NaN 值、不是缺列，索引仍在），而 <code>detect_anomalies</code> 內部用 <code>.ffill().bfill()</code> 也保留了完整索引，兩邊索引在這份資料上本來就一致，<code>intersection</code> 取完等於沒變。留著它是為了萬一日後改動讓某一邊真的丟了列時不會錯位。另外要記得：前 20 天波動度為 NaN，<code>(NaN &gt; 門檻)</code> 會被判成 <code>False</code>，所以這段期間的評分實際只反映異常分量、不含波動度分量。</p>
+<h4 id="2-3-市場狀態聚類">2.3 市場狀態聚類</h4>
+<p>K-means 把每天的多市場風險評分向量分成 5 群，目的是讓工具能辨識不同的市場結構——例如「全球同步緊縮」「單市場異動」「正常低波動」。K-means 不接受 NaN，所以先前向再後向填補缺值：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">cluster_market_states</span>(<span class="params">data, n_clusters=<span class="number">5</span></span>):</span><br><span class="line">    data_filled = data.ffill().bfill()</span><br><span class="line">    kmeans = KMeans(n_clusters=n_clusters, n_init=<span class="number">10</span>)</span><br><span class="line">    cluster_labels = pd.Series(kmeans.fit_predict(data_filled), index=data.index)</span><br><span class="line">    <span class="keyword">return</span> cluster_labels</span><br></pre></td></tr></table></figure>
+<p><code>n_init=10</code> 是明確指定的：sklearn 1.4 把預設值從 10 改成 <code>'auto'</code>，而 <code>'auto'</code> 在 <code>init='k-means++'</code>（預設）下等效為 1 次初始化，比舊版少跑 9 次。顯式寫 <code>n_init=10</code> 是讓行為與 1.4 以前的舊版一致，確保跨版本結果穩定。</p>
+<p>分群結果會在第 4 節的 <code>explain_risk_score()</code> 一起輸出，讓你同時看到當天的評分等級與所屬的市場狀態群。</p>
+<h3 id="3-視覺化">3. 視覺化</h3>
+<p>四種圖表各有用途，程式碼如下：</p>
+<p>風險評分熱力圖，一眼看出哪個市場、哪段時間風險集中：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">visualize_risk_scores</span>(<span class="params">risk_score</span>):</span><br><span class="line">    plt.figure(figsize=(<span class="number">12</span>, <span class="number">6</span>))</span><br><span class="line">    sns.heatmap(risk_score.T, cmap=<span class="string">&#x27;YlOrRd&#x27;</span>, cbar_kws=&#123;<span class="string">&#x27;label&#x27;</span>: <span class="string">&#x27;風險評分&#x27;</span>&#125;)</span><br><span class="line">    plt.title(<span class="string">&#x27;各市場風險評分熱力圖&#x27;</span>)</span><br><span class="line">    plt.xlabel(<span class="string">&#x27;日期&#x27;</span>)</span><br><span class="line">    plt.ylabel(<span class="string">&#x27;市場&#x27;</span>)</span><br><span class="line">    plt.tight_layout()</span><br><span class="line">    plt.show()</span><br></pre></td></tr></table></figure>
+<p>市場趨勢圖，疊加各市場收盤價走勢，方便對照風險訊號與價格變動的時間差：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">visualize_market_trends</span>(<span class="params">market_data</span>):</span><br><span class="line">    plt.figure(figsize=(<span class="number">14</span>, <span class="number">6</span>))</span><br><span class="line">    <span class="keyword">for</span> column <span class="keyword">in</span> market_data.columns:</span><br><span class="line">        normalized = market_data[column] / market_data[column].iloc[<span class="number">0</span>] * <span class="number">100</span></span><br><span class="line">        plt.plot(normalized.index, normalized.values, label=column, alpha=<span class="number">0.7</span>)</span><br><span class="line">    plt.title(<span class="string">&#x27;各市場標準化趨勢（基期=100）&#x27;</span>)</span><br><span class="line">    plt.xlabel(<span class="string">&#x27;日期&#x27;</span>)</span><br><span class="line">    plt.ylabel(<span class="string">&#x27;相對指數&#x27;</span>)</span><br><span class="line">    plt.legend(loc=<span class="string">&#x27;upper left&#x27;</span>, fontsize=<span class="number">7</span>, ncol=<span class="number">2</span>)</span><br><span class="line">    plt.tight_layout()</span><br><span class="line">    plt.show()</span><br></pre></td></tr></table></figure>
+<p>市場相關性矩陣，用相關係數顯示各市場的同步性，高度相關的市場在壓力測試時很難分散風險：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">visualize_correlation_matrix</span>(<span class="params">market_data</span>):</span><br><span class="line">    corr = market_data.pct_change().corr()</span><br><span class="line">    plt.figure(figsize=(<span class="number">10</span>, <span class="number">8</span>))</span><br><span class="line">    sns.heatmap(corr, annot=<span class="literal">True</span>, fmt=<span class="string">&#x27;.2f&#x27;</span>, cmap=<span class="string">&#x27;coolwarm&#x27;</span>,</span><br><span class="line">                vmin=-<span class="number">1</span>, vmax=<span class="number">1</span>, center=<span class="number">0</span>,</span><br><span class="line">                cbar_kws=&#123;<span class="string">&#x27;label&#x27;</span>: <span class="string">&#x27;相關係數&#x27;</span>&#125;)</span><br><span class="line">    plt.title(<span class="string">&#x27;市場相關性矩陣（日報酬率）&#x27;</span>)</span><br><span class="line">    plt.tight_layout()</span><br><span class="line">    plt.show()</span><br></pre></td></tr></table></figure>
+<p>總體風險評分分佈圖，把各市場的每日風險評分加總，畫出時序分佈，快速抓出系統性壓力最高的時間點：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">visualize_overall_risk</span>(<span class="params">risk_score</span>):</span><br><span class="line">    overall = risk_score.<span class="built_in">sum</span>(axis=<span class="number">1</span>)</span><br><span class="line">    plt.figure(figsize=(<span class="number">12</span>, <span class="number">4</span>))</span><br><span class="line">    plt.fill_between(overall.index, overall.values, alpha=<span class="number">0.4</span>, color=<span class="string">&#x27;tomato&#x27;</span>)</span><br><span class="line">    plt.plot(overall.index, overall.values, color=<span class="string">&#x27;firebrick&#x27;</span>, linewidth=<span class="number">1.2</span>)</span><br><span class="line">    plt.title(<span class="string">&#x27;總體市場風險評分（各市場加總）&#x27;</span>)</span><br><span class="line">    plt.xlabel(<span class="string">&#x27;日期&#x27;</span>)</span><br><span class="line">    plt.ylabel(<span class="string">&#x27;風險評分總和&#x27;</span>)</span><br><span class="line">    plt.tight_layout()</span><br><span class="line">    plt.show()</span><br></pre></td></tr></table></figure>
+<h3 id="4-結果解釋">4. 結果解釋</h3>
+<p><code>explain_risk_score()</code> 接收風險評分與聚類結果，同時輸出評分描述和當天所屬的市場狀態群號。這樣就能回答「今天評分高，但這是哪一類型的高風險？」——全球同步飆升（群 0）和單一市場孤立異動（群 3）的處理策略不同：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">def</span> <span class="title function_">explain_risk_score</span>(<span class="params">risk_score, cluster_labels=<span class="literal">None</span></span>):</span><br><span class="line">    explanations = &#123;</span><br><span class="line">        <span class="number">0</span>: <span class="string">&quot;低風險：兩個訊號都沒觸發（PCA 結構正常、波動度未超門檻）。&quot;</span>,</span><br><span class="line">        <span class="number">1</span>: <span class="string">&quot;中等風險：兩個訊號觸發其中一個（市場結構異常，或波動度超過門檻）。建議密切追蹤。&quot;</span>,</span><br><span class="line">        <span class="number">2</span>: <span class="string">&quot;高風險：兩個訊號同時觸發（結構異常且波動度超門檻）。建議檢視部位並考慮風險管理措施。&quot;</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    latest = risk_score.iloc[-<span class="number">1</span>]</span><br><span class="line">    high_risk_markets = latest[latest == <span class="number">2</span>].index.tolist()</span><br><span class="line"></span><br><span class="line">    <span class="built_in">print</span>(<span class="string">&quot;=== 最新市場風險狀態 ===&quot;</span>)</span><br><span class="line">    <span class="keyword">for</span> market, score <span class="keyword">in</span> latest.items():</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;<span class="subst">&#123;market&#125;</span>: <span class="subst">&#123;explanations[score]&#125;</span>&quot;</span>)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> high_risk_markets:</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;\n⚠ 高風險市場警示：<span class="subst">&#123;<span class="string">&#x27;, &#x27;</span>.join(high_risk_markets)&#125;</span>&quot;</span>)</span><br><span class="line">    <span class="keyword">else</span>:</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">&quot;\n目前無高風險市場。&quot;</span>)</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> cluster_labels <span class="keyword">is</span> <span class="keyword">not</span> <span class="literal">None</span>:</span><br><span class="line">        today_cluster = cluster_labels.iloc[-<span class="number">1</span>]</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">f&quot;\n當前市場狀態群：Cluster <span class="subst">&#123;today_cluster&#125;</span>&quot;</span>)</span><br><span class="line">        <span class="built_in">print</span>(<span class="string">&quot;（可對照歷史群分佈，判斷此狀態在過去 90 天屬於哪類市場結構）&quot;</span>)</span><br></pre></td></tr></table></figure>
+<p>呼叫方式：</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">risk_score = calculate_risk_score(market_data)</span><br><span class="line">cluster_labels = cluster_market_states(risk_score)</span><br><span class="line">explain_risk_score(risk_score, cluster_labels=cluster_labels)</span><br></pre></td></tr></table></figure>
+<h3 id="5-使用注意事項">5. 使用注意事項</h3>
+<ol>
+<li>資料時效性：若最新交易日距今超過數天，通常是遇到連假或 Yahoo Finance API 暫時異常，建議手動確認資料的最新日期再解讀輸出結果。</li>
+<li>缺值處理：前向填補優先（用前一個交易日的收盤價），再後向填補。程式不會印出缺值統計，若需確認哪些欄位有缺值，請自行對 <code>market_data</code> 執行 <code>market_data.isna().sum()</code>。</li>
+<li>市場休市：不同市場的交易日曆不同，例如日本市場黃金週連休，這段期間的訊號應降低權重解讀。</li>
+<li>yfinance 抓取可靠性：<code>yf.download</code> 多標的時，部分指數（如 <code>^TWII</code>、<code>000001.SS</code>）或匯率代碼偶爾抓取失敗，會靜默掉欄或整欄回傳 NaN。執行後建議用 <code>print(market_data.shape, market_data.columns.tolist())</code> 確認欄數與欄名是否如預期，再繼續後續計算。</li>
+<li>PCA 異常偵測的方法論限制：<code>detect_anomalies</code> 是對「標準化後的收盤價 level」做 PCA 重建，而波動度計算用的是報酬率。收盤價 level 本身非定態，長期趨勢會影響 PCA 重建誤差的基線，因此異常訊號偏向捕捉結構性分歧（各市場走勢脫鉤），較不適合作為精準的進出場警報，應視為輔助判讀的參考訊號。</li>
+<li>KMeans 收斂警告：<code>cluster_market_states</code> 預設 <code>n_clusters=5</code>。若 90 天視窗內 <code>risk_score</code> 多數為 0（市場長期低波動），相異樣本點可能少於 5 個，KMeans 會拋出 <code>ConvergenceWarning</code>，屬正常現象，可將 <code>n_clusters</code> 調小（如 3）或直接忽略此警告。</li>
+</ol>
+<h3 id="6-結論">6. 結論</h3>
+<p>這工具實際跑下來，最有用的不是單一市場的風險評分，而是相關性矩陣和總體風險分佈的組合——能看出「這次是全市場同步崩」還是「只有特定資產在異動」。七月那波如果有這個，看到相關係數矩陣全部拉高、總體風險評分衝到頂，應該會比較早減倉。</p>
+<p>目前最想補的功能是加入 Telegram 推播：當總體風險評分連續兩日超過設定門檻，直接發通知，不用每天手動跑。另一個值得做的是把 PCA 換成滾動式的（每次只用過去 N 天的資料重新 fit），讓異常偵測的基準線會隨時間漂移，對長期趨勢改變的市場更敏感。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Python/">Python</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/ce7143a6/">https://kyosora.github.io/posts/ce7143a6/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fce7143a6%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fce7143a6%2F&amp;text=%E6%B7%B1%E5%85%A5%E8%A7%A3%E6%9E%90%3A%E4%BD%BF%E7%94%A8Python%E6%A7%8B%E5%BB%BA%E5%85%A8%E9%9D%A2%E7%9A%84%E5%B8%82%E5%A0%B4%E9%A2%A8%E9%9A%AA%E7%9B%A3%E6%B8%AC%E5%B7%A5%E5%85%B7" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fce7143a6%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/ce7143a6/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/ce7143a6/" data-title="深入解析:使用Python構建全面的市場風險監測工具" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/d61e78cd/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">為什麼你應該使用Docker？</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/3d8daab7/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">使用 SQL Server Resource Governor 限制特定應用程式的資料庫工作負載</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/84f27add/">
+          <img src="/images/posts/legacy-84f27add-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">告別Python套件地獄：為何資深工程師都在改用uv取代venv和conda？</span>
+          <span class="related-date">2025-04-18</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8d59eebe/">
+          <img src="https://images.unsplash.com/photo-1526379095098-d400fd0bf935" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Python程式打包成exe檔案的指南 - 使用PyInstaller打包PySide6應用程式</span>
+          <span class="related-date">2024-12-23</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8df7e6a/">
+          <img src="/images/posts/legacy-8df7e6a-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">使用 Python 和 FFmpeg 打造簡易影片轉換器</span>
+          <span class="related-date">2024-09-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/6acecdaf/">
+          <img src="/images/posts/legacy-6acecdaf-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Mojo 號稱比 Python 快幾萬倍：拆解這個數字，認識這個語言真正的樣子</span>
+          <span class="related-date">2024-08-22</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/ce7143a6/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QTTabBar 預覽功能陣亡後，我用 AI 寫了一個替代品：HoverPeek | kyosora 筆記</title>
+<meta name="description" content="Windows 更新後 QTTabBar 懸停預覽失效，市面替代品又全要按快捷鍵？於是用 AI 自製 HoverPeek，滑鼠停在檔案上半秒就自動浮現預覽、移開即消失，支援圖片、影片、壓縮檔與程式碼，常駐系統匣不搶焦點，獻給講究效率的檔案總管使用者。">
+<link rel="canonical" href="https://kyosora.github.io/posts/3cec7cfd/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="QTTabBar 預覽功能陣亡後，我用 AI 寫了一個替代品：HoverPeek">
+<meta property="og:description" content="Windows 更新後 QTTabBar 懸停預覽失效，市面替代品又全要按快捷鍵？於是用 AI 自製 HoverPeek，滑鼠停在檔案上半秒就自動浮現預覽、移開即消失，支援圖片、影片、壓縮檔與程式碼，常駐系統匣不搶焦點，獻給講究效率的檔案總管使用者。">
+<meta property="og:url" content="https://kyosora.github.io/posts/3cec7cfd/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-3cec7cfd-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-3cec7cfd-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-03-17T08:30:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:33.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="工具與生產力">
+<meta property="article:tag" content="Windows工具">
+<meta property="article:tag" content="檔案預覽">
+<meta property="article:tag" content="開源">
+<meta property="article:tag" content="效率工具">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"QTTabBar 預覽功能陣亡後，我用 AI 寫了一個替代品：HoverPeek","description":"Windows 更新後 QTTabBar 懸停預覽失效，市面替代品又全要按快捷鍵？於是用 AI 自製 HoverPeek，滑鼠停在檔案上半秒就自動浮現預覽、移開即消失，支援圖片、影片、壓縮檔與程式碼，常駐系統匣不搶焦點，獻給講究效率的檔案總管使用者。","url":"https://kyosora.github.io/posts/3cec7cfd/","mainEntityOfPage":"https://kyosora.github.io/posts/3cec7cfd/","image":"https://kyosora.github.io/images/posts/legacy-3cec7cfd-cover.webp","datePublished":"2026-03-17T08:30:00.000Z","dateModified":"2026-07-31T08:29:33.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"工具與生產力","keywords":"Windows工具, 檔案預覽, 開源, 效率工具"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"工具與生產力","item":"https://kyosora.github.io/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/"},{"@type":"ListItem","position":3,"name":"QTTabBar 預覽功能陣亡後，我用 AI 寫了一個替代品：HoverPeek","item":"https://kyosora.github.io/posts/3cec7cfd/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-3cec7cfd-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%B7%A5%E5%85%B7%E8%88%87%E7%94%9F%E7%94%A2%E5%8A%9B/">工具與生產力</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">QTTabBar 預覽功能陣亡後，我用 AI 寫了一個替代品：HoverPeek</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-03-17T08:30:00.000Z">2026-03-17</time></span>
+        
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#HoverPeek%EF%BC%9A%E6%BB%91%E9%BC%A0%E6%87%B8%E5%81%9C%E5%B0%B1%E8%83%BD%E9%A0%90%E8%A6%BD%E6%AA%94%E6%A1%88"><span class="toc-text">HoverPeek：滑鼠懸停就能預覽檔案</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%83%BD%E9%A0%90%E8%A6%BD%E4%BB%80%E9%BA%BC%EF%BC%9F"><span class="toc-text">能預覽什麼？</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9C%96%E7%89%87"><span class="toc-text">圖片</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%BD%B1%E7%89%87"><span class="toc-text">影片</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%A3%93%E7%B8%AE%E6%AA%94"><span class="toc-text">壓縮檔</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%A8%8B%E5%BC%8F%E7%A2%BC%E5%92%8C%E6%96%87%E5%AD%97%E6%AA%94"><span class="toc-text">程式碼和文字檔</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#Markdown"><span class="toc-text">Markdown</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%80%8E%E9%BA%BC%E5%AE%89%E8%A3%9D%EF%BC%9F"><span class="toc-text">怎麼安裝？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BD%BF%E7%94%A8%E6%96%B9%E5%BC%8F"><span class="toc-text">使用方式</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%AF%E4%BB%A5%E8%AA%BF%E6%95%B4%E7%9A%84%E8%A8%AD%E5%AE%9A"><span class="toc-text">可以調整的設定</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%B7%9F%E5%85%B6%E4%BB%96%E5%B7%A5%E5%85%B7%E6%AF%94%E8%B5%B7%E4%BE%86"><span class="toc-text">跟其他工具比起來</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%81%A9%E5%90%88%E4%BB%80%E9%BA%BC%E4%BA%BA%EF%BC%9F"><span class="toc-text">適合什麼人？</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>QTTabBar 的懸停預覽，大概是我用過最順手的檔案總管增強功能。滑鼠停在檔案上，圖片、影片、文字就直接浮出來，不用按任何鍵，不用切換視窗。</p>
+<p>直到某次 Windows 更新改動了檔案總管的底層結構，QTTabBar 的預覽功能就此陣亡。軟體本身還能裝，但懸停預覽再也觸發不了了。</p>
+<p>我找了一圈替代品——QuickLook、Seer、WinQuickLook——功能都有，但全部都要按空白鍵或其他快捷鍵才能觸發預覽。對我來說，這就像把自動門改成手動門，技術上可以用，但體驗完全不對。</p>
+<p>我要的很簡單：<strong>滑鼠停在檔案上，預覽就出來。移開就消失。不需要按任何東西。</strong></p>
+<p>找不到，那就自己寫一個。</p>
+<h2 id="HoverPeek：滑鼠懸停就能預覽檔案">HoverPeek：滑鼠懸停就能預覽檔案</h2>
+<p><a target="_blank" rel="noopener" href="https://github.com/kyosora/HoverPeek">HoverPeek</a> 啟動後會安靜地待在系統匣，不佔工作列位置。你在檔案總管裡瀏覽檔案時，滑鼠停在任何檔案上大約半秒，預覽視窗就會自動浮現。滑鼠移開，視窗消失。整個過程不需要按任何按鍵，也不會讓檔案總管失去焦點。</p>
+<p>跟市面上的替代品最大的差異：<strong>完全不用按快捷鍵。</strong></p>
+<h2 id="能預覽什麼？">能預覽什麼？</h2>
+<h3 id="圖片">圖片</h3>
+<p>JPG、PNG、GIF、WebP、AVIF、BMP、TIFF、ICO、SVG——常見的圖片格式都支援。GIF 會直接播放動畫，不是只顯示第一幀。SVG 向量圖也能正確渲染。</p>
+<p>整理素材資料夾的時候特別有感，不用再一個一個點開確認哪張是哪張。</p>
+<h3 id="影片">影片</h3>
+<p>MP4、AVI、MKV、MOV、WebM 等 13 種格式。用 VLC 引擎播放，支援硬體加速。懸停就開始播，可以設定預設靜音，不會突然嚇到自己。</p>
+<h3 id="壓縮檔">壓縮檔</h3>
+<p>ZIP、RAR、7Z、TAR 等 8 種格式。懸停就能看到裡面的檔案列表，<strong>不需要解壓縮</strong>。更方便的是，如果壓縮檔裡有圖片，直接就能預覽，完全不用先解開。</p>
+<p>下載了一堆素材包，想快速確認內容？滑鼠掃過去就知道了。</p>
+<h3 id="程式碼和文字檔">程式碼和文字檔</h3>
+<p>支援 30 幾種程式語言和設定檔格式，自動語法高亮、顯示行號。JSON、YAML、各種 config 檔一目瞭然。</p>
+<h3 id="Markdown">Markdown</h3>
+<p><code>.md</code> 檔案會直接渲染成排版好的格式，表格、程式碼區塊、清單都正常顯示。寫文件、看 README 不用再開編輯器。</p>
+<h2 id="怎麼安裝？">怎麼安裝？</h2>
+<p><strong>環境需求：</strong> Windows 10 或 11（64-bit）</p>
+<p><strong>三步驟：</strong></p>
+<ol>
+<li>確認已安裝 <a target="_blank" rel="noopener" href="https://dotnet.microsoft.com/download/dotnet/8.0">.NET 8.0 Desktop Runtime</a></li>
+<li>到 <a target="_blank" rel="noopener" href="https://github.com/kyosora/HoverPeek/releases">GitHub Releases</a> 下載最新版</li>
+<li>執行 <code>HoverPeek.App.exe</code>，程式會自動縮到系統匣</li>
+</ol>
+<p>就這樣。沒有安裝精靈，沒有一堆下一步，打開就能用。</p>
+<h2 id="使用方式">使用方式</h2>
+<p>啟動後你什麼都不用做，正常使用檔案總管就好。滑鼠停在檔案上約半秒，預覽會自動出現。</p>
+<p><strong>系統匣右鍵選單：</strong></p>
+<ul>
+<li><strong>設定</strong>：調整各種偏好</li>
+<li><strong>結束 HoverPeek</strong>：關閉程式</li>
+</ul>
+<h2 id="可以調整的設定">可以調整的設定</h2>
+<p>右鍵系統匣圖示進入設定，或直接編輯 <code>%AppData%\HoverPeek\settings.json</code>：</p>
+<table>
+<thead>
+<tr>
+<th>設定項目</th>
+<th>說明</th>
+<th>預設值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>懸停延遲</td>
+<td>滑鼠停多久才觸發預覽</td>
+<td>500 毫秒</td>
+</tr>
+<tr>
+<td>視窗位置</td>
+<td>螢幕中央 or 跟隨滑鼠</td>
+<td>螢幕中央</td>
+</tr>
+<tr>
+<td>影片自動播放</td>
+<td>懸停就播放影片</td>
+<td>開啟</td>
+</tr>
+<tr>
+<td>影片靜音</td>
+<td>預覽影片時靜音</td>
+<td>開啟</td>
+</tr>
+<tr>
+<td>GIF 動畫</td>
+<td>播放 GIF 動畫</td>
+<td>開啟</td>
+</tr>
+<tr>
+<td>語法高亮</td>
+<td>程式碼自動上色</td>
+<td>開啟</td>
+</tr>
+<tr>
+<td>Markdown 渲染</td>
+<td>.md 檔案排版顯示</td>
+<td>開啟</td>
+</tr>
+<tr>
+<td>字型大小</td>
+<td>文字預覽的字體大小</td>
+<td>11</td>
+</tr>
+<tr>
+<td>開機啟動</td>
+<td>隨 Windows 自動啟動</td>
+<td>關閉</td>
+</tr>
+</tbody>
+</table>
+<p>觸發延遲建議根據自己的瀏覽習慣調整。快速掃檔案的人可以拉長到 700-800ms，避免不小心觸發；喜歡即時回饋的可以縮短到 300ms。</p>
+<h2 id="跟其他工具比起來">跟其他工具比起來</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>HoverPeek</th>
+<th>QuickLook</th>
+<th>Seer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>觸發方式</td>
+<td>滑鼠懸停</td>
+<td>按空白鍵</td>
+<td>按空白鍵</td>
+</tr>
+<tr>
+<td>需要手動操作</td>
+<td>不用</td>
+<td>要</td>
+<td>要</td>
+</tr>
+<tr>
+<td>壓縮檔內圖片預覽</td>
+<td>支援</td>
+<td>有限</td>
+<td>有限</td>
+</tr>
+<tr>
+<td>GIF 動畫播放</td>
+<td>支援</td>
+<td>支援</td>
+<td>支援</td>
+</tr>
+<tr>
+<td>影片預覽</td>
+<td>支援</td>
+<td>支援</td>
+<td>支援</td>
+</tr>
+<tr>
+<td>Markdown 渲染</td>
+<td>支援</td>
+<td>支援</td>
+<td>部分</td>
+</tr>
+<tr>
+<td>開源</td>
+<td>MIT</td>
+<td>GPL</td>
+<td>付費</td>
+</tr>
+</tbody>
+</table>
+<p>最關鍵的差異就是第一行。其他功能大家都差不多，但觸發方式的不同直接決定了使用體驗。懸停預覽是「資訊主動來找你」，按鍵觸發是「你去找資訊」。長時間瀏覽檔案時，這個差別很明顯。</p>
+<h2 id="適合什麼人？">適合什麼人？</h2>
+<ul>
+<li><strong>設計師 / 插畫師</strong>：素材資料夾幾百張圖，懸停掃一遍比開圖片檢視器快得多</li>
+<li><strong>影片工作者</strong>：快速確認影片內容，不用每個都丟進播放器</li>
+<li><strong>開發者</strong>：專案目錄裡的設定檔、README、程式碼，滑鼠停一下就看到</li>
+<li><strong>下載重度使用者</strong>：壓縮檔裡面是什麼，不用解壓就知道</li>
+<li><strong>懷念 QTTabBar 的人</strong>：你懂的</li>
+</ul>
+<hr>
+<p>開源專案，MIT 授權，程式碼在 <a target="_blank" rel="noopener" href="https://github.com/kyosora/HoverPeek">GitHub</a>。</p>
+<p>如果你也覺得「滑鼠停一下就能看到檔案內容」是檔案總管早該有的功能，試試 HoverPeek。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Windows%E5%B7%A5%E5%85%B7/">Windows工具</a></li><li><a href="/tags/%E6%AA%94%E6%A1%88%E9%A0%90%E8%A6%BD/">檔案預覽</a></li><li><a href="/tags/%E9%96%8B%E6%BA%90/">開源</a></li><li><a href="/tags/%E6%95%88%E7%8E%87%E5%B7%A5%E5%85%B7/">效率工具</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/3cec7cfd/">https://kyosora.github.io/posts/3cec7cfd/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3cec7cfd%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3cec7cfd%2F&amp;text=QTTabBar%20%E9%A0%90%E8%A6%BD%E5%8A%9F%E8%83%BD%E9%99%A3%E4%BA%A1%E5%BE%8C%EF%BC%8C%E6%88%91%E7%94%A8%20AI%20%E5%AF%AB%E4%BA%86%E4%B8%80%E5%80%8B%E6%9B%BF%E4%BB%A3%E5%93%81%EF%BC%9AHoverPeek" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F3cec7cfd%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/3cec7cfd/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/3cec7cfd/" data-title="QTTabBar 預覽功能陣亡後，我用 AI 寫了一個替代品：HoverPeek" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/1ed064c6/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">你的 AI 帳單即將縮水 30 倍：一天之內 NVIDIA 和 OpenAI 同時給出的訊號</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/6a9da963/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Chrome DevTools MCP vs Claude in Chrome：兩種 AI 瀏覽器自動化方案，你該選哪個？</span>
+    </a>
+    
+  </nav>
+  
+
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/3cec7cfd/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

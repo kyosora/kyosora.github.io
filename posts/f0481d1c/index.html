@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinia 還是 Vuex？Vue 3 新專案與舊系統怎麼選 | kyosora 筆記</title>
+<meta name="description" content="Vue 3 新專案該選 Pinia，舊 Vuex 專案該不該搬？比較定位、TypeScript 與遷移成本，也釐清 Pinia 最新版不再支援 Vue 2 等過時說法。">
+<link rel="canonical" href="https://kyosora.github.io/posts/f0481d1c/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Pinia 還是 Vuex？Vue 3 新專案與舊系統怎麼選">
+<meta property="og:description" content="Vue 3 新專案該選 Pinia，舊 Vuex 專案該不該搬？比較定位、TypeScript 與遷移成本，也釐清 Pinia 最新版不再支援 Vue 2 等過時說法。">
+<meta property="og:url" content="https://kyosora.github.io/posts/f0481d1c/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-f0481d1c-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-f0481d1c-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2024-03-15T09:15:53.000Z">
+<meta property="article:modified_time" content="2026-07-27T11:00:00.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="前後端開發">
+<meta property="article:tag" content="Vue 3">
+<meta property="article:tag" content="Pinia">
+<meta property="article:tag" content="Vuex">
+<meta property="article:tag" content="狀態管理">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Pinia 還是 Vuex？Vue 3 新專案與舊系統怎麼選","description":"Vue 3 新專案該選 Pinia，舊 Vuex 專案該不該搬？比較定位、TypeScript 與遷移成本，也釐清 Pinia 最新版不再支援 Vue 2 等過時說法。","url":"https://kyosora.github.io/posts/f0481d1c/","mainEntityOfPage":"https://kyosora.github.io/posts/f0481d1c/","image":"https://kyosora.github.io/images/posts/legacy-f0481d1c-cover.webp","datePublished":"2024-03-15T09:15:53.000Z","dateModified":"2026-07-27T11:00:00.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"前後端開發","keywords":"Vue 3, Pinia, Vuex, 狀態管理"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"前後端開發","item":"https://kyosora.github.io/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/"},{"@type":"ListItem","position":3,"name":"Pinia 還是 Vuex？Vue 3 新專案與舊系統怎麼選","item":"https://kyosora.github.io/posts/f0481d1c/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-f0481d1c-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E5%89%8D%E5%BE%8C%E7%AB%AF%E9%96%8B%E7%99%BC/">前後端開發</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">Pinia 還是 Vuex？Vue 3 新專案與舊系統怎麼選</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2024-03-15T09:15:53.000Z">2024-03-15</time></span>
+        <span>更新於 <time datetime="2026-07-27T11:00:00.000Z">2026-07-27</time></span>
+        <span>約 5 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%AE%98%E6%96%B9%E5%AE%9A%E4%BD%8D%E5%B7%B2%E7%B6%93%E5%BE%88%E6%B8%85%E6%A5%9A"><span class="toc-text">官方定位已經很清楚</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#mutation-%E7%82%BA%E4%BB%80%E9%BA%BC%E6%B6%88%E5%A4%B1%E4%BA%86%EF%BC%9F"><span class="toc-text">mutation 為什麼消失了？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#TypeScript-%E7%9A%84%E5%B7%AE%E8%B7%9D%E5%9C%A8%E5%93%AA%E8%A3%A1%EF%BC%9F"><span class="toc-text">TypeScript 的差距在哪裡？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%A8%A1%E7%B5%84%E8%88%87%E7%A8%8B%E5%BC%8F%E7%A2%BC%E5%88%86%E5%89%B2%E5%88%A5%E6%B7%B7%E5%9C%A8%E4%B8%80%E8%B5%B7"><span class="toc-text">模組與程式碼分割別混在一起</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%93%AA%E4%BA%9B%E5%B0%88%E6%A1%88%E4%B8%8D%E6%80%A5%E8%91%97%E6%90%AC%EF%BC%9F"><span class="toc-text">哪些專案不急著搬？</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%9A%84%E7%B5%90%E8%AB%96"><span class="toc-text">我的結論</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>這篇舊稿原本把 Pinia 寫成「也支援 Vue 2」，還用 tree-shaking 和一組沒有來源的體積數字來分勝負。到了 2026 年，前一句已經過時，後一句也把幾個不同概念混在一起。</p>
+<p>先講我的選擇：新開的 Vue 3 專案直接用 Pinia。既有 Vuex 專案是否搬遷，則看 Vue 版本、外掛依賴與測試覆蓋率，沒必要為了跟上推薦名單就整批重寫。</p>
+<h2 id="官方定位已經很清楚">官方定位已經很清楚</h2>
+<p><a target="_blank" rel="noopener" href="https://pinia.vuejs.org/introduction.html">Pinia 官方介紹</a>說明，它在 2019 年從 Composition API 的 store 實驗開始，後來吸收 Vuex 5 討論中的想法，最後成為 Vue 官方推薦的狀態管理方案。</p>
+<p>Vuex 沒有因此突然失效。Vuex 3 對應 Vue 2，Vuex 4 對應 Vue 3，既有系統仍可以維護；只是新專案沒有太多理由再背 mutation、巢狀 module 與額外的 TypeScript 包裝。</p>
+<p>還有一個版本陷阱：Pinia 最新主線只支援 Vue 3。需要 Vue 2 的專案得留在 Pinia v2 分支，不能把「Pinia 曾支援 Vue 2」寫成「最新版仍支援」。</p>
+<h2 id="mutation-為什麼消失了？">mutation 為什麼消失了？</h2>
+<p>Vuex 把同步狀態修改放在 mutation，非同步流程通常放在 action：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> &#123; createStore &#125; <span class="keyword">from</span> <span class="string">&#x27;vuex&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> store = <span class="title function_">createStore</span>(&#123;</span><br><span class="line">  <span class="attr">state</span>: <span class="function">() =&gt;</span> (&#123; <span class="attr">count</span>: <span class="number">0</span> &#125;),</span><br><span class="line">  <span class="attr">mutations</span>: &#123;</span><br><span class="line">    <span class="title function_">increment</span>(<span class="params">state</span>) &#123;</span><br><span class="line">      state.<span class="property">count</span>++</span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="attr">actions</span>: &#123;</span><br><span class="line">    <span class="title function_">incrementLater</span>(<span class="params">&#123; commit &#125;</span>) &#123;</span><br><span class="line">      <span class="built_in">setTimeout</span>(<span class="function">() =&gt;</span> <span class="title function_">commit</span>(<span class="string">&#x27;increment&#x27;</span>), <span class="number">300</span>)</span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;)</span><br></pre></td></tr></table></figure>
+<p>Pinia 拿掉 mutation。action 可以同步或非同步，也能直接修改 state：</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> &#123; defineStore &#125; <span class="keyword">from</span> <span class="string">&#x27;pinia&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> useCounterStore = <span class="title function_">defineStore</span>(<span class="string">&#x27;counter&#x27;</span>, &#123;</span><br><span class="line">  <span class="attr">state</span>: <span class="function">() =&gt;</span> (&#123; <span class="attr">count</span>: <span class="number">0</span> &#125;),</span><br><span class="line">  <span class="attr">actions</span>: &#123;</span><br><span class="line">    <span class="title function_">increment</span>(<span class="params"></span>) &#123;</span><br><span class="line">      <span class="variable language_">this</span>.<span class="property">count</span>++</span><br><span class="line">    &#125;,</span><br><span class="line">    <span class="title function_">incrementLater</span>(<span class="params"></span>) &#123;</span><br><span class="line">      <span class="built_in">setTimeout</span>(<span class="function">() =&gt;</span> <span class="variable language_">this</span>.<span class="title function_">increment</span>(), <span class="number">300</span>)</span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;)</span><br></pre></td></tr></table></figure>
+<p>Pinia 也允許元件直接寫 <code>counter.count++</code>。我仍會把帶有業務意義的變更收進 action，因為 <code>checkout()</code>、<code>cancelOrder()</code> 比散在各元件裡的欄位修改容易追查。這是團隊約定，不是 Pinia 強制規則。</p>
+<h2 id="TypeScript-的差距在哪裡？">TypeScript 的差距在哪裡？</h2>
+<p>Vuex 的 state 型別不難寫，麻煩通常出現在帶字串名稱的 getter、mutation、action，以及模組化後的型別包裝。Pinia 的 store 是一般匯入值，狀態與 action 多半能從 <code>defineStore()</code> 推斷，IDE 自動完成也比較直接。</p>
+<p>「多半」不等於完全不必標註。Option Store 的 getter 若透過 <code>this</code> 讀取另一個 getter，仍可能需要明確回傳型別；外部 API 資料、可為空的 state 和複雜泛型也要自己定義。Pinia 改善的是推斷路徑，沒有取消 TypeScript 的型別設計工作。</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">export</span> <span class="keyword">const</span> useUserStore = <span class="title function_">defineStore</span>(<span class="string">&#x27;user&#x27;</span>, &#123;</span><br><span class="line">  <span class="attr">state</span>: <span class="function">() =&gt;</span> (&#123;</span><br><span class="line">    <span class="attr">profile</span>: <span class="literal">null</span> <span class="keyword">as</span> <span class="title class_">UserProfile</span> | <span class="literal">null</span>,</span><br><span class="line">  &#125;),</span><br><span class="line">  <span class="attr">getters</span>: &#123;</span><br><span class="line">    <span class="title function_">displayName</span>(): <span class="built_in">string</span> &#123;</span><br><span class="line">      <span class="keyword">return</span> <span class="variable language_">this</span>.<span class="property">profile</span>?.<span class="property">name</span> ?? <span class="string">&#x27;訪客&#x27;</span></span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;)</span><br></pre></td></tr></table></figure>
+<h2 id="模組與程式碼分割別混在一起">模組與程式碼分割別混在一起</h2>
+<p>Vuex 以單一 store 搭配巢狀 module；Pinia 則讓每個 store 都有自己的 id，天生就是平坦命名空間。Vuex 的一個 module 通常可以對應成一個 Pinia store。</p>
+<p>Pinia store 只在呼叫時註冊，不代表所有未使用程式碼一定會自動從 bundle 消失。能否切成獨立 chunk，仍取決於匯入關係與 bundler 的動態匯入邊界。比較準確的說法是：Pinia 的多 store 結構較容易配合路由層級的 code splitting，不該直接保證 tree-shaking 結果。</p>
+<p>兩套工具都能接 Vue DevTools。Pinia 官方頁列出的體積約為 1.5 kB，但實際 bundle 還會受版本、格式與壓縮方式影響；拿一個固定數字宣稱 Vuex 必然大十倍，對選型沒有幫助。</p>
+<h2 id="哪些專案不急著搬？">哪些專案不急著搬？</h2>
+<p>以下情況可以先留在 Vuex：</p>
+<ul>
+<li>Vue 2 系統還要維護，而且 Vuex 3 已經跑得穩定。</li>
+<li>大量依賴 Vuex 專用外掛、動態 module 或既有測試工具。</li>
+<li>沒有功能需求會碰到 store，遷移只會製造回歸風險。</li>
+</ul>
+<p>以下情況適合開始搬：</p>
+<ul>
+<li>Vue 3 新專案，尚未建立狀態管理層。</li>
+<li>Vuex 型別包裝已經拖慢日常修改。</li>
+<li>正在拆除巢狀 module，或準備把大型 store 按功能分開。</li>
+</ul>
+<p><a target="_blank" rel="noopener" href="https://pinia.vuejs.org/cookbook/migration-vuex.html">官方 Vuex 遷移指南</a>確認兩者可以在同一個應用裡共存，所以不必一次搬完。比較安全的順序是：</p>
+<ol>
+<li>選一個依賴少、測試足夠的 Vuex module。</li>
+<li>建立同 id 的 Pinia store，將 mutation 合併到 action 或直接賦值。</li>
+<li>逐一替換元件裡的 <code>mapState</code>、<code>mapActions</code> 與字串 namespace。</li>
+<li>確認 SSR、router guard、外掛和單元測試的初始化時機。</li>
+<li>觀察一個發布週期，再搬下一個 module。</li>
+</ol>
+<h2 id="我的結論">我的結論</h2>
+<p>新 Vue 3 專案選 Pinia，理由是官方定位、較短的 API 路徑與 TypeScript 推斷，不需要再搬出模糊的效能神話。</p>
+<p>舊專案的答案比較現實。Vuex 若沒有造成維護問題，就讓它繼續工作；要搬時按 module 漸進處理，保留可以回退的範圍。狀態管理的價值是讓資料流容易理解，為了換工具而讓整個系統同時不穩，順序就反了。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/Vue-3/">Vue 3</a></li><li><a href="/tags/Pinia/">Pinia</a></li><li><a href="/tags/Vuex/">Vuex</a></li><li><a href="/tags/%E7%8B%80%E6%85%8B%E7%AE%A1%E7%90%86/">狀態管理</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/f0481d1c/">https://kyosora.github.io/posts/f0481d1c/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Ff0481d1c%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Ff0481d1c%2F&amp;text=Pinia%20%E9%82%84%E6%98%AF%20Vuex%EF%BC%9FVue%203%20%E6%96%B0%E5%B0%88%E6%A1%88%E8%88%87%E8%88%8A%E7%B3%BB%E7%B5%B1%E6%80%8E%E9%BA%BC%E9%81%B8" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Ff0481d1c%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/f0481d1c/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/f0481d1c/" data-title="Pinia 還是 Vuex？Vue 3 新專案與舊系統怎麼選" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/8311066/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Promise 和 setTimeout 的深入解析</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/825b4919/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">Pinia的資料儲存機制：深入探討</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/a77e3a6a/">
+          <img src="/images/posts/csp-style-src-arcgis-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">AI 篤定說 CSP 的 style-src unsafe-inline 拿不掉，我追問一句後它道歉了</span>
+          <span class="related-date">2026-06-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/825b4919/">
+          <img src="/images/posts/legacy-825b4919-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Pinia的資料儲存機制：深入探討</span>
+          <span class="related-date">2024-03-17</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2ab9528b/">
+          <img src="/images/posts/legacy-2ab9528b-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Vue中的Pinia狀態管理：全面指南</span>
+          <span class="related-date">2024-03-12</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/f0481d1c/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

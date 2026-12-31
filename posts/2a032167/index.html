@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了 | kyosora 筆記</title>
+<meta name="description" content="關掉進階共用後 IIS 整站 401，真凶不是 App Pool，是 IUSR 被 Windows 從 NTFS ACL 移除。記錄彎路與修復指令。">
+<link rel="canonical" href="https://kyosora.github.io/posts/2a032167/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了">
+<meta property="og:description" content="關掉進階共用後 IIS 整站 401，真凶不是 App Pool，是 IUSR 被 Windows 從 NTFS ACL 移除。記錄彎路與修復指令。">
+<meta property="og:url" content="https://kyosora.github.io/posts/2a032167/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-2a032167-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-2a032167-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-04-23T06:30:00.000Z">
+<meta property="article:modified_time" content="2026-12-31T06:41:58.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="系統與維運">
+<meta property="article:tag" content="IIS">
+<meta property="article:tag" content="Windows">
+<meta property="article:tag" content="NTFS 權限">
+<meta property="article:tag" content="踩坑">
+<meta property="article:tag" content="ACL">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了","description":"關掉進階共用後 IIS 整站 401，真凶不是 App Pool，是 IUSR 被 Windows 從 NTFS ACL 移除。記錄彎路與修復指令。","url":"https://kyosora.github.io/posts/2a032167/","mainEntityOfPage":"https://kyosora.github.io/posts/2a032167/","image":"https://kyosora.github.io/images/posts/legacy-2a032167-cover.webp","datePublished":"2026-04-23T06:30:00.000Z","dateModified":"2026-12-31T06:41:58.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"系統與維運","keywords":"IIS, Windows, NTFS 權限, 踩坑, ACL"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"系統與維運","item":"https://kyosora.github.io/categories/%E7%B3%BB%E7%B5%B1%E8%88%87%E7%B6%AD%E9%81%8B/"},{"@type":"ListItem","position":3,"name":"以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了","item":"https://kyosora.github.io/posts/2a032167/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-2a032167-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/%E7%B3%BB%E7%B5%B1%E8%88%87%E7%B6%AD%E9%81%8B/">系統與維運</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-04-23T06:30:00.000Z">2026-04-23</time></span>
+        
+        <span>約 4 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%97%87%E7%8B%80"><span class="toc-text">症狀</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E6%88%91%E7%AC%AC%E4%B8%80%E5%80%8B%E8%B5%B0%E9%8C%AF%E7%9A%84%E6%96%B9%E5%90%91"><span class="toc-text">我第一個走錯的方向</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E6%AD%A3%E7%9A%84%E7%8A%AF%E4%BA%BA%EF%BC%9AIUSR-%E5%BE%9E-ACL-%E8%A3%A1%E6%B6%88%E5%A4%B1%E4%BA%86"><span class="toc-text">真正的犯人：IUSR 從 ACL 裡消失了</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BF%AE%E5%BE%A9%EF%BC%88%E4%B8%80%E8%A1%8C%E6%90%9E%E5%AE%9A%EF%BC%89"><span class="toc-text">修復（一行搞定）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%8F%96%E6%B6%88%E5%85%B1%E7%94%A8%E7%9A%84%E5%89%AF%E4%BD%9C%E7%94%A8%EF%BC%9A%E4%B8%80%E5%80%8B%E6%88%91%E6%89%BE%E4%B8%8D%E5%88%B0%E5%AE%98%E6%96%B9%E7%AD%94%E6%A1%88%E7%9A%84%E7%8F%BE%E8%B1%A1"><span class="toc-text">取消共用的副作用：一個我找不到官方答案的現象</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E6%AC%A1%E8%AC%9B%E6%B8%85%E6%A5%9A%E5%85%A9%E5%80%8B%E5%B8%B8%E8%A2%AB%E6%90%9E%E6%B7%B7%E7%9A%84%E8%BA%AB%E4%BB%BD"><span class="toc-text">一次講清楚兩個常被搞混的身份</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%8B%E6%AC%A1%E6%88%91%E6%9C%83%E6%80%8E%E9%BA%BC%E5%81%9A"><span class="toc-text">下次我會怎麼做</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>上週為了讓同事拉一份檔案，我在測試機上把 IIS 專案資料夾開了個進階共用。東西傳完後我把共用關掉，繼續回頭改別的東西。</p>
+<p>十分鐘後測試站同事回訊息：整個網站 <code>HTTP 401</code>，連 <code>/favicon.ico</code> 都打不開。</p>
+<p>我第一個念頭是「我剛剛根本沒動 web.config 啊？」然後花了半小時繞遠路——這篇就是想分享這個坑，因為症狀跟原因之間的距離遠到不合理。</p>
+<h2 id="症狀">症狀</h2>
+<ul>
+<li>瀏覽器吃到 <code>401 Unauthorized</code></li>
+<li>連 CSS、圖片這類靜態檔都 401</li>
+<li>IIS 沒有動過站點設定</li>
+<li>專案程式碼沒動過</li>
+<li>App Pool 跑得好好的，沒當機、沒停</li>
+<li>重啟 IIS 沒用</li>
+</ul>
+<p>翻開 IIS 記錄（<code>C:\inetpub\logs\LogFiles\W3SVC...</code>），關鍵那行：</p>
+<figure class="highlight plaintext"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">sc-status: 401</span><br><span class="line">sc-substatus: 3</span><br></pre></td></tr></table></figure>
+<p><code>401.3</code> 的官方說明是 <strong>「Access is denied due to an ACL set on the requested resource」</strong>——翻譯：這不是 IIS 驗證設定的問題，是 NTFS 層級擋下來的。</p>
+<h2 id="我第一個走錯的方向">我第一個走錯的方向</h2>
+<p>本能反應是去翻 App Pool 的 Identity。一講到「IIS 權限」，多數人腦中先跳出來的就是 <code>IIS AppPool\網站名稱</code> 這個虛擬帳號。</p>
+<p>我還真的去 <code>D:\Sites\MyWebApp</code> 右鍵按屬性確認 <code>IIS AppPool\MyWebApp</code> 是不是被動到——在啊，好端端地躺在 ACL 裡。</p>
+<p>一開始就搞錯抓誰了。</p>
+<h2 id="真正的犯人：IUSR-從-ACL-裡消失了">真正的犯人：IUSR 從 ACL 裡消失了</h2>
+<p>重新看一次屬性頁，才發現 <code>IUSR</code> 那一列整排不見了。</p>
+<p>這個帳號我平常從來沒特別記過，存在感為零——直到它消失的那一刻才想起來：<strong>IIS 站台預設開著 Anonymous Authentication，而這個匿名驗證預設用來檢查 NTFS 權限的身份就是 <code>IUSR</code></strong>（這個預設值其實可以改成 App Pool Identity，但多數情況沒人會去動它）。</p>
+<p>靜態檔都讀不到，網站還沒跑到動態那一層就 401 了，完全合理。</p>
+<h2 id="修復（一行搞定）">修復（一行搞定）</h2>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">icacls <span class="string">&quot;D:\Sites\MyWebApp&quot;</span> /grant <span class="string">&quot;IUSR:(OI)(CI)RX&quot;</span> /T</span><br></pre></td></tr></table></figure>
+<p>參數意思：</p>
+<ul>
+<li><code>/grant &quot;IUSR:...&quot;</code>：授權給 IUSR</li>
+<li><code>(OI)</code> Object Inherit：子檔案繼承</li>
+<li><code>(CI)</code> Container Inherit：子資料夾繼承</li>
+<li><code>RX</code>：Read &amp; Execute</li>
+<li><code>/T</code>：套到所有現存子目錄</li>
+</ul>
+<p>跑完立刻活過來。</p>
+<h2 id="取消共用的副作用：一個我找不到官方答案的現象">取消共用的副作用：一個我找不到官方答案的現象</h2>
+<p>老實說這段是我第二天補功課也沒完全搞清楚的部分。進階共用在<strong>開啟</strong>時會動到 NTFS ACL 這件事有跡可循；但<strong>關閉共用那一刻 <code>IUSR</code> 為什麼會連帶被掃掉</strong>，我在 Microsoft 官方文件裡翻不到明確說明。</p>
+<p>我能講的只有實測：在同一台機器上另開測試資料夾跑了兩次（加 IUSR → 開進階共用 → 關共用），IUSR 都被清掉。所以這段請當成<strong>可重現的現象</strong>，不是已被官方定義的固定行為。<code>IUSR</code> 跟 SMB 共用其實完全沒關係，卻在這個過程裡被無辜波及——反覆踩過幾次之後我決定乖乖記下來。如果你在其他 Windows 版本上看到不一樣的結果，歡迎留言補充。</p>
+<h2 id="一次講清楚兩個常被搞混的身份">一次講清楚兩個常被搞混的身份</h2>
+<p>這次踩坑的根因，是我一開始沒把 IIS 的兩個身份分清楚：</p>
+<table>
+<thead>
+<tr>
+<th>帳號</th>
+<th>什麼時候出場</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IUSR</code></td>
+<td>匿名驗證下，<strong>讀靜態檔案</strong>（HTML / CSS / JS / 圖片）的身份</td>
+</tr>
+<tr>
+<td><code>IIS AppPool\你的網站名</code></td>
+<td><strong>執行動態程式碼</strong>（.NET、Node）、存資料庫、寫 log 用的身份</td>
+</tr>
+</tbody>
+</table>
+<p>很多人（包括當下的我）會以為既然 App Pool 代表一個網站，那所有檔案 I/O 都會用 App Pool 的身份去檢查權限——實際上不是。更精準的說法是：請求<strong>仍是在該站台所屬 App Pool 的 worker process（w3wp.exe）裡處理</strong>，但在匿名驗證情境下，IIS 對檔案做 ACL 檢查時用的是<strong>匿名身份</strong>（預設就是 <code>IUSR</code>），而不是 process identity 本身。</p>
+<p>這是 IIS 裡「process identity」跟「impersonated identity」分成兩條線看的典型例子——同一個 worker 跑，但對外存取資源時被「代換」成另一個身份。</p>
+<p>所以下次遇到類似狀況，判準是：</p>
+<ul>
+<li><strong>純靜態資源 401</strong> → 先懷疑 <code>IUSR</code></li>
+<li><strong>靜態檔正常、動態頁面讀不到 DB / 寫不了 log</strong> → 再去翻 App Pool</li>
+</ul>
+<p>兩條線分開查，少繞很多路。</p>
+<h2 id="下次我會怎麼做">下次我會怎麼做</h2>
+<p>正式機上的 IIS 專案資料夾，我不會再隨手開共用了。要交一份檔案給人，用 <code>robocopy</code> 或直接打包成 zip 都比開共用乾淨——沒有副作用、沒有權限被動到。</p>
+<p>真的非開不可，關掉共用之後我會直接習慣性跑一次：</p>
+<figure class="highlight powershell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">icacls <span class="string">&quot;D:\Sites\專案名&quot;</span> | findstr <span class="string">&quot;IUSR IIS_IUSRS&quot;</span></span><br></pre></td></tr></table></figure>
+<p>確認兩個帳號都還在再走人。這個檢查花三秒，比下次再卡在 <code>sc-substatus 3</code> 跟 App Pool 之間繞半小時划算太多。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/Windows/">Windows</a></li><li><a href="/tags/NTFS-%E6%AC%8A%E9%99%90/">NTFS 權限</a></li><li><a href="/tags/%E8%B8%A9%E5%9D%91/">踩坑</a></li><li><a href="/tags/ACL/">ACL</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/2a032167/">https://kyosora.github.io/posts/2a032167/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F2a032167%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F2a032167%2F&amp;text=%E4%BB%A5%E7%82%BA%E6%98%AF%20App%20Pool%20%E7%9A%84%E9%8D%8B%EF%BC%8C%E7%B5%90%E6%9E%9C%20IUSR%20%E8%A2%AB%20Windows%20%E5%81%B7%E8%B5%B0%E4%BA%86" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F2a032167%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/2a032167/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/2a032167/" data-title="以為是 App Pool 的鍋，結果 IUSR 被 Windows 偷走了" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/6b8a071c/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">以為寫完了：Claude Code 觀測 digest 的兩次設計</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/ddaf3523/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/be6334f9/">
+          <img src="/images/posts/nlsc-wms-tls12-dotnet-blank-basemap-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">底圖突然整片空白、重開主機也沒用：國土測繪中心 WMS 最低要求 TLS 1.2，舊 .NET 程式怎麼修</span>
+          <span class="related-date">2026-09-10</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/bb32f6da/">
+          <img src="/images/posts/windows-reserved-port-chrome-9222-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</span>
+          <span class="related-date">2026-12-31</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/4f8c5648/">
+          <img src="/images/posts/bat-errorlevel-negative-exit-code-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">bat 用 if errorlevel 1 檢查失敗？結束代碼是負數就會漏接，照樣往下部署</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/7d2b90da/">
+          <img src="/images/posts/windows-multi-nic-default-route-remove-netroute-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">遠端下一行 Remove-NetRoute，主機就斷線了：Windows 多網卡預設路由怎麼選</span>
+          <span class="related-date">2026-11-26</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/2a032167/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

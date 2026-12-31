@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好 | kyosora 筆記</title>
+<meta name="description" content="CLAUDE.md 越寫越長，AI Agent 反而開始忽略指令？SkillsBench 用 7,308 條軌跡、84 個任務證明：指令 2-3 條是甜蜜點，超過 4 條提升直接腰斬。解析為何精準勝過全面，以及這對你精簡 Prompt 的啟示。">
+<link rel="canonical" href="https://kyosora.github.io/posts/a3991147/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好">
+<meta property="og:description" content="CLAUDE.md 越寫越長，AI Agent 反而開始忽略指令？SkillsBench 用 7,308 條軌跡、84 個任務證明：指令 2-3 條是甜蜜點，超過 4 條提升直接腰斬。解析為何精準勝過全面，以及這對你精簡 Prompt 的啟示。">
+<meta property="og:url" content="https://kyosora.github.io/posts/a3991147/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/legacy-a3991147-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/legacy-a3991147-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-03-08T02:00:00.000Z">
+<meta property="article:modified_time" content="2026-07-31T08:29:32.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="LLM">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="Prompt Engineering">
+<meta property="article:tag" content="SkillsBench">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好","description":"CLAUDE.md 越寫越長，AI Agent 反而開始忽略指令？SkillsBench 用 7,308 條軌跡、84 個任務證明：指令 2-3 條是甜蜜點，超過 4 條提升直接腰斬。解析為何精準勝過全面，以及這對你精簡 Prompt 的啟示。","url":"https://kyosora.github.io/posts/a3991147/","mainEntityOfPage":"https://kyosora.github.io/posts/a3991147/","image":"https://kyosora.github.io/images/posts/legacy-a3991147-cover.webp","datePublished":"2026-03-08T02:00:00.000Z","dateModified":"2026-07-31T08:29:32.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"LLM, AI Agent, Claude Code, Prompt Engineering, SkillsBench"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好","item":"https://kyosora.github.io/posts/a3991147/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/legacy-a3991147-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-03-08T02:00:00.000Z">2026-03-08</time></span>
+        
+        <span>約 6 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E8%AC%9B%E6%95%B8%E5%AD%97"><span class="toc-text">先講數字</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#2-3-%E6%A2%9D%E6%8C%87%E5%BC%95%E6%98%AF%E7%94%9C%E8%9C%9C%E9%BB%9E%EF%BC%8C4-%E6%A2%9D%E4%BB%A5%E4%B8%8A%E9%96%8B%E5%A7%8B%E6%8B%96%E5%BE%8C%E8%85%BF"><span class="toc-text">2-3 條指引是甜蜜點，4 條以上開始拖後腿</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E3%80%8C%E5%85%A8%E9%9D%A2%E6%96%87%E4%BB%B6%E3%80%8D%E6%98%AF%E6%9C%80%E5%B7%AE%E7%9A%84%E5%AF%AB%E6%B3%95"><span class="toc-text">「全面文件」是最差的寫法</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%82%BA%E4%BB%80%E9%BA%BC-Detailed-%E8%B4%8F%E4%BA%86-Comprehensive"><span class="toc-text">為什麼 Detailed 贏了 Comprehensive</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%99%E5%B0%8D%E4%BD%A0%E7%9A%84-CLAUDE-md-%E6%84%8F%E5%91%B3%E8%91%97%E4%BB%80%E9%BA%BC"><span class="toc-text">這對你的 CLAUDE.md 意味著什麼</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E5%80%8B%E6%9B%B4%E5%A4%A7%E7%9A%84%E5%95%9F%E7%A4%BA%EF%BC%9A%E5%B0%8F%E6%A8%A1%E5%9E%8B-%E7%B2%BE%E6%BA%96%E6%8C%87%E5%BC%95-%E2%89%88-%E5%A4%A7%E6%A8%A1%E5%9E%8B%E8%A3%B8%E8%B7%91"><span class="toc-text">一個更大的啟示：小模型 + 精準指引 ≈ 大模型裸跑</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E8%87%AA%E5%B7%B1%E5%AF%AB%E7%9A%84-Skills-%E6%B2%92%E7%94%A8"><span class="toc-text">自己寫的 Skills 沒用</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>上週我在整理自己的 CLAUDE.md 時，發現它已經膨脹到快 800 行。規則疊規則、範例套範例，像一本員工手冊。直覺告訴我這樣「比較完整」，但實際體感是——Claude Code 有時會忽略我寫在後半段的指令，偶爾還會把兩條規則搞混。</p>
+<p>然後我讀到 SkillsBench 這篇論文，它用 7,308 條執行軌跡和 84 個任務做了一件事：測量「給 AI Agent 的操作指引（Skills）」到底給多少、寫多長才有效。</p>
+<p>結論讓我重新打開編輯器，把那 800 行砍掉一半。</p>
+<h2 id="先講數字">先講數字</h2>
+<p>研究團隊在 Claude Code、Codex CLI、Gemini CLI 三個平台上，測試了七種模型配置。每個任務跑五次，用程式化斷言判定通過與否——不是讓另一個 LLM 當裁判，是寫死的測試。</p>
+<p>整體結論：精心撰寫的 Skills 平均提升 16.2 個百分點。這個數字本身不意外，有指引當然比沒有好。</p>
+<p>意外的是拆開來看的時候。</p>
+<h2 id="2-3-條指引是甜蜜點，4-條以上開始拖後腿">2-3 條指引是甜蜜點，4 條以上開始拖後腿</h2>
+<table>
+<thead>
+<tr>
+<th>Skills 數量</th>
+<th>有 Skills</th>
+<th>無 Skills</th>
+<th>差距</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 條</td>
+<td>42.2%</td>
+<td>24.4%</td>
+<td>+17.8pp</td>
+</tr>
+<tr>
+<td>2-3 條</td>
+<td>42.0%</td>
+<td>23.4%</td>
+<td><strong>+18.6pp</strong></td>
+</tr>
+<tr>
+<td>4 條以上</td>
+<td>32.7%</td>
+<td>26.9%</td>
+<td>+5.9pp</td>
+</tr>
+</tbody>
+</table>
+<p>1 條和 2-3 條的效果幾乎一樣好，都在 +17～18pp。但一旦超過 4 條，提升直接腰斬到 +5.9pp。</p>
+<p>不是「邊際遞減」那種溫和的下滑，是斷崖式掉落。</p>
+<p>道理直接。LLM 的 context window 是有限的，每多一條 Skill 就多佔一段 token 預算。當指引太多，模型需要在大量程序性內容中篩選「哪段跟當前任務有關」，這個篩選本身就會出錯。論文用了一個精準的詞：<strong>cognitive overhead</strong>——認知負荷。</p>
+<h2 id="「全面文件」是最差的寫法">「全面文件」是最差的寫法</h2>
+<p>研究進一步把 Skills 按撰寫風格分成四種：</p>
+<table>
+<thead>
+<tr>
+<th>風格</th>
+<th>通過率</th>
+<th>相比無 Skills</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detailed（詳細但聚焦）</td>
+<td>42.7%</td>
+<td><strong>+18.8pp</strong></td>
+</tr>
+<tr>
+<td>Compact（精簡扼要）</td>
+<td>37.6%</td>
+<td>+17.1pp</td>
+</tr>
+<tr>
+<td>Standard（標準格式）</td>
+<td>37.1%</td>
+<td>+10.1pp</td>
+</tr>
+<tr>
+<td>Comprehensive（全面文件）</td>
+<td>39.9%</td>
+<td><strong>-2.9pp</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Detailed 和 Compact 效果最好。Standard 普通。Comprehensive——就是那種試圖涵蓋所有情境、所有邊界條件的百科全書式文件——效果是<strong>負的</strong>。</p>
+<p>比不給還差。</p>
+<p>論文的解釋是：「Agent 在冗長的 Skills 內容中難以提取相關資訊，過於精心編排的 Skills 會消耗 context 預算。」</p>
+<p>這段話值得所有正在維護 CLAUDE.md 的人貼在螢幕上。</p>
+<h2 id="為什麼-Detailed-贏了-Comprehensive">為什麼 Detailed 贏了 Comprehensive</h2>
+<p>Detailed 和 Comprehensive 聽起來很像，差別在哪？</p>
+<p><strong>Detailed</strong> 是針對特定任務類型的深入指引。它會告訴你：「處理這類問題時，第一步做 X，第二步做 Y，注意 Z 這個坑。」步驟明確，範圍收斂。</p>
+<p><strong>Comprehensive</strong> 試圖覆蓋所有可能。它會說：「這個領域有 A、B、C、D 四種情境，A 的時候要注意 1、2、3，B 的時候要注意 4、5、6...」面面俱到，但模型讀完之後反而不知道當前這個具體任務該用哪段。</p>
+<p>這跟人類讀文件的經驗完全一致。一份 200 頁的操作手冊不如一張針對你當前任務的 checklist。</p>
+<h2 id="這對你的-CLAUDE-md-意味著什麼">這對你的 CLAUDE.md 意味著什麼</h2>
+<p>我根據這篇論文的發現，重新審視了自己的做法。幾個具體的調整：</p>
+<p><strong>一、把「通用規則」和「任務指引」分開。</strong></p>
+<p>通用規則（命名慣例、錯誤處理風格）放在 CLAUDE.md。任務特定的操作步驟放在獨立的 Skills 檔案裡，只在需要時載入。不要把所有東西塞進同一份文件。</p>
+<p><strong>二、每份指引控制在 2-3 個核心重點。</strong></p>
+<p>寫完之後問自己：「如果只能保留三條規則，留哪三條？」其餘的刪掉，或者拆到另一份文件裡。</p>
+<p><strong>三、用 Detailed 而非 Comprehensive 的風格。</strong></p>
+<p>不要試圖列舉所有可能的情境。針對最常見的任務類型，寫具體的操作步驟和陷阱提醒。「當你遇到 X 問題時，先檢查 Y，然後做 Z」比「X 問題有 A、B、C 三種成因，分別對應...」有效得多。</p>
+<p><strong>四、定期瘦身。</strong></p>
+<p>CLAUDE.md 會自然膨脹。每隔一段時間回頭看，問問自己：「這條規則最近三次 Claude 有遵守嗎？」如果沒有，可能不是規則寫得不夠詳細，而是它被淹沒在太多其他規則裡了。砍掉周圍的雜訊，比加粗標題更有效。</p>
+<h2 id="一個更大的啟示：小模型-精準指引-≈-大模型裸跑">一個更大的啟示：小模型 + 精準指引 ≈ 大模型裸跑</h2>
+<p>論文還有一個發現值得一提。Claude Haiku 4.5 加上 Skills 的通過率是 27.7%，而 Opus 4.5 不加 Skills 是 22.0%。</p>
+<p>小模型配上精準的操作指引，跑贏了大模型裸奔。</p>
+<p>這意味著與其花錢升級到最貴的模型，不如花時間把指引寫好。2-3 條精準的 Skills，效果可能比模型升一級更明顯。當然，大模型加上好的 Skills 效果更好（Opus 4.5 + Skills 拿到最高的 +23.3pp 提升），但如果預算有限，投資在指引品質上的 ROI 更高。</p>
+<h2 id="自己寫的-Skills-沒用">自己寫的 Skills 沒用</h2>
+<p>最後一個殘酷的事實：研究讓模型自己生成 Skills，結果平均 -1.3pp。比不給還差。</p>
+<p>模型能辨識「這個任務需要某類專業知識」，但生成出來的程序性指引不夠精確。它知道方向，但寫不出能讓自己真正照著做的步驟。</p>
+<p>這代表「讓 AI 自己寫自己的操作手冊」目前行不通。人類策展仍然必要——至少在這個階段。</p>
+<hr>
+<p>回到我那份 800 行的 CLAUDE.md。砍完之後剩 400 行左右，核心規則從十幾條收到六條。前兩天的使用體感是：Claude Code 對剩下的規則遵守率明顯提高了。</p>
+<p>少即是多。這不是什麼禪意格言，是 7,308 次實驗跑出來的資料。</p>
+<hr>
+<p><strong>論文連結：</strong> <a target="_blank" rel="noopener" href="https://arxiv.org/abs/2602.12670">SkillsBench: Benchmarking How Well Agent Skills Work Across Diverse Tasks</a></p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/LLM/">LLM</a></li><li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/Prompt-Engineering/">Prompt Engineering</a></li><li><a href="/tags/SkillsBench/">SkillsBench</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/a3991147/">https://kyosora.github.io/posts/a3991147/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa3991147%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa3991147%2F&amp;text=%E4%BD%A0%E7%9A%84%20CLAUDE.md%20%E5%AF%AB%E5%A4%AA%E5%A4%9A%E4%BA%86%EF%BC%9A7%2C308%20%E6%AC%A1%E5%AF%A6%E9%A9%97%E8%AD%89%E6%98%8E%20AI%20Agent%20%E6%8C%87%E4%BB%A4%202-3%20%E6%A2%9D%E5%B0%B1%E5%A5%BD" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2Fa3991147%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/a3991147/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/a3991147/" data-title="你的 CLAUDE.md 寫太多了：7,308 次實驗證明 AI Agent 指令 2-3 條就好" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/d2eaf73a/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">三月AI模型大亂鬥：GPT-5.4、Gemini 3.1 Pro、Claude Opus 4.6 到底誰贏了</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/4b08e7bb/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">當AI公司對五角大廈說不：Anthropic被封殺卻逆襲App Store的荒謬劇</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ddaf3523/">
+          <img src="/images/posts/legacy-ddaf3523-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">跟 AI 說「這對我很重要」讓它表現提升 115%——論文怎麼解釋這件事</span>
+          <span class="related-date">2026-05-06</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/2745f1c7/">
+          <img src="/images/posts/loop-engineering-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Loop Engineering 沒那麼神：我跑半年 agent loop，真正的工程全在沒人拍貼文的那半</span>
+          <span class="related-date">2026-06-15</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/624d1bf8/">
+          <img src="/images/posts/legacy-624d1bf8-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">AI Agent 不寫程式了——2026 年 Agent 生態從寫 Code 走向裝 Skill</span>
+          <span class="related-date">2026-03-19</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8f5af7ee/">
+          <img src="/images/posts/i-have-adhd-skill-blind-ab-test-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">13.6k stars 的爆紅 AI skill，我盲測之後發現它同時 5:0 完勝與 5:0 慘敗</span>
+          <span class="related-date">2026-07-30</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/a3991147/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>

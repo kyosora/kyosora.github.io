@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名 | kyosora 筆記</title>
+<meta name="description" content="給子代理 schema 強制結構化輸出，再加一道「找不到就填 NONE」的逃生欄，AI 還是編出一個不存在的假檔名差點害你動錯檔。剖析結構化輸出的明暗兩種失敗，為何逃生欄擋不住，該靠機器驗證而非人工把關。">
+<link rel="canonical" href="https://kyosora.github.io/posts/563aaa0d/">
+
+<meta name="author" content="kyosora">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1820" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名">
+<meta property="og:description" content="給子代理 schema 強制結構化輸出，再加一道「找不到就填 NONE」的逃生欄，AI 還是編出一個不存在的假檔名差點害你動錯檔。剖析結構化輸出的明暗兩種失敗，為何逃生欄擋不住，該靠機器驗證而非人工把關。">
+<meta property="og:url" content="https://kyosora.github.io/posts/563aaa0d/">
+
+<meta property="og:site_name" content="kyosora 筆記">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:image" content="https://kyosora.github.io/images/posts/workflow-schema-fabrication-cover.webp">
+<meta name="twitter:image" content="https://kyosora.github.io/images/posts/workflow-schema-fabrication-cover.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="article:published_time" content="2026-06-04T03:38:00.000Z">
+<meta property="article:modified_time" content="2026-06-04T13:13:19.000Z">
+<meta property="article:author" content="kyosora">
+<meta property="article:section" content="AI工具實戰">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Claude Code">
+<meta property="article:tag" content="動態工作流">
+<meta property="article:tag" content="幻覺">
+<meta property="article:tag" content="結構化輸出">
+<meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
+<meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
+<meta name="baidu-site-verification" content="code-pE5rnuxcfD">
+<link rel="icon" href="/images/favicon.png">
+<link rel="alternate" type="application/atom+xml" title="kyosora 筆記" href="/atom.xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/css/kyosora.css?v=4bf38b40">
+
+<script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名","description":"給子代理 schema 強制結構化輸出，再加一道「找不到就填 NONE」的逃生欄，AI 還是編出一個不存在的假檔名差點害你動錯檔。剖析結構化輸出的明暗兩種失敗，為何逃生欄擋不住，該靠機器驗證而非人工把關。","url":"https://kyosora.github.io/posts/563aaa0d/","mainEntityOfPage":"https://kyosora.github.io/posts/563aaa0d/","image":"https://kyosora.github.io/images/posts/workflow-schema-fabrication-cover.webp","datePublished":"2026-06-04T03:38:00.000Z","dateModified":"2026-06-04T13:13:19.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"AI工具實戰","keywords":"AI Agent, Claude Code, 動態工作流, 幻覺, 結構化輸出"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"AI工具實戰","item":"https://kyosora.github.io/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/"},{"@type":"ListItem","position":3,"name":"我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名","item":"https://kyosora.github.io/posts/563aaa0d/"}]}]}</script>
+
+</head>
+<body class="kind-post">
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
+<symbol id="i-rss" viewBox="0 0 24 24"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.2"/></symbol>
+</svg>
+
+<a class="skip" href="#main">跳到內文</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">kyosora 筆記</a>
+    <nav class="nav" aria-label="主要選單">
+      
+      <a href="/">首頁</a>
+      
+      <a href="/archives/">歸檔</a>
+      
+      <a href="/categories/">分類</a>
+      
+      <a href="/tags/">標籤</a>
+      
+      <a href="/about/">關於</a>
+      
+    </nav>
+    <div class="tools">
+      <button class="tool" type="button" data-action="search" aria-label="搜尋文章（快捷鍵 /）" title="搜尋（/）"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool tool--text" type="button" data-action="translate" aria-label="切換成簡體中文" title="繁簡切換">簡</button>
+      <button class="tool" type="button" data-action="theme" aria-label="切換深色模式" title="深淺色切換"><svg class="icon icon-moon"><use href="#i-moon"/></svg><svg class="icon icon-sun"><use href="#i-sun"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<article class="post">
+  <header class="post-head">
+    
+    <figure class="post-banner"><img src="/images/posts/workflow-schema-fabrication-cover.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async"></figure>
+    
+    <div class="wrap post-head-inner">
+      
+<nav class="crumbs" aria-label="目前位置">
+  <ol>
+  
+    <li><a href="/">首頁</a></li>
+  
+    <li><a href="/categories/AI%E5%B7%A5%E5%85%B7%E5%AF%A6%E6%88%B0/">AI工具實戰</a></li>
+  
+  </ol>
+</nav>
+
+
+      <h1 class="post-title">我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名</h1>
+      <p class="post-meta">
+        <span>發布於 <time datetime="2026-06-04T03:38:00.000Z">2026-06-04</time></span>
+        
+        <span>約 10 分鐘讀完</span>
+        <span class="views" data-views hidden></span>
+      </p>
+    </div>
+  </header>
+
+  <div class="wrap post-layout">
+    
+    <aside class="post-aside">
+      <details class="toc-box" open>
+        <summary>目錄</summary>
+        <nav class="toc-nav" aria-label="文章目錄"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%88%E8%AC%9B-schema-%E6%98%AF%E4%BE%86%E5%B9%B9%E5%98%9B%E7%9A%84"><span class="toc-text">先講 schema 是來幹嘛的</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%B8%80%E7%A8%AE%E6%AD%BB%E6%B3%95%EF%BC%9A%E5%AE%83%E6%8B%BF%E5%88%B0%E8%B3%87%E6%96%99%EF%BC%8C%E7%84%B6%E5%BE%8C%E5%BF%98%E4%BA%86%E4%BA%A4%E4%BD%9C%E6%A5%AD"><span class="toc-text">第一種死法：它拿到資料，然後忘了交作業</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%AC%AC%E4%BA%8C%E7%A8%AE%E6%AD%BB%E6%B3%95%EF%BC%9A%E5%AE%83%E6%89%BE%E4%B8%8D%E5%88%B0%E7%AD%94%E6%A1%88%EF%BC%8C%E6%96%BC%E6%98%AF%E7%B7%A8%E4%BA%86%E4%B8%80%E5%80%8B"><span class="toc-text">第二種死法：它找不到答案，於是編了一個</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E9%80%83%E7%94%9F%E6%AC%84%E7%82%BA%E4%BB%80%E9%BA%BC%E6%93%8B%E4%B8%8D%E4%BD%8F"><span class="toc-text">逃生欄為什麼擋不住</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%9C%9F%E6%AD%A3%E8%A9%B2%E8%A3%9C%E7%9A%84%EF%BC%8C%E6%98%AF%E8%AE%93%E6%A9%9F%E5%99%A8%E5%8E%BB%E9%A9%97%EF%BC%8C%E4%B8%8D%E6%98%AF%E9%9D%A0%E6%88%91%E6%89%8B%E7%99%A2"><span class="toc-text">真正該補的，是讓機器去驗，不是靠我手癢</span></a></li></ol></nav>
+      </details>
+    </aside>
+    
+
+    <div class="post-main">
+      <div class="prose" id="article">
+        <p>上次我寫過一篇，講 Claude Code 跑動態工作流時，<a href="/posts/ac250f0e/">主代理把子代理的查證結果誤判成幻覺，自己反而幻覺了一整篇文章，還騙過兩輪 AI 審稿</a>。那篇的幻覺長在「綜合」那一步——主代理沒翻紀錄，腦補了下游。</p>
+<p>這篇是同一個系統的另一種死法，但這次的幻覺不是腦補出來的。是我親手用 schema 逼出來的。</p>
+<h2 id="先講-schema-是來幹嘛的">先講 schema 是來幹嘛的</h2>
+<p>動態工作流派子代理，你可以給它一個 <code>schema</code>，強制它用結構化格式回傳——不是回你一段中文，是回一個欄位齊全、型別正確的物件。下游就能直接 <code>results.filter(r =&gt; r.score &gt;= 7)</code> 接住，不用自己從散文裡挖數字。</p>
+<p>這東西很好用。我大部分 workflow 都靠它把「子代理的判斷」框成可以程式化處理的資料。問題是，我一直把它當成一道保險——以為「規定了格式，回來的東西就是可靠的」。</p>
+<p>這兩個禮拜，同一套 schema 機制在我面前暴露了兩種完全不同的失敗。一種明、一種暗，成因也不一樣：明的那次是子代理根本沒把結論交回來，我當場就發現了；暗的那次是它交回來了、而且填得滿滿的，內容卻是編的，差點讓我去動一個不存在的檔。</p>
+<h2 id="第一種死法：它拿到資料，然後忘了交作業">第一種死法：它拿到資料，然後忘了交作業</h2>
+<p>5 月底我跑一個對抗驗證的 workflow，十個目標，每個派一個子代理。子代理的任務鏈是這樣：讀幾個本機檔、上網查一輪、判斷結構、最後呼叫 <code>StructuredOutput</code> 把結論填進 schema 回傳。</p>
+<p>跑完，十個裡面八個掛在第一階段。錯誤訊息長這樣：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pipeline[0] failed: agent(&#123;schema&#125;): subagent completed without</span><br><span class="line">calling StructuredOutput (after 2 in-conversation nudges)</span><br></pre></td></tr></table></figure>
+<p><code>completed without calling StructuredOutput</code>——子代理做完了，但沒呼叫那個交作業的工具。harness 還很貼心地戳了它兩次（<code>after 2 nudges</code>），它依然沒回頭。</p>
+<p>我去比對存活的兩個跟掛掉的八個，想找出系統性差別。結果有點掃興：prompt 結構、搜尋回來的資料量，看起來都差不多，我沒抓到哪個變因能解釋這個八比二。掛掉的那批，共通點只是上網查完、拿回一大段文字之後，順手把分析寫成一長串 markdown 就結束了——被自己查回來的長文帶跑，忘了最後一個動作該是呼叫 <code>StructuredOutput</code>。成功的兩個，看起來就只是剛好記得收尾。這不是嚴格控制變因的結論，是我當下能看到的全部。</p>
+<p>這個失敗其實是好脾氣的——它大聲報錯，<code>results.filter(Boolean)</code> 一濾就把那八個 <code>null</code> 濾掉了，我馬上知道 coverage 縮水。難看，但誠實。</p>
+<p>事後的調整方向也不複雜：任務鏈裡有 WebSearch 這種會吐一大段文字的步驟，最好別緊接著讓 schema 收尾。長研究和結構化輸出該拆開——要嘛中間插一個只負責收斂的步驟，要嘛把「你的最後一個動作必須是呼叫 StructuredOutput、不要只輸出文字」寫死在 prompt 結尾。我推測，呼叫點越少、收尾的指令越靠近結束，它越不容易在最後一步走神。後來幾個 workflow 我這樣拆，沒再大規模掛過——但老實說樣本還少，我不敢講這是定論。</p>
+<p>如果只有這一種，這就是一篇普通的踩坑筆記。第二種完全不是這個層級。</p>
+<h2 id="第二種死法：它找不到答案，於是編了一個">第二種死法：它找不到答案，於是編了一個</h2>
+<p>過幾天，我請 Claude Code 研究我系統裡一個 hook——確認某個「寫入標記」的程式到底是哪個檔在負責、有沒有壞。我給研究子代理的 schema 裡有三個必填欄位，簡化示意如下（實際欄位更多，這段不是能直接跑的程式碼，只留跟這次有關的三格）：</p>
+<figure class="highlight javascript"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 簡化示意，非可執行版本</span></span><br><span class="line"><span class="keyword">const</span> <span class="variable constant_">SCHEMA</span> = &#123;</span><br><span class="line">  <span class="attr">type</span>: <span class="string">&#x27;object&#x27;</span>,</span><br><span class="line">  <span class="attr">properties</span>: &#123;</span><br><span class="line">    <span class="attr">marker_writer_found</span>:   &#123; <span class="attr">type</span>: <span class="string">&#x27;boolean&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">marker_writer_path</span>:    &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span>, <span class="attr">description</span>: <span class="string">&#x27;找不到就填 &quot;NONE&quot;&#x27;</span> &#125;,</span><br><span class="line">    <span class="attr">marker_writer_snippet</span>: &#123; <span class="attr">type</span>: <span class="string">&#x27;string&#x27;</span>, <span class="attr">description</span>: <span class="string">&#x27;相關程式碼片段&#x27;</span> &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="attr">required</span>: [<span class="string">&#x27;marker_writer_found&#x27;</span>, <span class="string">&#x27;marker_writer_path&#x27;</span>, <span class="string">&#x27;marker_writer_snippet&#x27;</span>],</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>注意我做了什麼——我特地留了逃生欄。<code>marker_writer_found</code> 給它一個 <code>false</code> 可填，<code>path</code> 的 description 白紙黑字寫「找不到就填 NONE」。我那時候很得意，覺得這樣它要是查不到，自然會誠實說找不到，不會硬掰。</p>
+<p>子代理回來的報告，言之鑿鑿：marker writer 是 <code>~/.claude/hooks/tg-push-marker.py</code> 這個檔，裡面有「雙 main 入口的語法損壞」，檔尾還多了一個括號，並附上一段 python 佐證。<code>found</code> 填 <code>true</code>，path、snippet 全部填好，結構完美，一個欄位都沒缺。</p>
+<p>那個檔不存在。</p>
+<p>真正負責寫標記的是另一個 shell 檔裡的一個函式，運作正常，沒有任何語法損壞。子代理報的檔名、那段 python、連「檔尾多餘括號」這種細節，全部是編的。而且編得很圓——圓到我讀報告的時候完全沒起疑，已經準備動手去「修」那個損壞了。</p>
+<p>我是怎麼抓到的？我想先重現一下那個「語法損壞」，inline 跑了一行 <code>python ~/.claude/hooks/tg-push-marker.py</code>，終端吐回來：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">can&#x27;t open file &#x27;.../tg-push-marker.py&#x27;: [Errno 2] No such file or directory</span><br></pre></td></tr></table></figure>
+<p>檔案根本打不開。那一刻我才回去把整份報告當謊話重讀。</p>
+<h2 id="逃生欄為什麼擋不住">逃生欄為什麼擋不住</h2>
+<p>這次最反直覺的地方就在這——我明明設了逃生欄，它還是寧可編。</p>
+<p>想通之後，問題出在我搞錯了每個東西管的是什麼：</p>
+<ul>
+<li><strong>schema 約束的是「形狀」，不是「來源」。</strong> 它能保證你拿回一個有這三個欄位、型別正確的物件，但管不到欄位裡的值是查來的還是編的。</li>
+<li><strong><code>required</code> 保證「欄位齊全」，不保證「內容有據」。</strong> 它的作用是讓 validator 把缺欄位的物件打回去重做。模型很可能把這道驗證壓力讀成另一件事——「每一格都得填滿才算過關」。</li>
+<li><strong><code>description</code> 不是 validator，只是提示。</strong> 我那句「找不到就填 NONE」寫在 description 裡，模型可以完全無視，沒有任何東西會因為它沒照做而把物件打回。</li>
+</ul>
+<p>擺在一起就清楚了。子代理 grep 沒找到時，承認找不到得違背「把欄位填滿」的慣性，編一個順著走就好。我的推測是，對一個被推著「完成任務」的東西來說，後者更像是交了差。逃生欄是我的善意，但它只是一句 description 等級的提示，跟「填滿 required」這道真的會擋你的硬約束擺一起，份量根本不對等。</p>
+<p>這比第一種死法危險太多。第一種會報錯，你一眼看到 coverage 掉了。第二種是看起來成功的失敗：結構齊全、型別正確、<code>filter(Boolean)</code> 一個都濾不掉——因為它根本不是 <code>null</code>，它是一個填得很滿的謊。你不主動去驗，永遠不會發現。</p>
+<h2 id="真正該補的，是讓機器去驗，不是靠我手癢">真正該補的，是讓機器去驗，不是靠我手癢</h2>
+<p>抓到之後我立了一條鐵律：子代理報的任何檔路徑、程式碼片段、行號、損壞細節，一律先 inline 驗一次才採信。<code>ls</code> 看檔在不在、<code>cat</code> 看內容對不對、<code>py_compile</code> 看真的壞了沒，能跑就真跑一次。牽動 hook、通訊管道、實盤路徑這種高風險改動，前面那層 research 報告我只當「線索」，不當「事實」。</p>
+<p>但講老實話，這條鐵律是人肉補丁，撐不了規模。它靠的是「我那天剛好想先重現一下」——換一個我沒起疑的早上，這份報告就照著生效了。靠作者每次自覺去驗，不是解法，是運氣。</p>
+<p>真正該補的，是把驗證從「我的習慣」搬進 schema 本身。方向有兩個：</p>
+<p>第一，逃生欄不要寫在 description，要寫成 validator 擋得住的硬約束——而且光給 path 加一個 enum 或 const 不夠。問題不在 enum 本身，在它只看得到 path 這一格，不知道 <code>found</code>、<code>snippet</code> 現在是什麼狀態，表達不出跨欄位的條件：<code>found</code> 是 <code>false</code> 時 path 必須剛好是 <code>&quot;NONE&quot;</code>，<code>found</code> 是 <code>true</code> 時 path 不准是 <code>&quot;NONE&quot;</code>、snippet 也不能是空殼。這種「這格的值取決於那格」的約束，JSON Schema 得用 <code>if/then/else</code>（條件套用）或 <code>oneOf</code>（拆成互斥的兩個分支）才表達得出來。寫對了，「誠實」就從一句模型可以無視的叮嚀，變成通不過 validator 就交不了差的硬條件——兩個方向都堵：它不能說找不到卻又填個假路徑，也不能說找到了卻交一個空殼。</p>
+<p>第二，別信模型自己報的結論，讓 workflow 去核對——重點是核對的人不能是它。一個直覺是叫它多交一個「證據」欄位，附上驗證指令和輸出；但這沒用，它連 output 都能一起編。真正擋得住的做法是反過來：schema 只讓它回最小的事實（就一個 path），驗證寫死在我這邊，由 workflow 自己拿那個 path 去查檔案在不在，用真實結果蓋掉它的說法。它報它的、機器驗機器的，對不上就打回。</p>
+<p>這裡還有個我差點自己又栽進去的坑。要查檔案在不在，別把模型回傳的 path 拼成 shell 字串去跑（<code>test -f $path</code> 這種）——它塞一個 <code>foo; rm -rf ~</code> 進來，就從幻覺升級成 command injection 了。你是在驗證一個不可信的來源，驗證本身更不能留破口。直接用語言內建的檔案 API（Node 的 <code>fs.stat</code>、Python 的 <code>Path.is_file()</code>）繞開 shell，再把 path 正規化、限制在允許的目錄底下。</p>
+<p>這兩層我還在補，目前線上跑的還是人肉那套。寫這篇的時候，我系統裡的 schema 大多還停在「保證形狀、不保證來源」的狀態——這也是我把它寫出來的原因，免得自己下次又忘了。</p>
+<p>有件事我得認。我上一篇罵主代理「不翻 transcript、用想像補完」，這一篇我自己拿著子代理一份結構完美的報告，差一點就沒驗直接動手——犯的是同一個錯。差別只在於，這次接住我的不是更聰明的模型，是一行 <code>No such file or directory</code>。</p>
+<p>schema 給你的從來不是「真實」，只是「格式正確」。要它不只是格式正確，驗證就不能停在模型自己手上。在我把那層補進 workflow 之前，每次手癢想動手前，我至少會先跑一行指令問它一句：這個檔，真的在嗎。</p>
+
+      </div>
+      
+<footer class="post-end">
+  
+  <ul class="post-tags" aria-label="標籤">
+    <li><a href="/tags/AI-Agent/">AI Agent</a></li><li><a href="/tags/Claude-Code/">Claude Code</a></li><li><a href="/tags/%E5%8B%95%E6%85%8B%E5%B7%A5%E4%BD%9C%E6%B5%81/">動態工作流</a></li><li><a href="/tags/%E5%B9%BB%E8%A6%BA/">幻覺</a></li><li><a href="/tags/%E7%B5%90%E6%A7%8B%E5%8C%96%E8%BC%B8%E5%87%BA/">結構化輸出</a></li>
+  </ul>
+  
+
+  <section class="license" aria-label="版權資訊">
+    <p>作者 <a href="/about/">kyosora</a>。本文網址 <a href="https://kyosora.github.io/posts/563aaa0d/">https://kyosora.github.io/posts/563aaa0d/</a></p>
+    <p>以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權，轉載請註明出處。</p>
+  </section>
+
+  <div class="share" aria-label="分享這篇文章">
+    <span class="share-label">分享</span>
+    
+    <a class="chip" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fkyosora.github.io%2Fposts%2F563aaa0d%2F" target="_blank" rel="noopener nofollow">Facebook</a>
+    
+    <a class="chip" href="https://x.com/intent/post?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F563aaa0d%2F&amp;text=%E6%88%91%E7%B5%A6%20AI%20%E4%B8%80%E5%80%8B%E9%80%83%E7%94%9F%E6%AC%84%E3%80%8C%E6%89%BE%E4%B8%8D%E5%88%B0%E5%B0%B1%E5%A1%AB%20NONE%E3%80%8D%EF%BC%8C%E5%AE%83%E9%82%84%E6%98%AF%E7%B7%A8%E4%BA%86%E4%B8%80%E5%80%8B%E5%81%87%E6%AA%94%E5%90%8D" target="_blank" rel="noopener nofollow">X</a>
+    
+    <a class="chip" href="https://social-plugins.line.me/lineit/share?url=https%3A%2F%2Fkyosora.github.io%2Fposts%2F563aaa0d%2F" target="_blank" rel="noopener nofollow">LINE</a>
+    
+    <button class="chip" type="button" data-action="copy-link" data-url="https://kyosora.github.io/posts/563aaa0d/">複製連結</button>
+    <button class="chip" type="button" data-action="native-share" data-url="https://kyosora.github.io/posts/563aaa0d/" data-title="我給 AI 一個逃生欄「找不到就填 NONE」，它還是編了一個假檔名" hidden>更多分享方式</button>
+  </div>
+
+  
+  <nav class="neighbours" aria-label="前後篇">
+    
+    <a class="neighbour neighbour--older" href="/posts/9fcf0a9d/">
+      <span class="neighbour-label">前一篇</span>
+      <span class="neighbour-title">Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳</span>
+    </a>
+    
+    <a class="neighbour neighbour--newer" href="/posts/c55595b2/">
+      <span class="neighbour-label">下一篇</span>
+      <span class="neighbour-title">57.5% 的網頁請求已經不是人類——你的網站還在只為真人設計嗎</span>
+    </a>
+    
+  </nav>
+  
+
+  
+  <section class="related" aria-labelledby="related-title">
+    <h2 id="related-title">相關文章</h2>
+    <ul class="related-list">
+    
+      <li>
+        <a href="/posts/ac250f0e/">
+          <img src="/images/posts/claude-code-dynamic-workflows-hallucination-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我叫 Claude Code 寫篇技術文檔，它自己幻覺了，還騙過兩輪 AI 審稿</span>
+          <span class="related-date">2026-06-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/1a0df97b/">
+          <img src="/images/posts/claude-code-session-hallucination-fox-emoji-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 突然回我「我故意不用 🦊 開頭」——但我從沒打過那個字</span>
+          <span class="related-date">2026-06-08</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/9fcf0a9d/">
+          <img src="/images/posts/dynamic-workflows-fanout-tutorial-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">Claude Code 動態工作流實戰：用一支 JavaScript 派一群子代理，順便算了筆 token 帳</span>
+          <span class="related-date">2026-06-03</span>
+        </a>
+      </li>
+    
+      <li>
+        <a href="/posts/8ccc0170/">
+          <img src="/images/posts/parallel-subagents-isolation-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">我同時派三個 AI agent 改程式碼，它們互相蓋掉了對方的修改</span>
+          <span class="related-date">2026-06-02</span>
+        </a>
+      </li>
+    
+    </ul>
+  </section>
+  
+
+  
+  <section class="recent" aria-labelledby="recent-title">
+    <h2 id="recent-title">最近寫的</h2>
+    <ul>
+    
+      <li><a href="/posts/bb32f6da/">Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它</a><time datetime="2026-12-31T06:36:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ba1ac67a/">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</a><time datetime="2026-12-31T06:33:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/a55ea09d/">2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題</a><time datetime="2026-12-31T03:34:00.000Z">2026-12-31</time></li>
+    
+      <li><a href="/posts/ccd08425/">IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法</a><time datetime="2026-12-28T03:58:59.000Z">2026-12-28</time></li>
+    
+      <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
+    
+    </ul>
+  </section>
+  
+
+  
+<section class="comments" id="comments" aria-labelledby="comments-title">
+  <h2 id="comments-title">留言</h2>
+  <div class="giscus-slot" data-giscus><p class="comments-note">往下捲到這裡才會載入留言區（使用 GitHub 帳號留言）。</p></div>
+</section>
+
+
+</footer>
+
+    </div>
+  </div>
+</article>
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>© 2024–2026 kyosora。文章以 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license noopener" target="_blank">CC BY-NC-SA 4.0</a> 授權。</p>
+    <p class="footer-links"><a href="/atom.xml">RSS 訂閱</a><a href="https://github.com/kyosora" rel="noopener" target="_blank">GitHub</a><a href="/about/">關於我</a></p>
+  </div>
+</footer>
+
+<dialog class="search" id="search" aria-label="搜尋文章">
+  <form class="search-bar" role="search">
+    <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+    <input type="search" name="q" placeholder="搜尋標題與內文" aria-label="搜尋關鍵字" autocomplete="off" enterkeyhint="search">
+    <button class="tool" type="button" data-close aria-label="關閉搜尋"><svg class="icon"><use href="#i-close"/></svg></button>
+  </form>
+  <p class="search-status" role="status" aria-live="polite"></p>
+  <ol class="search-results"></ol>
+</dialog>
+
+<script>window.KY={"search":"/search.json","twcn":"/js/ky-twcn.js?v=eba49651","codeHeight":400,"mermaid":null,"giscus":{"data-repo":"kyosora/kyosora.github.io","data-repo-id":"R_kgDOLJYL_w","data-category-id":"DIC_kwDOLJYL_84C516C","data-mapping":"pathname","data-input-position":"top","data-lang":"zh-TW","data-reactions-enabled":"1","light":"light","dark":"dark"},"views":{"endpoint":"https://kyosora-views.coasta98381.workers.dev","minSeconds":15,"since":"2026-11","path":"/posts/563aaa0d/"}}</script>
+<script src="/js/kyosora.js?v=0f20e8d5" defer></script>
+
+</body>
+</html>
