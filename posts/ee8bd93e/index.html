@@ -22,13 +22,13 @@
 <meta name="twitter:image" content="https://kyosora.github.io/images/posts/iis-webshell-executed-or-not-cover.webp">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="article:published_time" content="2026-12-31T07:06:28.000Z">
-<meta property="article:modified_time" content="2026-12-31T07:06:28.000Z">
+<meta property="article:modified_time" content="2026-12-31T07:10:09.000Z">
 <meta property="article:author" content="kyosora">
 <meta property="article:section" content="資訊安全">
 <meta property="article:tag" content="IIS">
 <meta property="article:tag" content="SQL Server">
 <meta property="article:tag" content="ASP.NET">
-<meta property="article:tag" content="webshell">
+<meta property="article:tag" content="Webshell">
 <meta property="article:tag" content="事件調查">
 <meta name="google-site-verification" content="NdIUXAOVyGnnBhcrip0ksCawbdAzT0hlBZDE9u4jx6k">
 <meta name="msvalidate.01" content="567E47D75E8DCF1282B9623AD914701E">
@@ -43,7 +43,7 @@
 <script>(function(){var t,o;try{t=localStorage.getItem('ky-theme');if(t!=='light'&&t!=='dark'){o=JSON.parse(localStorage.getItem('theme')||'null');t=o&&(o.value==='light'||o.value==='dark')&&(!o.expiry||o.expiry>Date.now())?o.value:null}}catch(e){t=null}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-F9P7RWQQJE"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-F9P7RWQQJE')</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起","description":"IIS 網站目錄多了一支 .ashx，怎麼判斷有沒有被執行過？我架測試站實測 .compiled 什麼時候會產生，連沒人請求過的檔案都有。附 PowerShell 查法和事件報告的判定範本。","url":"https://kyosora.github.io/posts/ee8bd93e/","mainEntityOfPage":"https://kyosora.github.io/posts/ee8bd93e/","image":"https://kyosora.github.io/images/posts/iis-webshell-executed-or-not-cover.webp","datePublished":"2026-12-31T07:06:28.000Z","dateModified":"2026-12-31T07:06:28.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"IIS, SQL Server, ASP.NET, webshell, 事件調查"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起","item":"https://kyosora.github.io/posts/ee8bd93e/"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起","description":"IIS 網站目錄多了一支 .ashx，怎麼判斷有沒有被執行過？我架測試站實測 .compiled 什麼時候會產生，連沒人請求過的檔案都有。附 PowerShell 查法和事件報告的判定範本。","url":"https://kyosora.github.io/posts/ee8bd93e/","mainEntityOfPage":"https://kyosora.github.io/posts/ee8bd93e/","image":"https://kyosora.github.io/images/posts/iis-webshell-executed-or-not-cover.webp","datePublished":"2026-12-31T07:06:28.000Z","dateModified":"2026-12-31T07:10:09.000Z","author":{"@id":"https://kyosora.github.io/#author"},"inLanguage":"zh-TW","articleSection":"資訊安全","keywords":"IIS, SQL Server, ASP.NET, Webshell, 事件調查"},{"@type":"Person","@id":"https://kyosora.github.io/#author","name":"kyosora","url":"https://kyosora.github.io/about/","image":"https://kyosora.github.io/images/avatar.png","sameAs":["https://github.com/kyosora"]},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首頁","item":"https://kyosora.github.io/"},{"@type":"ListItem","position":2,"name":"資訊安全","item":"https://kyosora.github.io/categories/%E8%B3%87%E8%A8%8A%E5%AE%89%E5%85%A8/"},{"@type":"ListItem","position":3,"name":"webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起","item":"https://kyosora.github.io/posts/ee8bd93e/"}]}]}</script>
 
 </head>
 <body class="kind-post">
@@ -305,7 +305,7 @@
 <footer class="post-end">
   
   <ul class="post-tags" aria-label="標籤">
-    <li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/SQL-Server/">SQL Server</a></li><li><a href="/tags/ASP-NET/">ASP.NET</a></li><li><a href="/tags/webshell/">webshell</a></li><li><a href="/tags/%E4%BA%8B%E4%BB%B6%E8%AA%BF%E6%9F%A5/">事件調查</a></li>
+    <li><a href="/tags/IIS/">IIS</a></li><li><a href="/tags/SQL-Server/">SQL Server</a></li><li><a href="/tags/ASP-NET/">ASP.NET</a></li><li><a href="/tags/Webshell/">Webshell</a></li><li><a href="/tags/%E4%BA%8B%E4%BB%B6%E8%AA%BF%E6%9F%A5/">事件調查</a></li>
   </ul>
   
 
@@ -344,6 +344,14 @@
     <ul class="related-list">
     
       <li>
+        <a href="/posts/28917f6b/">
+          <img src="/images/posts/iis-nemesiis-vhdx-forensics-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
+          <span class="related-title">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</span>
+          <span class="related-date">2026-12-16</span>
+        </a>
+      </li>
+    
+      <li>
         <a href="/posts/ba1ac67a/">
           <img src="/images/posts/sql-server-connection-leak-same-name-class-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
           <span class="related-title">SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線</span>
@@ -367,14 +375,6 @@
         </a>
       </li>
     
-      <li>
-        <a href="/posts/e56ad1a1/">
-          <img src="/images/posts/iis-breach-ssh-sweep-windows-hosts-cover.webp" alt="" width="300" height="200" loading="lazy" decoding="async">
-          <span class="related-title">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</span>
-          <span class="related-date">2026-12-16</span>
-        </a>
-      </li>
-    
     </ul>
   </section>
   
@@ -390,7 +390,7 @@
     
       <li><a href="/posts/53b2e916/">ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪</a><time datetime="2026-12-18T06:52:00.000Z">2026-12-18</time></li>
     
-      <li><a href="/posts/28917f6b/">IIS 被打穿怎麼查？用 VHDX 唯讀映像還原 NemesIIS 攻擊時間線</a><time datetime="2026-12-16T08:30:00.000Z">2026-12-16</time></li>
+      <li><a href="/posts/e56ad1a1/">IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄</a><time datetime="2026-12-16T10:00:00.000Z">2026-12-16</time></li>
     
       <li><a href="/posts/6d0f0daf/">dots、Muse、Duet、Gemini Spark、Grok Bot 是什麼？五款主動式 AI 代理台灣開放整理</a><time datetime="2026-12-11T04:00:00.000Z">2026-12-11</time></li>
     
