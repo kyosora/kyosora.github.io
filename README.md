@@ -11,7 +11,7 @@
 - 12-31 [webshell 寫進 IIS 了，有沒有跑起來？從 ASP.NET 的 .compiled 查起](https://kyosora.github.io/posts/ee8bd93e/)
 - 12-31 [Chrome、Edge 的 9222 除錯埠連不上，netstat 也查不到？先看 Windows 有沒有保留它](https://kyosora.github.io/posts/bb32f6da/)
 - 12-31 [SQL Server 連線池爆滿：我用一個同名的 C# 類別，讓 270 處呼叫自動關連線](https://kyosora.github.io/posts/ba1ac67a/)
-- 12-31 [2026 年 AI 攻克的數學難題整理：32 題裡，數學家看懂了 14 題](https://kyosora.github.io/posts/a55ea09d/)
+- 12-31 [2026 年 AI 攻克的數學難題整理：35 題裡，數學家看懂了 14 題](https://kyosora.github.io/posts/a55ea09d/)
 - 12-28 [IIS 主機被入侵怎麼早點發現？13 天、219 封警示信後留下的監控做法](https://kyosora.github.io/posts/ccd08425/)
 - 12-18 [ChatGPT Skydive 是什麼？AI 看著螢幕即時操作電腦，快在哪、貴在哪](https://kyosora.github.io/posts/53b2e916/)
 - 12-16 [IIS 被打穿後怎麼查其他主機？用 SSH 巡檢 19 台主機的踩坑紀錄](https://kyosora.github.io/posts/e56ad1a1/)
